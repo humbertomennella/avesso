@@ -2800,7 +2800,15 @@ async function loadFeed({append=false}={}){
 
   const configured=Math.max(10,Math.min(40,Number(state.siteSettings?.feed_settings?.page_size)||20));
   const fetchSize=configured+1;
-  const {data,error}=await query.order('created_at',{ascending:false}).limit(fetchSize);
+  // Erro de rede (fetch rejeitado) vira `error` em vez de travar o
+  // loadFeed: sem este try/catch, o await lança, o status fica preso
+  // em "carregando..." e a lista nunca renderiza.
+  let data,error;
+  try{
+    ({data,error}=await query.order('created_at',{ascending:false}).limit(fetchSize));
+  }catch(thrown){
+    error=thrown;
+  }
 
   if(viewVersion!==state.viewVersion||state.tab!==requestedTab||!isFeedTab()){state.feedLoadingMore=false;return;}
   if(error){
@@ -2816,6 +2824,8 @@ async function loadFeed({append=false}={}){
       return;
     }
     status.textContent=navigator.onLine?'O feed falhou. Até o anti-algoritmo tem segunda-feira.':'SEM REDE // mostrando o que já estava salvo quando possível.';
+    status.classList.remove('hidden');
+    renderFeedError();
     if(!navigator.onLine)setConnectionHealth('offline');
     algoSay('feed_error');
     return;
@@ -2859,11 +2869,21 @@ async function loadFeed({append=false}={}){
     },2600);
   }else if(!append&&merged.length)algoSay('feed_default');
 }
+// Estado de erro do feed, com retry. Chamado pelo ramo de erro de
+// loadFeed (sem cache). O próximo load com sucesso re-renderiza
+// #feed-list via renderFeed e o card some sozinho.
+function renderFeedError(){
+  if(!isFeedTab())return;
+  const list=$('#feed-list');
+  if(!list)return;
+  list.innerHTML='<div class="feed-status" data-feed-error>o feed falhou, tente de novo <button type="button" data-feed-retry>tentar de novo</button></div>';
+  list.querySelector('[data-feed-retry]')?.addEventListener('click',()=>loadFeed());
+}
 function renderFeed(posts,threadData={responses:{},characters:{},reactions:{}}){
   if(!isFeedTab())return;
   const list=$('#feed-list');
   if(!posts.length){
-    list.innerHTML='<div class="feed-status">Nada aqui. Talvez as pessoas estejam vivendo. Estranho, mas permitido.</div>';
+    list.innerHTML='<div class="feed-status" data-feed-empty>nada por aqui ainda</div>';
     algoSay('feed_empty');return;
   }
   list.innerHTML=posts.map((p,postIndex)=>{
