@@ -2089,11 +2089,11 @@ function setAuthMode(mode){
   $('#auth-message').textContent='';
 }
 
-$('#auth-form').addEventListener('submit',async(e)=>{e.preventDefault();if(state.mode==='signup'&&state.siteSettings?.login_settings?.registration_enabled===false){$('#auth-message').textContent='Novos cadastros estão temporariamente desativados pelo administrador.';return;}const f=new FormData(e.currentTarget);const email=f.get('email');const password=f.get('password');$('#auth-submit').disabled=true;$('#auth-message').textContent='conversando com os computadores...';let result;if(state.mode==='signup'){const handle=String(f.get('handle')||'').toLowerCase();const display_name=String(f.get('display_name')||'').trim().slice(0,80);if(!display_name){result={error:{message:'Escolha um nome exibido. Vale símbolo, emoji, drama e decisões questionáveis.'}}}else if(!/^[a-z0-9_]{3,24}$/.test(handle)){result={error:{message:'Seu @ precisa ter 3–24 letras minúsculas, números ou _.'}}}else{result=await supabase.auth.signUp({email,password,options:{data:{handle,display_name},emailRedirectTo:SITE_URL}});}}else result=await supabase.auth.signInWithPassword({email,password});$('#auth-submit').disabled=false;if(result.error){$('#auth-message').textContent=humanError(result.error.message);return}if(state.mode==='signup'&&!result.data.session){$('#auth-message').textContent='Confira seu e-mail e use o link mais recente. Se já confirmou a conta, abra a aba de entrar e use sua senha.';$('#resend-confirmation').classList.remove('hidden');return}closeCompatDialog($('#auth-dialog'));toast('Você entrou. Tente não estragar tudo.');});
+$('#auth-form').addEventListener('submit',async(e)=>{e.preventDefault();if(state.mode==='signup'&&state.siteSettings?.login_settings?.registration_enabled===false){$('#auth-message').textContent='Novos cadastros estão temporariamente desativados pelo administrador.';return;}const form=e.currentTarget;const f=new FormData(form);const email=f.get('email');const password=f.get('password');const submit=$('#auth-submit');const submitLabel=submit.textContent;submit.disabled=true;$('#auth-message').textContent='conversando com os computadores...';let result;try{if(state.mode==='signup'){const handle=String(f.get('handle')||'').toLowerCase();const display_name=String(f.get('display_name')||'').trim().slice(0,80);if(!display_name){result={error:{message:'Escolha um nome exibido. Vale símbolo, emoji, drama e decisões questionáveis.'}}}else if(!/^[a-z0-9_]{3,24}$/.test(handle)){result={error:{message:'Seu @ precisa ter 3–24 letras minúsculas, números ou _.'}}}else{result=await supabase.auth.signUp({email,password,options:{data:{handle,display_name},emailRedirectTo:SITE_URL}});}}else result=await supabase.auth.signInWithPassword({email,password});}catch(err){$('#auth-message').textContent='Não consegui falar com o servidor de autenticação. Verifique sua conexão e tente de novo.';return}finally{submit.disabled=false;submit.textContent=submitLabel;submit.removeAttribute('aria-disabled');form.removeAttribute('aria-busy');}if(!result||result.error){$('#auth-message').textContent=result&&result.error?(humanError(result.error.message)||'Não consegui falar com o servidor de autenticação. Verifique sua conexão e tente de novo.'):'Não consegui falar com o servidor de autenticação. Verifique sua conexão e tente de novo.';return}if(state.mode==='signup'&&!result.data?.session){$('#auth-message').textContent='Confira seu e-mail e use o link mais recente. Se já confirmou a conta, abra a aba de entrar e use sua senha.';$('#resend-confirmation').classList.remove('hidden');return}closeCompatDialog($('#auth-dialog'));toast('Você entrou. Tente não estragar tudo.');});
 
-$('#resend-confirmation').onclick=async()=>{const email=new FormData($('#auth-form')).get('email');if(!email)return toast('Digite seu e-mail primeiro. Adivinhação ainda está em beta.');const button=$('#resend-confirmation');button.disabled=true;button.textContent='reenviando...';const {error}=await supabase.auth.resend({type:'signup',email,options:{emailRedirectTo:SITE_URL}});button.disabled=false;button.textContent='reenviar confirmação de e-mail';if(error){$('#auth-message').textContent=humanError(error.message);return}$('#auth-message').textContent='Se a conta ainda estiver pendente, você receberá um novo link. Se já confirmou, entre com sua senha.';toast('Solicitação recebida. Confira seu e-mail ou tente entrar.');};
+$('#resend-confirmation').onclick=async()=>{const email=new FormData($('#auth-form')).get('email');if(!email)return toast('Digite seu e-mail primeiro. Adivinhação ainda está em beta.');const button=$('#resend-confirmation');button.disabled=true;button.textContent='reenviando...';let error;let threw=false;try{({error}=await supabase.auth.resend({type:'signup',email,options:{emailRedirectTo:SITE_URL}}));}catch(resendError){error=resendError;threw=true;}button.disabled=false;button.textContent='reenviar confirmação de e-mail';if(error){$('#auth-message').textContent=threw?'Não consegui falar com o servidor de autenticação. Verifique sua conexão e tente de novo.':(humanError(error.message)||'Não consegui falar com o servidor de autenticação. Verifique sua conexão e tente de novo.');return}$('#auth-message').textContent='Se a conta ainda estiver pendente, você receberá um novo link. Se já confirmou, entre com sua senha.';toast('Solicitação recebida. Confira seu e-mail ou tente entrar.');};
 
-function humanError(m){const value=String(m||'');const lower=value.toLowerCase();if(lower.includes('email not confirmed'))return'Confirme seu e-mail antes de entrar. Use o link mais recente ou solicite outro na aba de cadastro.';if(lower.includes('invalid login'))return'E-mail ou senha não conferem. Se você já confirmou, use a senha do cadastro.';if(lower.includes('already registered'))return'Este e-mail já tem cadastro. Use a aba de entrar.';if(lower.includes('expired')||lower.includes('otp_expired'))return'Este link expirou ou já foi utilizado. Se já confirmou, entre com sua senha.';if(lower.includes('password'))return'A senha precisa atender aos requisitos de segurança.';return value;}
+function humanError(m){const value=String(m||'');const lower=value.toLowerCase();if(lower.includes('email not confirmed'))return'Confirme seu e-mail antes de entrar. Use o link mais recente ou solicite outro na aba de cadastro.';if(lower.includes('invalid login'))return'E-mail ou senha não conferem. Se você já confirmou, use a senha do cadastro.';if(lower.includes('already registered'))return'Este e-mail já tem cadastro. Use a aba de entrar.';if(lower.includes('expired')||lower.includes('otp_expired'))return'Este link expirou ou já foi utilizado. Se já confirmou, entre com sua senha.';if(lower.includes('fetch')||lower.includes('network')||lower.includes('failed to load')||lower.includes('load failed')||lower.includes('not valid json')||lower.includes('unexpected token')||lower.includes('unexpected end of json'))return'Não consegui falar com o servidor de autenticação. Verifique sua conexão e tente de novo.';if(lower.includes('password'))return'A senha precisa atender aos requisitos de segurança.';return value;}
 $('#logout').onclick=async()=>{
   await markPresenceOffline();
   await supabase.auth.signOut();
@@ -2800,7 +2800,15 @@ async function loadFeed({append=false}={}){
 
   const configured=Math.max(10,Math.min(40,Number(state.siteSettings?.feed_settings?.page_size)||20));
   const fetchSize=configured+1;
-  const {data,error}=await query.order('created_at',{ascending:false}).limit(fetchSize);
+  // Erro de rede (fetch rejeitado) vira `error` em vez de travar o
+  // loadFeed: sem este try/catch, o await lança, o status fica preso
+  // em "carregando..." e a lista nunca renderiza.
+  let data,error;
+  try{
+    ({data,error}=await query.order('created_at',{ascending:false}).limit(fetchSize));
+  }catch(thrown){
+    error=thrown;
+  }
 
   if(viewVersion!==state.viewVersion||state.tab!==requestedTab||!isFeedTab()){state.feedLoadingMore=false;return;}
   if(error){
@@ -2816,6 +2824,8 @@ async function loadFeed({append=false}={}){
       return;
     }
     status.textContent=navigator.onLine?'O feed falhou. Até o anti-algoritmo tem segunda-feira.':'SEM REDE // mostrando o que já estava salvo quando possível.';
+    status.classList.remove('hidden');
+    renderFeedError();
     if(!navigator.onLine)setConnectionHealth('offline');
     algoSay('feed_error');
     return;
@@ -2859,11 +2869,21 @@ async function loadFeed({append=false}={}){
     },2600);
   }else if(!append&&merged.length)algoSay('feed_default');
 }
+// Estado de erro do feed, com retry. Chamado pelo ramo de erro de
+// loadFeed (sem cache). O próximo load com sucesso re-renderiza
+// #feed-list via renderFeed e o card some sozinho.
+function renderFeedError(){
+  if(!isFeedTab())return;
+  const list=$('#feed-list');
+  if(!list)return;
+  list.innerHTML='<div class="feed-status" data-feed-error>o feed falhou, tente de novo <button type="button" data-feed-retry>tentar de novo</button></div>';
+  list.querySelector('[data-feed-retry]')?.addEventListener('click',()=>loadFeed());
+}
 function renderFeed(posts,threadData={responses:{},characters:{},reactions:{}}){
   if(!isFeedTab())return;
   const list=$('#feed-list');
   if(!posts.length){
-    list.innerHTML='<div class="feed-status">Nada aqui. Talvez as pessoas estejam vivendo. Estranho, mas permitido.</div>';
+    list.innerHTML='<div class="feed-status" data-feed-empty>nada por aqui ainda</div>';
     algoSay('feed_empty');return;
   }
   list.innerHTML=posts.map((p,postIndex)=>{
