@@ -35,6 +35,9 @@ jobs:
           node --input-type=module --check < account-center.js
           node --input-type=module --check < tests/smoke.spec.js
           node --input-type=module --check < tests/auth-error.spec.js
+          node --input-type=module --check < tests/core-loop.spec.js
+          node --input-type=module --check < tests/feed-states.spec.js
+          node --input-type=module --check < tests/helpers/staging.js
           node --input-type=module --check < playwright.config.js
           node --check mobile.js
           node --check mobile-ux.js
