@@ -26,9 +26,37 @@ jobs:
           node --check mobile-ux.js
           node --check desktop-ux.js
           node --check sw.js
+          node --input-type=module --check < tests/core-loop.spec.js
+          node --input-type=module --check < tests/feed-states.spec.js
+          node --input-type=module --check < tests/helpers/staging.js
       - name: Instalar Playwright
         run: |
           npm install --no-save @playwright/test@1.55.0
           npx playwright install --with-deps chromium firefox webkit
       - name: Smoke multi-navegador desktop e mobile
         run: npx playwright test
+
+  e2e-staging:
+    # Pin em 24.04 (não ubuntu-latest): o Playwright 1.55.0 não instala
+    # navegador no Ubuntu 26.04, mesmo motivo do pin do job `quality`
+    # e do `verify` do pages.yml. Reavaliar no bump do Playwright
+    # (>= 1.65.0, por causa do WebKit em 26.04).
+    runs-on: ubuntu-24.04
+    needs: quality
+    env:
+      AVESSO_STAGING_URL: ${{ secrets.AVESSO_STAGING_URL }}
+      AVESSO_STAGING_ANON_KEY: ${{ secrets.AVESSO_STAGING_ANON_KEY }}
+      AVESSO_E2E_PASSWORD: ${{ secrets.AVESSO_E2E_PASSWORD }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Conferir secrets de staging
+        run: |
+          test -n "$AVESSO_STAGING_URL" || { echo 'secret AVESSO_STAGING_URL ausente'; exit 1; }
+          test -n "$AVESSO_STAGING_ANON_KEY" || { echo 'secret AVESSO_STAGING_ANON_KEY ausente'; exit 1; }
+          test -n "$AVESSO_E2E_PASSWORD" || { echo 'secret AVESSO_E2E_PASSWORD ausente'; exit 1; }
+      - name: Instalar Playwright
+        run: |
+          npm install --no-save @playwright/test@1.55.0
+          npx playwright install --with-deps chromium
+      - name: E2E do loop principal no staging
+        run: npx playwright test tests/core-loop.spec.js tests/feed-states.spec.js --project=desktop-chromium --workers=1
