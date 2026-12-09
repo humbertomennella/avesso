@@ -10,7 +10,10 @@ concurrency:
   cancel-in-progress: true
 jobs:
   quality:
-    runs-on: ubuntu-latest
+    # Mesmo motivo do pages.yml: ubuntu-latest e Ubuntu 26.04 e o
+    # Playwright 1.55.0 nao instala navegador nela. Reavaliar no bump
+    # do Playwright (>= 1.65.0, por causa do WebKit em 26.04).
+    runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
       - name: Sintaxe
