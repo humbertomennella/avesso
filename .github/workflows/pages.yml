@@ -48,24 +48,38 @@ jobs:
 
           html = Path('index.html').read_text(encoding='utf-8')
           app = Path('app.js').read_text(encoding='utf-8')
-          mobile = Path('mobile.js').read_text(encoding='utf-8')
-          ui = Path('avesso-ui.js').read_text(encoding='utf-8')
-          ui_css = Path('avesso-ui.css').read_text(encoding='utf-8')
-          account = Path('account-center.js').read_text(encoding='utf-8')
+          config = Path('config.js').read_text(encoding='utf-8')
           economy = Path('economy-shadow.js').read_text(encoding='utf-8')
           rewards = Path('rewards-center.js').read_text(encoding='utf-8')
           rewards_css = Path('rewards-center.css').read_text(encoding='utf-8')
+          mobile = Path('mobile.js').read_text(encoding='utf-8')
+          polish = Path('polish.js').read_text(encoding='utf-8')
           polish_css = Path('polish.css').read_text(encoding='utf-8')
           release = Path('release-controller.js').read_text(encoding='utf-8')
           release_css = Path('release-controller.css').read_text(encoding='utf-8')
           media = Path('story-media-compat.js').read_text(encoding='utf-8')
+          ui = Path('avesso-ui.js').read_text(encoding='utf-8')
+          ui_css = Path('avesso-ui.css').read_text(encoding='utf-8')
+          account = Path('account-center.js').read_text(encoding='utf-8')
           sw = Path('sw.js').read_text(encoding='utf-8')
 
-          ids = re.findall(r'id="([^"]+)"', html)
-          assert len(ids) == len(set(ids)), f'id duplicado em index.html: {[i for i in ids if ids.count(i) > 1]}'
-          assert 'data-voice-hint' in html
-          assert 'data-auth-mode' in html
-          assert 'data-auth-mode="recover"' in html
+          ids = re.findall(r'\bid=["\']([^"\']+)["\']', html)
+          duplicates = sorted({value for value in ids if ids.count(value) > 1})
+          assert not duplicates, f'IDs duplicados no index.html: {duplicates}'
+
+          assert 'data-auth-mode="signup"' in html
+          assert 'data-auth-mode="login"' in html
+          assert 'id="auth-form"' in html
+          assert 'id="auth-submit"' in html
+          assert "import './polish.js';" in config
+          assert "import './release-controller.js';" in config
+          assert "import './story-media-compat.js';" in config
+          assert "import './avesso-ui.js';" in config
+          assert "import('./economy-shadow.js')" in config
+          assert 'Element.prototype.forEach' not in config
+          assert 'Element.prototype.forEach' not in polish
+          assert 'AUTH_TAB_LEGACY_BRIDGE' in polish
+          assert "import(`./account-center.js" in polish
           assert "import('./rewards-center.js?v=20261004-inventory1')" in mobile
           assert "from('avesso_item_catalog')" in rewards
           assert "from('avesso_user_inventory')" in rewards
