@@ -10440,3 +10440,7 @@ dialog.dialog-fallback-open[open]{
 @media(max-width:760px){
   .market-hero{display:block;padding:18px}.market-mode{margin-top:14px;text-align:left}.market-warning{align-items:flex-start;flex-direction:column;gap:5px}.market-card{grid-template-columns:72px 1fr}.market-art{width:72px;height:72px}.market-card-side{grid-column:2;text-align:left;min-width:0;border-top:1px dashed #293235;padding-top:9px}.market-card-side strong{display:inline-block;margin-right:8px}.market-card-side span{display:inline-block}.trade-create-form{grid-template-columns:1fr}.trade-create-form label:first-child,.trade-create-form button{grid-column:auto}.trade-lanes{grid-template-columns:1fr}.trade-arrow{transform:rotate(90deg)}.trade-card footer{align-items:flex-start;flex-direction:column}.trade-actions{justify-content:flex-start}
 }
+
+.chaos-confirm-dialog h2{margin:10px 0 8px}
+.chaos-confirm-dialog p{color:var(--muted)}
+.chaos-confirm-actions{display:flex;gap:10px;margin-top:22px;flex-wrap:wrap}
