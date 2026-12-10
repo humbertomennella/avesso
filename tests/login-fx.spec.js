@@ -35,7 +35,11 @@ function fakeJwt() {
 async function stubLoginSuccess(page) {
   await page.addInitScript(({ userId, token }) => {
     const realFetch = window.fetch.bind(window);
-    const profile = [{
+    // Objeto único, não array: o app busca o perfil com .single(), e o
+    // PostgREST devolve um objeto (Accept: application/vnd.pgrst.object+json).
+    // O postgrest-js 1.21.4 só desempacota array para .maybeSingle(); com
+    // .single() um array chegaria como array e data.handle seria undefined.
+    const profile = {
       id: userId,
       handle: 'teste',
       display_name: 'Teste',
@@ -44,7 +48,7 @@ async function stubLoginSuccess(page) {
       profile_wallpaper: 'cidade-56k',
       onboarding_completed_at: '2026-06-01T00:00:00.000Z',
       onboarding_version: 1,
-    }];
+    };
     window.fetch = (input, init) => {
       const url = String(typeof input === 'string' ? input : input.url);
       if (url.includes('/auth/v1/token') && url.includes('grant_type=password')) {
