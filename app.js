@@ -2236,9 +2236,13 @@ async function enterApp(){
   const fx=!isTransition||loginFxState.running?'none':fxOrigin==='fresh'?'full':fxOrigin==='restored'?'build':'none';
   if(fx!=='none')loginFxState.running=true;
   // A busca do perfil começa antes do glitch: o glitch cobre a latência.
-  // O .catch mantém o caminho de erro existente (toast + status) quando a
-  // rede falha, em vez de deixar o enterApp rejeitar em silêncio.
-  const profilePromise=supabase.from('profiles').select('*').eq('id',state.session.user.id).single().catch(error=>({data:null,error}));
+  // O .then com rejeição mantém o caminho de erro existente (toast +
+  // status) quando a rede falha, em vez de deixar o enterApp rejeitar em
+  // silêncio. Tem que ser .then(resultado, erro): o builder do
+  // postgrest-js é um thenable SEM .catch — um .catch aqui lançaria
+  // TypeError síncrono e o login morreria antes mesmo de trocar a vista
+  // (regressão que o CI #446/#448 pegou).
+  const profilePromise=supabase.from('profiles').select('*').eq('id',state.session.user.id).single().then(result=>result,error=>({data:null,error}));
   if(fx==='full'&&!loginFxReducedMotion()){
     loginFxNote('glitch');
     loginFxShowGlitch();
