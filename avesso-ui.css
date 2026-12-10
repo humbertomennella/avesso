@@ -237,3 +237,42 @@ button,input,textarea,select,.app-nav,.app-aside,.desktop-command-bar,.section-c
   .brand>span:not(.brand-mark){font-size:.66rem}
   .section-code,.eyebrow{font-size:.52rem}
 }
+
+/* Botão de tema verde/roxo no app-nav: mesma base dos botões de
+   navegação, fixo logo acima de "desconectar". */
+.app-nav>.nav-theme-toggle{
+  position:absolute;
+  bottom:46px;
+  left:0;
+  right:0;
+  border:0;
+  background:none;
+  color:var(--muted);
+  padding:12px;
+  text-align:left;
+  font:600 .76rem var(--mono);
+  cursor:pointer;
+}
+.app-nav>.nav-theme-toggle:hover{color:var(--acid);background:var(--panel)}
+@media (max-width:760px){
+  .app-nav>.nav-theme-toggle{display:none}
+}
+@media (min-width:821px){
+  body.desktop-nav-collapsed .app-nav>.nav-theme-toggle{
+    bottom:60px!important;
+    left:13px!important;
+    right:13px!important;
+    width:50px!important;
+    height:42px!important;
+    padding:0!important;
+    display:grid!important;
+    place-items:center!important;
+    font-size:0!important;
+    color:transparent!important;
+  }
+  body.desktop-nav-collapsed .app-nav>.nav-theme-toggle:before{
+    content:"◐"!important;
+    font-size:1rem!important;
+    color:var(--acid)!important;
+  }
+}
