@@ -13,7 +13,7 @@
    - prefers-reduced-motion desliga as animações (o JS também encurta
      as esperas para 0); o app fica utilizável imediatamente.
    - Nada aqui muda layout, paleta ou comportamento: só opacity e
-     transform por <1s, com fill 'both', e as classes saem ao fim. */
+     transform por <2s, com fill 'both', e as classes saem ao fim. */
 #avesso-login-glitch{position:fixed;inset:0;z-index:150;display:grid;place-items:center;background:var(--bg);pointer-events:none;overflow:hidden}
 #avesso-login-glitch .avesso-login-glitch-word{font:800 clamp(3rem,14vw,7rem)/1 var(--mono);color:var(--ink);letter-spacing:-.04em;text-shadow:3px 0 var(--coral),-3px 0 var(--cyan);position:relative;animation:avessoLoginGlitchJitter .18s steps(3,end) infinite}
 #avesso-login-glitch .avesso-login-glitch-word::before,#avesso-login-glitch .avesso-login-glitch-word::after{content:"AVESSO";position:absolute;inset:0;overflow:hidden}
@@ -23,19 +23,19 @@
 @keyframes avessoLoginGlitchJitter{0%{transform:translate(0,0) skewX(0)}50%{transform:translate(2px,-1px) skewX(-2deg)}100%{transform:translate(-2px,1px) skewX(2deg)}}
 @keyframes avessoLoginGlitchSlice{0%{clip-path:inset(12% 0 58% 0)}33%{clip-path:inset(48% 0 22% 0)}66%{clip-path:inset(78% 0 4% 0)}100%{clip-path:inset(4% 0 82% 0)}}
 @keyframes avessoLoginGlitchFlicker{0%,100%{opacity:1}50%{opacity:.3}}
-#app-view.avesso-login-build .app-nav{animation:avessoLoginBuildIn .4s steps(5,end) both;animation-delay:0ms}
-#app-view.avesso-login-build .feed-header{animation:avessoLoginBuildIn .4s steps(5,end) both;animation-delay:90ms}
-#app-view.avesso-login-build #stories-zone{animation:avessoLoginBuildIn .4s steps(5,end) both;animation-delay:180ms}
-#app-view.avesso-login-build .composer{animation:avessoLoginBuildIn .4s steps(5,end) both;animation-delay:270ms}
-#app-view.avesso-login-build .feed-status{animation:avessoLoginBuildIn .4s steps(5,end) both;animation-delay:360ms}
-#app-view.avesso-login-build #feed-list{animation:avessoLoginBuildIn .4s steps(5,end) both;animation-delay:450ms}
-#app-view.avesso-login-build .app-nav>*{animation:avessoLoginBuildIn .35s steps(4,end) both}
+#app-view.avesso-login-build .app-nav{animation:avessoLoginBuildIn .75s steps(5,end) both;animation-delay:0ms}
+#app-view.avesso-login-build .feed-header{animation:avessoLoginBuildIn .75s steps(5,end) both;animation-delay:170ms}
+#app-view.avesso-login-build #stories-zone{animation:avessoLoginBuildIn .75s steps(5,end) both;animation-delay:340ms}
+#app-view.avesso-login-build .composer{animation:avessoLoginBuildIn .75s steps(5,end) both;animation-delay:510ms}
+#app-view.avesso-login-build .feed-status{animation:avessoLoginBuildIn .75s steps(5,end) both;animation-delay:680ms}
+#app-view.avesso-login-build #feed-list{animation:avessoLoginBuildIn .75s steps(5,end) both;animation-delay:850ms}
+#app-view.avesso-login-build .app-nav>*{animation:avessoLoginBuildIn .65s steps(4,end) both}
 #app-view.avesso-login-build .app-nav>*:nth-child(1){animation-delay:0ms}
-#app-view.avesso-login-build .app-nav>*:nth-child(2){animation-delay:60ms}
-#app-view.avesso-login-build .app-nav>*:nth-child(3){animation-delay:120ms}
-#app-view.avesso-login-build .app-nav>*:nth-child(4){animation-delay:180ms}
-#app-view.avesso-login-build .app-nav>*:nth-child(5){animation-delay:240ms}
-.post-card.avesso-login-build-item{animation:avessoLoginBuildIn .4s steps(5,end) both;animation-delay:var(--avesso-build-delay,0ms)}
+#app-view.avesso-login-build .app-nav>*:nth-child(2){animation-delay:115ms}
+#app-view.avesso-login-build .app-nav>*:nth-child(3){animation-delay:230ms}
+#app-view.avesso-login-build .app-nav>*:nth-child(4){animation-delay:340ms}
+#app-view.avesso-login-build .app-nav>*:nth-child(5){animation-delay:455ms}
+.post-card.avesso-login-build-item{animation:avessoLoginBuildIn .75s steps(5,end) both;animation-delay:var(--avesso-build-delay,0ms)}
 @keyframes avessoLoginBuildIn{0%{opacity:0;transform:translateY(12px);filter:brightness(2.2)}60%{opacity:1;transform:translateY(2px);filter:brightness(1.4)}100%{opacity:1;transform:none;filter:none}}
 @media (prefers-reduced-motion:reduce){
   #avesso-login-glitch{display:none!important}
