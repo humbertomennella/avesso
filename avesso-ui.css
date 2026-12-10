@@ -7,6 +7,34 @@
   --sans:var(--avesso-font-text);
 }
 
+/*
+  Tema roxo: estas 10 variáveis espelham o :root do poster-rockstar.css e
+  precisam vencer o estilo inline que o app.js (applySiteSettings) aplica no
+  <html> com a paleta do admin do Supabase (ex.: --acid:#d8ff3e inline).
+  Estilo inline sem !important perde para regra de folha com !important, por
+  isso o !important aqui — sem ele a folha roxa carrega (163 regras) mas o
+  --acid computado continua verde, e o teste 56:5 expira no WebKit. A paleta
+  do admin chega por fetch assíncrono, então a corrida varia por navegador:
+  no Chromium ela costuma chegar depois do clique (teste passa), no WebKit
+  chega antes (teste falha). Com esta regra a ordem não importa mais.
+  Só as 10 variáveis que a paleta do admin pode fixar inline estão aqui; as
+  demais (--poster-*, --radius, --shadow) vêm da própria folha rockstar.
+  Se o :root do poster-rockstar.css mudar, atualizar os valores aqui também.
+  Paletas intactas: nenhum valor de poster-rockstar.css ou styles.css muda.
+*/
+:root[data-avesso-theme="poster-rockstar"]{
+  --bg:#050609!important;
+  --panel:#0b0d12!important;
+  --panel2:#11151d!important;
+  --ink:#f4f1eb!important;
+  --muted:#9a9aa5!important;
+  --line:#292737!important;
+  --acid:#ff2dbd!important;
+  --cyan:#24c8ff!important;
+  --coral:#ff5470!important;
+  --violet:#8d5cff!important;
+}
+
 body{font-family:var(--avesso-font-text)!important}
 button,input,textarea,select,.app-nav,.app-aside,.desktop-command-bar,.section-code,.eyebrow,.brand,.post-route,.post-actions,.composer-hint,.form-message{
   font-family:var(--avesso-font-ui)!important;
