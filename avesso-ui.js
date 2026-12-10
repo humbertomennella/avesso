@@ -31,16 +31,22 @@ function getPosterRockstarLink(){
   return document.querySelector('link[data-avesso-ui="poster-rockstar"]');
 }
 
+// Voltar ao verde REMOVE o <link> do rockstar em vez de só desabilitá-lo:
+// no WebKit, desabilitar a folha nem sempre retira as regras aplicadas,
+// e a remoção é determinística em todos os motores.
+function removePosterRockstarLink(){
+  const link=getPosterRockstarLink();
+  if(link)link.remove();
+  delete document.documentElement.dataset.avessoTheme;
+}
+
 function setPosterRockstarEnabled(enabled){
-  let link=getPosterRockstarLink();
-  if(enabled){
-    link=ensureUiStylesheet('poster-rockstar','poster-rockstar.css',POSTER_THEME_VERSION);
-    link.disabled=false;
-    document.documentElement.dataset.avessoTheme='poster-rockstar';
-  }else if(link){
-    link.disabled=true;
-    delete document.documentElement.dataset.avessoTheme;
+  if(!enabled){
+    removePosterRockstarLink();
+    return null;
   }
+  const link=ensureUiStylesheet('poster-rockstar','poster-rockstar.css',POSTER_THEME_VERSION);
+  document.documentElement.dataset.avessoTheme='poster-rockstar';
   return link;
 }
 
@@ -73,6 +79,10 @@ function activatePosterRockstarTheme(){
 
 function bindThemeToggleButtons(){
   document.querySelectorAll('[data-avesso-theme-toggle]').forEach((button)=>{
+    // Guarda contra dupla vinculação (ex.: módulo avaliado duas vezes):
+    // sem ela, um clique alternaria o tema duas vezes e voltaria ao mesmo.
+    if(button.dataset.avessoThemeBound)return;
+    button.dataset.avessoThemeBound='1';
     button.addEventListener('click',()=>{
       setAvessoTheme(getStoredTheme()===THEME_PURPLE?THEME_GREEN:THEME_PURPLE);
     });
