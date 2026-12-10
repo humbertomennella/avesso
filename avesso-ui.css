@@ -309,50 +309,8 @@ button,input,textarea,select,.app-nav,.app-aside,.desktop-command-bar,.section-c
   .section-code,.eyebrow{font-size:.52rem}
 }
 
-/* Botão de tema verde/roxo no app-nav: em fluxo normal, logo acima de
-   "desconectar". O .app-nav vira coluna flex e o botão usa margin-top:auto
-   para ficar colado no fim, com o sair em fluxo logo abaixo dele.
-   (O botão antigo era absolute com bottom:46px e o sair — que é relative
-   em fluxo e deslocado 10px para cima — caía sobre ele e interceptava o
-   clique: regressão do CI #68. Em fluxo, a sobreposição é impossível por
-   construção; o margin-bottom:10px compensa o deslocamento do sair.) */
-@media (min-width:761px){
-  #app-view.app-shell>.app-nav{display:flex;flex-direction:column}
-  .app-nav>.nav-theme-toggle{
-    margin-top:auto;
-    margin-bottom:10px;
-    border:0;
-    background:none;
-    color:var(--muted);
-    padding:12px;
-    text-align:left;
-    font:600 .76rem var(--mono);
-    cursor:pointer;
-  }
-  .app-nav>.nav-theme-toggle:hover{color:var(--acid);background:var(--panel)}
-  .app-nav>.nav-logout{position:relative}
-}
-@media (max-width:760px){
-  .app-nav>.nav-theme-toggle{display:none}
-}
-@media (min-width:821px){
-  /* Rail recolhido: o padding inferior de 62px existia para o sair
-     absoluto; com o sair em fluxo, o trilho fecha rente embaixo. */
-  body.desktop-nav-collapsed #app-view.app-shell>.app-nav{padding-bottom:8px!important}
-  body.desktop-nav-collapsed .app-nav>.nav-theme-toggle{
-    width:50px!important;
-    height:42px!important;
-    margin-bottom:9px!important;
-    margin-inline:auto!important;
-    padding:0!important;
-    display:grid!important;
-    place-items:center!important;
-    font-size:0!important;
-    color:transparent!important;
-  }
-  body.desktop-nav-collapsed .app-nav>.nav-theme-toggle:before{
-    content:"◐"!important;
-    font-size:1rem!important;
-    color:var(--acid)!important;
-  }
-}
+/* Botão de tema saiu do app-nav (2026-12-10): agora vive na barra de
+   comando do desktop (preenchido, como o da tela de login) e, no mobile,
+   numa linha do menu "mais". O sair volta a ser absoluto no fim do nav,
+   como antes da PR #71 (regra base em styles.css); o trilho recolhido
+   volta a reservar 62px embaixo para ele. */

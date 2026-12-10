@@ -52,7 +52,11 @@ function setPosterRockstarEnabled(enabled){
 
 function updateThemeToggleLabels(theme){
   document.querySelectorAll('[data-avesso-theme-toggle]').forEach((button)=>{
-    button.textContent=`tema: ${theme}`;
+    // Botões com rótulo interno (ex.: linha "tema" do menu mobile) mantêm
+    // o ícone: só o span do rótulo muda. Os demais trocam o texto direto.
+    const label=button.querySelector('[data-avesso-theme-label]');
+    if(label)label.textContent=`tema: ${theme}`;
+    else button.textContent=`tema: ${theme}`;
   });
 }
 
@@ -99,6 +103,10 @@ if(document.readyState==='loading'){
 bindThemeToggleButtons();
 updateThemeToggleLabels(getStoredTheme());
 
+// Re-vinculação idempotente para botões de tema criados depois do carregamento
+// (ex.: o botão da barra de comando do desktop e a linha do menu mobile):
+// o guarda data-avesso-theme-bound impede dupla vinculação.
+window.avessoBindThemeToggles=bindThemeToggleButtons;
 window.setAvessoTheme=setAvessoTheme;
 window.getAvessoTheme=getAvessoTheme;
 

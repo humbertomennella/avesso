@@ -71,7 +71,7 @@
 
   body.avesso-feed-home .post-image:not(.post-gif) img{
     width:100%!important;
-    max-height:72dvh!important;
+    max-height:44dvh!important;
     object-fit:contain!important;
   }
 
@@ -145,11 +145,11 @@
 
   .mobile-ux-composer-launcher{
     width:calc(100% - 20px)!important;
-    min-height:58px!important;
-    margin:10px!important;
-    padding:7px 10px!important;
+    min-height:50px!important;
+    margin:8px 10px!important;
+    padding:6px 10px!important;
     display:grid!important;
-    grid-template-columns:42px minmax(0,1fr) 34px!important;
+    grid-template-columns:36px minmax(0,1fr) 30px!important;
     gap:9px!important;
     align-items:center!important;
     border:1px solid #314146!important;
@@ -169,8 +169,8 @@
   }
 
   .mobile-ux-launcher-avatar{
-    width:40px!important;
-    height:40px!important;
+    width:36px!important;
+    height:36px!important;
     display:grid!important;
     place-items:center!important;
     overflow:hidden!important;
@@ -191,7 +191,7 @@
   }
 
   .mobile-ux-composer-launcher b{
-    font:700 .78rem/1.2 var(--sans)!important;
+    font:700 .72rem/1.2 var(--sans)!important;
   }
 
   .mobile-ux-composer-launcher small{
@@ -201,14 +201,14 @@
   }
 
   .mobile-ux-composer-launcher>i{
-    width:32px!important;
-    height:32px!important;
+    width:28px!important;
+    height:28px!important;
     display:grid!important;
     place-items:center!important;
     border-radius:50%!important;
     background:var(--acid)!important;
     color:#10150c!important;
-    font:900 1rem/1 var(--mono)!important;
+    font:900 .9rem/1 var(--mono)!important;
     font-style:normal!important;
   }
 
@@ -371,6 +371,28 @@
     position:relative!important;
   }
 
+  /* Linha de tema no menu "mais": preenchida como o botão da tela de login
+     (.btn.btn-small: fundo --ink, texto --bg). O rótulo vive num span para
+     o avesso-ui.js atualizar sem apagar o ícone ◐. */
+  .mobile-notification-row.mobile-ux-theme-row{
+    background:var(--ink)!important;
+    color:var(--bg)!important;
+    border-color:var(--ink)!important;
+  }
+  .mobile-notification-row.mobile-ux-theme-row i{
+    color:#101307!important;
+  }
+
+  /* Linha de desconectar no menu "mais": mesma linha das outras, mas
+     em coral como o .nav-logout do desktop — é saída, não atalho. */
+  .mobile-notification-row.mobile-ux-logout-row{
+    color:var(--coral)!important;
+    border-color:#4a2b28!important;
+  }
+  .mobile-notification-row.mobile-ux-logout-row i{
+    color:var(--coral)!important;
+  }
+
   .mobile-ux-center-link>b{
     margin-left:auto!important;
     min-width:22px!important;
@@ -526,7 +548,7 @@
   }
 
   .mobile-ux-composer-launcher{
-    grid-template-columns:38px minmax(0,1fr) 32px!important;
+    grid-template-columns:34px minmax(0,1fr) 28px!important;
   }
 
   .mobile-ux-launcher-avatar{

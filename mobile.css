@@ -2675,3 +2675,603 @@
     grid-template-columns:1fr!important;
   }
 }
+
+
+/* =========================================================
+   LIMPEZA MOBILE 2026-12-10 (branch header-tema)
+   Pouco espaço e poluição visual no celular: título gigante,
+   rótulos do menu inferior quebrando em 2-3 linhas, meta do post
+   numa linha própria, STORIES/composer altos demais, card do
+   encontro 404 grande e menu "mais" espaçoso. Tudo aqui é só
+   mobile (max-width:820px); o desktop não muda.
+   ========================================================= */
+@media (max-width:820px){
+  /* 1. Título do feed: 2-3 linhas a 2.2rem. Em 1.7rem cabe numa linha
+     na maioria dos celulares e libera ~50px verticais. */
+  .feed-header{
+    margin-bottom:10px!important;
+  }
+  .feed-header h1{
+    font-size:1.7rem!important;
+    line-height:.95!important;
+  }
+
+  /* 2. Rótulos do menu inferior: o texto original continua no DOM
+     (leitor de tela e o decorateNav do desktop leem ele); só o que
+     se vê vira uma palavra. Sem isso, "amigos & cúmplices" quebra
+     em 3 linhas e "praça central" em 2. */
+  .avesso-mobile-nav button[data-app-tab]{
+    font-size:0!important;
+  }
+  .avesso-mobile-nav button[data-app-tab]:after{
+    font:700 .54rem/1.05 var(--mono)!important;
+    white-space:nowrap!important;
+  }
+  .avesso-mobile-nav button[data-app-tab="feed"]:after{content:"◒ cuidar"}
+  .avesso-mobile-nav button[data-app-tab="plaza"]:after{content:"⌂ praça"}
+  .avesso-mobile-nav button[data-app-tab="messages"]:after{content:"↔ amigos"}
+  .avesso-mobile-nav button[data-app-tab="profile"]:after{content:"◎ canto"}
+
+  /* 3. Meta do post ("10h · 0 respostas") na mesma linha do autor:
+     a regra antiga forçava width:100% e empurrava para baixo. */
+  .post-meta{
+    width:auto!important;
+    margin-left:auto!important;
+  }
+
+  /* 4. STORIES mais baixo: zona, cartões e anel menores; o subtítulo
+     "temporário, como toda boa decisão..." já some a 760px. */
+  .stories-zone{
+    padding:8px 10px!important;
+  }
+  .stories-head{
+    margin-bottom:8px!important;
+  }
+  .stories-head>button{
+    padding:6px 8px!important;
+    font-size:.55rem!important;
+  }
+  .story-new-card,
+  .story-card{
+    flex-basis:80px!important;
+    min-width:80px!important;
+    padding:7px 5px!important;
+  }
+  .story-ring{
+    width:44px!important;
+    height:44px!important;
+    margin-bottom:5px!important;
+  }
+
+  /* 4b. Composer: menos padding e textarea mais baixa no celular. */
+  .composer{
+    padding:12px!important;
+  }
+  .composer textarea{
+    height:84px!important;
+  }
+  .feed-status{
+    padding:12px!important;
+  }
+
+  /* 5. Card flutuante do encontro (MUNDO // ROTEIRO 404): sprite e
+     texto menores, padding apertado — ele cobre o feed inteiro. */
+  .world-encounter-float{
+    padding:10px!important;
+  }
+  .world-encounter-float .encounter-head img{
+    width:56px!important;
+    height:56px!important;
+  }
+  .world-encounter-float .encounter-image{
+    width:56px!important;
+    height:76px!important;
+    flex:0 0 56px!important;
+  }
+  .world-encounter-float>p{
+    margin:8px 0 0!important;
+    font-size:.68rem!important;
+  }
+
+  /* 6. Menu "mais": mesma estrutura, espaçamento apertado. */
+  .avesso-mobile-more-sheet{
+    gap:6px!important;
+    padding:8px!important;
+  }
+  .avesso-mobile-more-sheet > header{
+    padding:2px 2px 6px!important;
+  }
+  .mobile-more-item{
+    min-height:44px!important;
+    padding:7px 10px!important;
+  }
+  .mobile-notification-row{
+    min-height:42px!important;
+    padding:7px 11px!important;
+  }
+
+  /* 7. Geral: menos padding nos cards e menos sombra competindo. */
+  .post-card{
+    padding:12px!important;
+  }
+  .stories-zone{
+    box-shadow:2px 2px 0 #0005!important;
+  }
+}
+
+
+/* =========================================================
+   REPAGINAÇÃO MOBILE 2026-12-10 (branch header-tema)
+   Os 11 prints do celular + a auditoria como @avesso mostram o
+   mesmo: layout pesado, informação demais por tela, tudo grande
+   demais e apertado para o polegar. Não é ajuste fino — é ordem
+   nova: uma ação principal por tela (publicar), o resto atrás de
+   abertura progressiva, tipo menor, e alvo de toque >= 44px onde
+   o dedo precisa acertar. Tudo aqui é só mobile (max-width:820px);
+   o desktop não muda. Vem DEPOIS do bloco LIMPEZA e o substitui
+   onde conflitar (mesma especificidade, ordem posterior vence).
+   ========================================================= */
+@media (max-width:820px){
+  /* --- F1. Cabeçalho do feed: de herói a rótulo. O h1 de 3 linhas
+     empurrava stories + composer para fora da primeira dobra. --- */
+  .feed-header{
+    margin-bottom:8px!important;
+    align-items:center!important;
+  }
+  .feed-header h1,
+  body.avesso-feed-home .feed-column>.feed-header h1{
+    font-size:1.15rem!important;
+    line-height:1.1!important;
+    letter-spacing:-.02em!important;
+    white-space:nowrap!important;
+    overflow:hidden!important;
+    text-overflow:ellipsis!important;
+  }
+  .feed-header .section-code{
+    font-size:.5rem!important;
+  }
+  .feed-header #refresh-feed{
+    width:44px!important;
+    height:44px!important;
+    min-width:44px!important;
+    flex:0 0 44px!important;
+  }
+  #app-view .feed-header #refresh-feed{
+    font-size:1.2rem!important;
+  }
+
+  /* --- F2. Ordem: publicar primeiro, stories depois, feed por
+     último. Uma ação principal por tela. --- */
+  .feed-column{
+    display:flex!important;
+    flex-direction:column!important;
+  }
+  .feed-column>.feed-header{order:0!important}
+  #mobile-ux-composer-launcher{order:1!important}
+  .feed-column>.composer{order:1!important}
+  #stories-zone{order:2!important}
+  .feed-column>.feed-status{order:3!important}
+  #feed-list{order:4!important}
+
+  /* --- F3. Stories colapsadas por padrão: só uma fileira de anéis
+     (44px) + cabeçalho. Tocar no cabeçalho expande (classe no
+     #stories-zone, via mobile-ux.js). A zona vazia não ocupa a
+     dobra inteira. --- */
+  #stories-zone.mobile-ux-stories-collapsed{
+    padding:8px 10px!important;
+  }
+  #stories-zone.mobile-ux-stories-collapsed .stories-head{
+    margin-bottom:0!important;
+  }
+  #stories-zone.mobile-ux-stories-collapsed .stories-head>div>b{
+    display:none!important;
+  }
+  #stories-zone.mobile-ux-stories-collapsed .stories-strip{
+    margin-top:8px!important;
+  }
+  #stories-zone.mobile-ux-stories-collapsed .story-card,
+  #stories-zone.mobile-ux-stories-collapsed .story-new-card{
+    flex:0 0 48px!important;
+    min-width:48px!important;
+    width:48px!important;
+    padding:0!important;
+    border:0!important;
+    background:none!important;
+  }
+  #stories-zone.mobile-ux-stories-collapsed .story-card-copy,
+  #stories-zone.mobile-ux-stories-collapsed .story-new-card>b,
+  #stories-zone.mobile-ux-stories-collapsed .story-new-card>small,
+  #stories-zone.mobile-ux-stories-collapsed .story-card .story-card-copy{
+    display:none!important;
+  }
+  #stories-zone.mobile-ux-stories-collapsed .story-ring{
+    width:44px!important;
+    height:44px!important;
+    margin:0 auto!important;
+  }
+  #stories-zone .stories-head .section-code{
+    white-space:nowrap!important;
+  }
+  /* Chevron de expandir/colapsar no cabeçalho da zona. */
+  #stories-zone .stories-head{
+    cursor:pointer!important;
+  }
+  #stories-zone .stories-head::after{
+    content:"▾"!important;
+    margin-left:auto!important;
+    color:var(--cyan)!important;
+    font-size:.8rem!important;
+  }
+  #stories-zone.mobile-ux-stories-collapsed .stories-head::after{
+    content:"▸"!important;
+  }
+  #stories-zone .stories-head>button{
+    position:relative!important;
+    z-index:1!important;
+  }
+
+  /* --- F4. Composer aberto: anexos e opções atrás de um toque.
+     Só textarea + publicar ficam visíveis de cara. --- */
+  .mobile-ux-composer.mobile-ux-attachments-collapsed .media-composer,
+  .mobile-ux-composer.mobile-ux-attachments-collapsed .composer-hint{
+    display:none!important;
+  }
+  .mobile-ux-composer.mobile-ux-attachments-collapsed .composer-footer select,
+  .mobile-ux-composer.mobile-ux-attachments-collapsed .composer-footer>span{
+    display:none!important;
+  }
+  .mobile-ux-composer.mobile-ux-attachments-collapsed .composer-footer{
+    grid-template-columns:1fr!important;
+  }
+  .mobile-ux-composer.mobile-ux-attachments-collapsed .composer-footer #publish-post{
+    grid-column:1/-1!important;
+    min-height:48px!important;
+  }
+  .mobile-ux-composer-attachments-toggle{
+    flex:0 0 auto!important;
+    min-height:40px!important;
+    padding:6px 10px!important;
+    border:1px solid #46565a!important;
+    border-radius:8px!important;
+    background:#12191b!important;
+    color:#c8d0cd!important;
+    font:700 .55rem var(--mono)!important;
+    cursor:pointer!important;
+  }
+  /* O bloco "escala tipográfica" do desktop-ux.css (#app-view button
+     .8rem!important) vence botões com seletor simples — prefixo
+     #app-view para o tamanho valer. */
+  #app-view .mobile-ux-composer-attachments-toggle{
+    font-size:.55rem!important;
+  }
+
+  /* --- F5. Posts: meta em linha com o autor (a regra antiga
+     .post-route .post-meta com flex:0 0 100% vencia a LIMPEZA),
+     nome com elipse, corpo menor, ações 44px em duas colunas
+     iguais, bandeja de reações sem cobrir a tela. --- */
+  .post-route{
+    flex-wrap:nowrap!important;
+  }
+  .post-route .user-link{
+    min-width:0!important;
+    max-width:26vw!important;
+    overflow:hidden!important;
+    text-overflow:ellipsis!important;
+    white-space:nowrap!important;
+  }
+  .post-route>span{
+    min-width:0!important;
+    overflow:hidden!important;
+    text-overflow:ellipsis!important;
+    white-space:nowrap!important;
+  }
+  .post-route .post-meta{
+    flex:0 0 auto!important;
+    width:auto!important;
+    margin-left:auto!important;
+    white-space:nowrap!important;
+  }
+  .post-body{
+    font-size:.92rem!important;
+    line-height:1.5!important;
+    margin:12px 0!important;
+  }
+  .post-actions{
+    display:flex!important;
+    gap:8px!important;
+  }
+  .post-actions button,
+  #app-view .post-actions button{
+    flex:1 1 0!important;
+    min-height:44px!important;
+    padding:8px 6px!important;
+    font-size:.62rem!important;
+  }
+  .post-actions .need-tag{
+    flex:0 0 100%!important;
+    text-align:right!important;
+    margin:2px 0 0!important;
+  }
+  .reaction-trigger{
+    min-height:44px!important;
+  }
+  .reaction-shell>.acid-reactions{
+    max-height:52dvh!important;
+    overflow-y:auto!important;
+  }
+  .reaction-shell .acid-reaction{
+    min-height:44px!important;
+  }
+  .post-owner-actions button{
+    min-height:44px!important;
+  }
+
+  /* --- F6. Encontro flutuante (MUNDO // ROTEIRO): compacto, texto
+     em 2 linhas no máximo, sem cobrir o feed. --- */
+  .world-encounter-float{
+    padding:10px!important;
+  }
+  .world-encounter-float .encounter-image{
+    width:48px!important;
+    height:48px!important;
+    flex:0 0 48px!important;
+  }
+  .world-encounter-float .encounter-head h3{
+    font-size:.95rem!important;
+  }
+  .world-encounter-float>p{
+    display:-webkit-box!important;
+    -webkit-line-clamp:2!important;
+    -webkit-box-orient:vertical!important;
+    overflow:hidden!important;
+    font-size:.72rem!important;
+  }
+
+  /* --- F7. Banner de conexão: fino, sem cobrir o topo. --- */
+  .connection-status-banner{
+    top:8px!important;
+    width:calc(100vw - 16px)!important;
+    padding:6px 8px!important;
+    font-size:.5rem!important;
+  }
+
+  /* --- F9. Sheet "mais": seções com rótulo, menos peso visual. --- */
+  .mobile-more-section{
+    padding:12px 4px 2px!important;
+    font:800 .52rem var(--mono)!important;
+    letter-spacing:.14em!important;
+    color:var(--cyan)!important;
+    text-transform:uppercase!important;
+  }
+  .mobile-more-section:first-child{
+    padding-top:2px!important;
+  }
+  .avesso-mobile-more-sheet{
+    gap:6px!important;
+  }
+
+  /* --- F10. Central de notificações: filtros cabem numa linha,
+     alvos de 40px, itens com 44px. --- */
+  .mobile-ux-notification-filters button{
+    min-height:40px!important;
+  }
+  .mobile-ux-notification-item{
+    min-height:44px!important;
+  }
+
+  /* --- F11. Seu Canto: seções colapsáveis (botão de seção vira o
+     cabeçalho no mobile; o conteúdo só aparece expandido). --- */
+  .mobile-ux-section-toggle{
+    width:100%!important;
+    min-height:48px!important;
+    display:flex!important;
+    align-items:center!important;
+    justify-content:space-between!important;
+    gap:10px!important;
+    padding:10px 2px!important;
+    background:none!important;
+    border:0!important;
+    border-bottom:1px solid var(--line)!important;
+    color:var(--cyan)!important;
+    font:800 .6rem var(--mono)!important;
+    letter-spacing:.1em!important;
+    text-transform:uppercase!important;
+    text-align:left!important;
+    cursor:pointer!important;
+  }
+  .mobile-ux-section-toggle b{
+    min-width:0!important;
+    overflow:hidden!important;
+    text-overflow:ellipsis!important;
+    white-space:nowrap!important;
+  }
+  .mobile-ux-section-toggle i{
+    flex:0 0 auto!important;
+    font-style:normal!important;
+    font-size:.8rem!important;
+  }
+  #app-view .mobile-ux-section-toggle{
+    font-size:.6rem!important;
+  }
+  .profile-control>.mobile-ux-collapsed>:not(.mobile-ux-section-toggle){
+    display:none!important;
+  }
+  /* O toggle já carrega o rótulo da seção; o section-code original
+     abaixo dele é duplicata no mobile. */
+  .profile-control .mobile-ux-section-toggle ~ * .section-code,
+  .profile-control .mobile-ux-section-toggle ~ .section-code{
+    display:none!important;
+  }
+  /* Descrições longas de seção somem no mobile; o título basta. */
+  .profile-control .inventory-heading p,
+  .profile-control .badge-gallery-heading p,
+  .profile-control .profile-story-section>div>p,
+  .profile-control .profile-posts-heading p,
+  .profile-control .profile-album-control>p,
+  .profile-control .profile-media-control>p,
+  .profile-control .guestbook-section>p{
+    display:none!important;
+  }
+  .profile-control section h2{
+    font-size:1.15rem!important;
+    line-height:1.15!important;
+  }
+  .profile-control-hero h2,
+  .profile-name-listening-row h2{
+    font-size:1.25rem!important;
+  }
+  .profile-posts-feed-link{
+    flex:0 0 auto!important;
+    min-height:44px!important;
+    padding:8px 12px!important;
+  }
+  /* Emblemas: de 1 coluna gigante (240px) para 2 colunas compactas. */
+  .profile-control .inventory-grid{
+    grid-template-columns:repeat(2,minmax(0,1fr))!important;
+    gap:8px!important;
+  }
+  .profile-control .inventory-card{
+    min-height:0!important;
+  }
+  .profile-control .inventory-card .inventory-art{
+    height:96px!important;
+  }
+  .profile-control .inventory-card .inventory-copy{
+    padding:8px 9px 5px!important;
+  }
+  .profile-control .inventory-card .inventory-copy p{
+    display:none!important;
+  }
+  .profile-control .inventory-card .inventory-copy h3{
+    font-size:.85rem!important;
+  }
+  .profile-control .inventory-card .inventory-action{
+    padding:7px 9px 9px!important;
+  }
+  .profile-control .inventory-equip{
+    min-height:40px!important;
+  }
+
+  /* --- F12. Praça: prédios decorativos fora, NPC compacto, 3
+     atalhos numa linha só, chat em tela cheia. --- */
+  .plaza-buildings{
+    display:none!important;
+  }
+  .plaza-npc-live{
+    grid-template-columns:64px minmax(0,1fr)!important;
+  }
+  .plaza-npc-live>.character-hq,
+  .plaza-npc-live>.plaza-npc-hq{
+    width:60px!important;
+    max-width:60px!important;
+    max-height:84px!important;
+  }
+  .plaza-npc-live>h2{
+    font-size:1.1rem!important;
+  }
+  .plaza-npc-live>p{
+    display:-webkit-box!important;
+    -webkit-line-clamp:2!important;
+    -webkit-box-orient:vertical!important;
+    overflow:hidden!important;
+    font-size:.78rem!important;
+  }
+  .plaza-actions{
+    grid-template-columns:repeat(3,1fr)!important;
+    gap:6px!important;
+  }
+  .plaza-actions button,
+  #app-view .plaza-actions button{
+    min-height:44px!important;
+    padding:6px 4px!important;
+    font-size:.55rem!important;
+    white-space:nowrap!important;
+    overflow:hidden!important;
+    text-overflow:ellipsis!important;
+  }
+  .plaza-message header strong{
+    max-width:40vw!important;
+    overflow:hidden!important;
+    text-overflow:ellipsis!important;
+    white-space:nowrap!important;
+  }
+  .plaza-message header .user-link{
+    min-width:0!important;
+    max-width:40vw!important;
+    overflow:hidden!important;
+    text-overflow:ellipsis!important;
+    white-space:nowrap!important;
+  }
+  .plaza-message header{
+    flex-wrap:wrap!important;
+  }
+  .plaza-sign{
+    padding:8px 10px!important;
+    font-size:.95rem!important;
+    box-shadow:4px 4px 0 #081014!important;
+  }
+  .plaza-chat-room{
+    min-height:0!important;
+  }
+  .plaza-chat-room>header{
+    padding:10px!important;
+  }
+  .plaza-chat-room h3{
+    font-size:.95rem!important;
+  }
+  .plaza-chat-log{
+    max-height:56dvh!important;
+  }
+  .plaza-chat-form input,
+  .plaza-chat-form button{
+    min-height:44px!important;
+  }
+
+  /* --- F13. Habitantes: de cartão vertical gigante (retrato de
+     210px) para linha compacta; herói sem texto de marketing. --- */
+  .inhabitants-hero{
+    padding:10px 4px 14px!important;
+  }
+  .inhabitants-hero h2{
+    font-size:1.3rem!important;
+    line-height:1!important;
+  }
+  .inhabitants-hero p,
+  .inhabitants-hero .world-rule,
+  .inhabitants-map .map-wire,
+  .inhabitant-card .inhabitant-index{
+    display:none!important;
+  }
+  .inhabitant-card{
+    grid-template-columns:72px minmax(0,1fr)!important;
+    min-height:0!important;
+  }
+  .inhabitant-portrait{
+    min-height:0!important;
+    width:72px!important;
+  }
+  .inhabitant-portrait img{
+    max-height:96px!important;
+  }
+  .inhabitant-copy{
+    padding:10px 12px!important;
+  }
+  .inhabitant-copy h3{
+    font-size:1.05rem!important;
+    margin:4px 0 6px!important;
+  }
+  .inhabitant-copy p{
+    display:-webkit-box!important;
+    -webkit-line-clamp:2!important;
+    -webkit-box-orient:vertical!important;
+    overflow:hidden!important;
+    font-size:.76rem!important;
+  }
+  .inhabitant-status{
+    margin:8px 0!important;
+  }
+  .world-footer{
+    flex-direction:column!important;
+    gap:4px!important;
+  }
+}

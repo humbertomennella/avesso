@@ -273,7 +273,7 @@ html.avesso-short-viewport #auth-dialog .auth-intro-copy p{
    -------------------------------------------------------------------------- */
 @media (min-width:821px){
   body{
-    --avesso-desktop-shell-max:1500px;
+    --avesso-desktop-shell-max:1840px;
     --avesso-desktop-nav:220px;
     --avesso-desktop-aside:280px;
     --avesso-desktop-gap:20px;
@@ -284,11 +284,15 @@ html.avesso-short-viewport #auth-dialog .auth-intro-copy p{
      minimizada do chat e permanecia na tela mesmo sem chat minimizado. */
   .desktop-chat-shelf{display:none!important}
 
-  /* Feed/home: três trilhos previsíveis e coluna central com largura de leitura. */
+  /* Feed/home: três trilhos previsíveis e coluna central com largura de leitura.
+     O shell era 1500px e a coluna central era fixa em 860px: numa tela de
+     1920px sobravam 210px vazios de cada lado e a barra de comando, presa
+     na coluna de 860px, não cabia e cortava o último item. Agora o shell
+     vai a 1840px e a coluna central é flexível (1fr) até 1080px de leitura. */
   body:not(.avesso-own-corner):not(.avesso-public-corner) #app-view.app-shell{
     width:min(var(--avesso-desktop-shell-max),calc(100vw - 24px))!important;
     max-width:var(--avesso-desktop-shell-max)!important;
-    grid-template-columns:var(--avesso-desktop-nav) minmax(0,860px) var(--avesso-desktop-aside)!important;
+    grid-template-columns:var(--avesso-desktop-nav) minmax(0,1fr) var(--avesso-desktop-aside)!important;
     justify-content:center!important;
     align-items:start!important;
     column-gap:var(--avesso-desktop-gap)!important;
@@ -298,7 +302,7 @@ html.avesso-short-viewport #auth-dialog .auth-intro-copy p{
   body:not(.avesso-own-corner):not(.avesso-public-corner) .feed-column{
     grid-column:2!important;
     width:100%!important;
-    max-width:860px!important;
+    max-width:1080px!important;
     min-width:0!important;
     justify-self:center!important;
   }

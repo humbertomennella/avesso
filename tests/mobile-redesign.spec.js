@@ -1,0 +1,278 @@
+// Repaginação mobile 2026-12-10 (branch header-tema).
+//
+// Os 11 prints do celular + a auditoria como @avesso: layout pesado,
+// informação demais por tela, tudo grande demais e apertado para o
+// polegar. O redesign (só mobile, <=820px):
+//   - feed: cabeçalho compacto (h1 1 linha), publicar ANTES das
+//     stories, stories colapsadas por padrão (fileira de anéis 44px);
+//   - composer aberto: anexos/visibilidade atrás de "＋ anexos";
+//   - posts: meta em linha com o autor, ações 44px, reações sem
+//     cobrir a tela, imagem com teto de 44dvh;
+//   - sheet "mais": seções LUGARES / FERRAMENTAS / CONTA, com
+//     desconectar por último (sempre, não só quando há 12 linhas);
+//   - "seu canto": seções colapsáveis (só Publicações aberta);
+//   - emblemas: de 1 coluna gigante para 2 colunas compactas;
+//   - praça: NPC compacto + 3 atalhos numa linha;
+//   - habitantes: de cartão vertical (retrato 210px) para linha.
+//
+// Os testes de shell rodam sem sessão (mesmo padrão do
+// theme-toggle.spec.js: unhide do #app-view). O conteúdo real
+// (posts, emblemas, habitantes, praça) só existe com sessão, então
+// os testes de CSS usam markup sintético com as MESMAS classes dos
+// templates reais de app.js — validam que as regras computam como
+// desenhado, não o dado de produção.
+
+import { test, expect } from '@playwright/test';
+
+async function gotoHome(page) {
+  await page.goto('/', { waitUntil: 'domcontentloaded' });
+  await page.waitForSelector('[data-open-auth]', { state: 'visible' });
+  await page.waitForFunction(() => document.documentElement.dataset.avessoPolish === '20261003-polish8');
+  await page.waitForFunction(() => document.documentElement.dataset.avessoUi === '20261003-ui2');
+}
+
+function isMobileViewport(page) {
+  return (page.viewportSize()?.width ?? 0) < 821;
+}
+
+async function gotoAppView(page) {
+  await gotoHome(page);
+  await page.evaluate(() => {
+    document.querySelector('#marketing-view')?.classList.add('hidden');
+    document.querySelector('.site-header')?.classList.add('hidden');
+    document.querySelector('#app-view')?.classList.remove('hidden');
+    // Sem sessão o body não ganha avesso-feed-home (o app.js só põe
+    // com perfil carregado); sem ela o launcher fica escondido.
+    document.body.classList.add('avesso-feed-home');
+  });
+  await page.waitForTimeout(400);
+}
+
+// A zona de stories é estática mas VAZIA sem sessão (o app.js só
+// renderiza o cabeçalho + a tira com perfil carregado). O teste do
+// colapso injeta o markup real do template de app.js.
+async function injectStories(page) {
+  await page.evaluate(() => {
+    const zone = document.querySelector('#stories-zone');
+    if (!zone || zone.querySelector('.stories-head')) return;
+    zone.innerHTML = `
+      <div class="stories-head"><span class="section-code">STORIES // 24H</span><div><b>temporário, como toda boa decisão na internet</b></div><button id="story-create-feed" type="button">＋ postar story</button></div>
+      <div class="stories-strip">
+        <button class="story-new-card" type="button"><span class="story-ring"><span class="story-avatar">A</span></span><b>seu story</b><small>24h e acabou</small></button>
+        <button class="story-card compact" type="button"><span class="story-ring"><span class="story-avatar">B</span></span><span class="story-card-copy"><b>avesso</b><small>há 2h</small></span></button>
+      </div>`;
+  });
+}
+
+test.describe('repaginação mobile', () => {
+  test.skip(() => !test.info().project.name.startsWith('mobile-'), 'só mobile (<=820px)');
+
+  test('feed: cabeçalho compacto e publicar antes das stories', async ({ page }) => {
+    await gotoAppView(page);
+    const layout = await page.evaluate(() => {
+      const h1 = document.querySelector('.feed-header h1');
+      const launcher = document.querySelector('#mobile-ux-composer-launcher');
+      const stories = document.querySelector('#stories-zone');
+      const h1Style = h1 ? getComputedStyle(h1) : null;
+      return {
+        h1FontPx: h1Style ? parseFloat(h1Style.fontSize) : null,
+        h1SingleLine: h1 ? h1.scrollHeight <= h1.clientHeight + 1 : null,
+        launcherVisible: launcher ? getComputedStyle(launcher).display !== 'none' : false,
+        launcherAboveStories: launcher && stories ? launcher.getBoundingClientRect().top < stories.getBoundingClientRect().top : false,
+      };
+    });
+    expect(layout.h1FontPx).not.toBeNull();
+    expect(layout.h1FontPx).toBeLessThanOrEqual(22);
+    expect(layout.h1SingleLine).toBe(true);
+    expect(layout.launcherVisible).toBe(true);
+    expect(layout.launcherAboveStories).toBe(true);
+  });
+
+  test('stories: colapsadas por padrão e expandem ao tocar no cabeçalho', async ({ page }) => {
+    await gotoAppView(page);
+    await injectStories(page);
+    const zone = page.locator('#stories-zone');
+    await expect(zone).toHaveClass(/mobile-ux-stories-collapsed/);
+    const collapsed = await page.evaluate(() => {
+      const z = document.querySelector('#stories-zone');
+      const strip = document.querySelector('.stories-strip');
+      const code = document.querySelector('#stories-zone .stories-head .section-code');
+      return { stripHeight: strip ? strip.getBoundingClientRect().height : null, zoneClass: z?.className || '', codeNoWrap: code ? getComputedStyle(code).whiteSpace === 'nowrap' : false };
+    });
+    expect(collapsed.stripHeight).not.toBeNull();
+    expect(collapsed.stripHeight).toBeLessThanOrEqual(70);
+    expect(collapsed.codeNoWrap).toBe(true);
+    // Tocar no cabeçalho expande; tocar de novo recolapsa. O botão
+    // "+ postar story" não colapsa (abre o diálogo de story).
+    await page.locator('#stories-zone .stories-head').click({ position: { x: 20, y: 8 } });
+    await expect(zone).not.toHaveClass(/mobile-ux-stories-collapsed/);
+    await page.locator('#stories-zone .stories-head').click({ position: { x: 20, y: 8 } });
+    await expect(zone).toHaveClass(/mobile-ux-stories-collapsed/);
+  });
+
+  test('composer: anexos colapsados por padrão e voltam com "＋ anexos"', async ({ page }) => {
+    await gotoAppView(page);
+    await page.locator('#mobile-ux-composer-launcher').click();
+    const composer = page.locator('.mobile-ux-composer');
+    await expect(composer).toHaveClass(/mobile-ux-open/);
+    await expect(composer).toHaveClass(/mobile-ux-attachments-collapsed/);
+    const hidden = await page.evaluate(() => {
+      const media = document.querySelector('.mobile-ux-composer .media-composer');
+      return media ? getComputedStyle(media).display === 'none' : false;
+    });
+    expect(hidden).toBe(true);
+    const toggle = page.locator('.mobile-ux-composer-attachments-toggle');
+    await expect(toggle).toBeVisible();
+    await expect(toggle).toHaveText('＋ anexos');
+    await toggle.click();
+    await expect(composer).not.toHaveClass(/mobile-ux-attachments-collapsed/);
+    const shown = await page.evaluate(() => {
+      const media = document.querySelector('.mobile-ux-composer .media-composer');
+      return media ? getComputedStyle(media).display !== 'none' : false;
+    });
+    expect(shown).toBe(true);
+    await expect(toggle).toHaveText('－ anexos');
+  });
+
+  test('menu mais: seções LUGARES / FERRAMENTAS / CONTA, desconectar por último', async ({ page }) => {
+    await gotoAppView(page);
+    const moreButton = page.locator('[data-mobile-more]');
+    await expect(moreButton).toBeVisible();
+    await moreButton.click();
+    const sheet = page.locator('#avesso-mobile-more-sheet');
+    await expect(sheet).toHaveClass(/open/);
+    const order = await page.evaluate(() => {
+      const children = [...document.querySelectorAll('#avesso-mobile-more-sheet > *')];
+      return children.map((el) => {
+        if (el.classList.contains('mobile-more-section')) return 'secao:' + el.textContent.trim().split(' ')[0];
+        if (el.dataset?.mobileUxLogout) return 'logout';
+        if (el.dataset?.avessoThemeToggle !== undefined && el.classList.contains('mobile-ux-theme-row')) return 'tema';
+        return el.className || el.tagName;
+      });
+    });
+    const idx = (name) => order.indexOf(name);
+    expect(idx('secao:LUGARES')).toBeGreaterThanOrEqual(0);
+    expect(idx('secao:FERRAMENTAS')).toBeGreaterThan(idx('secao:LUGARES'));
+    expect(idx('secao:CONTA')).toBeGreaterThan(idx('secao:FERRAMENTAS'));
+    expect(idx('tema')).toBeGreaterThan(idx('secao:FERRAMENTAS'));
+    expect(idx('tema')).toBeLessThan(idx('secao:CONTA'));
+    expect(idx('logout')).toBeGreaterThan(idx('secao:CONTA'));
+    expect(idx('logout')).toBe(order.length - 1);
+  });
+
+  test('nav inferior: rótulos numa linha (sem quebra)', async ({ page }) => {
+    await gotoAppView(page);
+    const labels = await page.evaluate(() => {
+      return [...document.querySelectorAll('.avesso-mobile-nav button[data-app-tab]')].map((b) => ({
+        tab: b.dataset.appTab || b.textContent.trim().slice(0, 20),
+        afterWhiteSpace: getComputedStyle(b, '::after').whiteSpace,
+        noWrap: b.scrollWidth <= b.clientWidth + 1,
+      }));
+    });
+    expect(labels.length).toBeGreaterThanOrEqual(5);
+    for (const l of labels) {
+      expect(l.afterWhiteSpace, `rótulo de ${l.tab}`).toBe('nowrap');
+      expect(l.noWrap, `botão de ${l.tab} sem estouro`).toBe(true);
+    }
+  });
+
+  test('sintético: post com meta em linha, ações 44px e reações compactas', async ({ page }) => {
+    await gotoAppView(page);
+    await page.evaluate(() => {
+      document.querySelector('#feed-list').innerHTML = `
+        <article class="post-card">
+          <div class="post-route"><button class="mini-avatar">A</button><button class="user-link">ᙖᕮᕮᖇ₣ᑕ〇ᕮᒪᕼ〇</button><span class="arrow">→</span><span>comunidade</span><span class="post-meta">11h · 0 respostas</span></div>
+          <div class="post-body">texto de teste</div>
+          <div class="reaction-shell"><button class="reaction-trigger">♥ reagir</button><div class="acid-reactions"><button class="acid-reaction"><span>♥</span><em>infelizmente gostei</em></button><button class="acid-reaction"><span>✓</span><em>isso prestou</em></button></div></div>
+          <div class="post-actions"><button>↳ entrar na conversa</button><button>↻ virar no feed</button><span class="need-tag">PRECISA DE ATENÇÃO</span></div>
+        </article>`;
+    });
+    const m = await page.evaluate(() => {
+      const shell = document.querySelector('.reaction-shell');
+      shell?.classList.add('open');
+      const route = document.querySelector('.post-route');
+      const meta = document.querySelector('.post-route .post-meta');
+      const target = route.querySelector('span:not(.post-meta):not(.arrow)');
+      const rr = route.getBoundingClientRect();
+      const mr = meta.getBoundingClientRect();
+      const actions = [...document.querySelectorAll('.post-actions button')].map((b) => b.getBoundingClientRect().height);
+      const cells = [...document.querySelectorAll('.acid-reaction')].map((b) => b.getBoundingClientRect().height);
+      const tray = document.querySelector('.acid-reactions');
+      return {
+        // Mesma linha = centros verticais alinhados (a rota tem 63px
+        // por causa do padding + avatar de 42px; comparar topos
+        // falharia mesmo com o meta em linha).
+        metaInline: Math.abs((mr.top + mr.height / 2) - (rr.top + rr.height / 2)) < 8,
+        metaNoWrap: getComputedStyle(meta).whiteSpace === 'nowrap',
+        targetNoWrap: target ? getComputedStyle(target).whiteSpace === 'nowrap' : false,
+        routeSingleLine: rr.height <= 70,
+        actionHeights: actions,
+        cellHeights: cells,
+        trayMaxHeightPx: tray ? parseFloat(getComputedStyle(tray).maxHeight) : null,
+        viewportHeight: window.innerHeight,
+      };
+    });
+    expect(m.metaInline).toBe(true);
+    expect(m.metaNoWrap).toBe(true);
+    expect(m.targetNoWrap).toBe(true);
+    expect(m.routeSingleLine).toBe(true);
+    for (const h of m.actionHeights) expect(h).toBeGreaterThanOrEqual(44);
+    for (const h of m.cellHeights) expect(h).toBeGreaterThanOrEqual(44);
+    expect(m.trayMaxHeightPx).not.toBeNull();
+    expect(m.trayMaxHeightPx).toBeLessThanOrEqual(0.52 * m.viewportHeight + 1);
+  });
+
+  test('sintético: emblemas em 2 colunas compactas, habitantes em linha, praça com 3 atalhos', async ({ page }) => {
+    await gotoAppView(page);
+    await page.evaluate(() => {
+      document.querySelector('#feed-list').innerHTML = `
+        <div class="profile-control">
+          <section class="inventory-control"><div class="inventory-heading"><span class="section-code">INVENTÁRIO</span><h2>Seu inventário</h2></div><div class="inventory-grid">
+            <article class="inventory-card"><div class="inventory-art"><img src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7" alt=""></div><div class="inventory-copy"><span class="inventory-type">emblema · comum</span><h3>Primeira Dobra</h3><p>Estava aqui quando a casa ainda cheirava a CSS novo.</p><small>não negociável</small></div><div class="inventory-action"><span class="inventory-state">equipado</span><button class="inventory-equip">equipado</button></div></article>
+            <article class="inventory-card"><div class="inventory-art"><img src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7" alt=""></div><div class="inventory-copy"><span class="inventory-type">emblema · comum</span><h3>Segunda Dobra</h3><p>Descrição longa demais para o celular.</p><small>não negociável</small></div><div class="inventory-action"><span class="inventory-state">guardado</span><button class="inventory-equip">equipar</button></div></article>
+          </div></section>
+        </div>
+        <section class="inhabitants-world"><header class="inhabitants-hero"><span class="world-kicker">AVESSO.EXE</span><h2>HABITANTES DO <em>AVESSO</em></h2><p>Texto de marketing longo que não cabe no celular.</p></header><div class="inhabitants-map">
+          <article class="inhabitant-card"><div class="inhabitant-index">01</div><div class="inhabitant-portrait"><img src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7" alt=""></div><div class="inhabitant-copy"><span class="inhabitant-role">porteiro</span><h3>NPC</h3><p>Circula pela Praça Central, inicia pequenas missões sociais e cutuca conversas que ficaram sem companhia. É humano. Isso explica muita coisa.</p><div class="inhabitant-status"><span>praça</span><span>???</span></div><small>MISSÃO ATUAL</small></div></article>
+        </div></section>
+        <section class="plaza-world plaza-live"><div class="plaza-live-grid"><aside class="plaza-npc-live"><img class="character-hq plaza-npc-hq" src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7" alt=""><span>NPC // FIGURANTE EM PROMOÇÃO</span><h2>A praça fica aberta. O roteiro, nem sempre.</h2><p>Fale @npc no chat ou use um dos atalhos. Ele responde quando lembra que ganhou falas.</p><div class="plaza-actions"><button>pedir missão</button><button>perguntar rumor</button><button>conversar</button></div></aside></div></section>`;
+    });
+    const m = await page.evaluate(() => {
+      const grid = document.querySelector('.profile-control .inventory-grid');
+      const art = document.querySelector('.profile-control .inventory-art');
+      const card = document.querySelector('.profile-control .inventory-card');
+      const desc = document.querySelector('.profile-control .inventory-copy p');
+      const inhab = document.querySelector('.inhabitant-card');
+      const heroP = document.querySelector('.inhabitants-hero p');
+      const actions = document.querySelector('.plaza-actions');
+      const actionBtns = [...document.querySelectorAll('.plaza-actions button')];
+      const plazaBtnFont = actionBtns[0] ? parseFloat(getComputedStyle(actionBtns[0]).fontSize) : null;
+      return {
+        gridCols: grid ? getComputedStyle(grid).gridTemplateColumns.split(' ').length : null,
+        artHeight: art ? art.getBoundingClientRect().height : null,
+        cardHeight: card ? card.getBoundingClientRect().height : null,
+        descHidden: desc ? getComputedStyle(desc).display === 'none' : false,
+        inhabCols: inhab ? getComputedStyle(inhab).gridTemplateColumns : null,
+        inhabHeight: inhab ? inhab.getBoundingClientRect().height : null,
+        heroPHidden: heroP ? getComputedStyle(heroP).display === 'none' : false,
+        plazaCols: actions ? getComputedStyle(actions).gridTemplateColumns.split(' ').length : null,
+        plazaBtnHeights: actionBtns.map((b) => b.getBoundingClientRect().height),
+        plazaBtnFont,
+      };
+    });
+    expect(m.gridCols).toBe(2);
+    expect(m.artHeight).toBeLessThanOrEqual(110);
+    expect(m.cardHeight).toBeLessThan(300);
+    expect(m.descHidden).toBe(true);
+    expect(m.inhabCols).not.toBeNull();
+    expect(m.inhabCols.startsWith('72px')).toBe(true);
+    expect(m.inhabHeight).toBeLessThan(220);
+    expect(m.heroPHidden).toBe(true);
+    expect(m.plazaCols).toBe(3);
+    for (const h of m.plazaBtnHeights) expect(h).toBeGreaterThanOrEqual(44);
+    // .55rem: a "escala tipográfica" (#app-view button .8rem) vencia o
+    // seletor simples e os rótulos truncavam com elipse.
+    expect(m.plazaBtnFont).not.toBeNull();
+    expect(m.plazaBtnFont).toBeLessThanOrEqual(9.5);
+  });
+});

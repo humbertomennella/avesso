@@ -5,12 +5,19 @@ import { test, expect } from '@playwright/test';
 // da base pintava primeiro e o roxo chegava milissegundos depois — sem
 // nenhuma escolha do usuário. Agora a escolha vive em localStorage
 // ('avesso-theme': 'verde' | 'roxo', padrão verde), o <head> aplica o
-// roxo salvo de forma síncrona antes do primeiro quadro, e dois botões
-// [data-avesso-theme-toggle] (header e app-nav) alternam o tema.
+// roxo salvo de forma síncrona antes do primeiro quadro, e três botões
+// [data-avesso-theme-toggle] alternam o tema:
+//   - .site-header (tela de login, preenchido);
+//   - #desktop-command-bar (header logado, preenchido como o de login);
+//   - linha do menu "mais" no mobile (preenchida; o botão do app-nav foi
+//     removido em 2026-12-10 — no mobile ele nem existia por desenho, o
+//     nav vira barra inferior e o botão era display:none).
 // O roxo é só uma camada visual: nenhuma paleta foi alterada.
-// O botão do app-nav vive em fluxo normal, logo acima de "desconectar":
-// a versão anterior era absolute com bottom:46px e o sair caía sobre ela
-// e interceptava o clique (CI #68). O teste do nav verifica as caixas.
+// O botão da barra vive entre "notificações" e o espaçador: o teste do
+// header verifica as caixas e que ele cabe inteiro na barra (antes, o
+// botão do nav era coberto pelo sair — regressão do CI #68; no header,
+// o vizinho a conferir é o notificações, e o sintoma a evitar é o item
+// empurrado para fora da barra e cortado, como no print de 2026-12-10).
 
 const GREEN = '#d8ff3e';
 const PURPLE = '#ff2dbd';
@@ -25,6 +32,10 @@ async function gotoHome(page) {
   await page.waitForFunction(() => document.documentElement.dataset.avessoUi === '20261003-ui2');
 }
 
+function isMobileViewport(page) {
+  return (page.viewportSize()?.width ?? 0) < 821;
+}
+
 async function readThemeState(page) {
   return page.evaluate(() => {
     const link = document.querySelector('link[data-avesso-ui="poster-rockstar"]');
@@ -34,7 +45,8 @@ async function readThemeState(page) {
       linkPresent: !!link,
       stored: window.localStorage.getItem('avesso-theme'),
       headerLabel: document.querySelector('.site-header [data-avesso-theme-toggle]')?.textContent.trim() || null,
-      navLabel: document.querySelector('.app-nav [data-avesso-theme-toggle]')?.textContent.trim() || null,
+      barLabel: document.querySelector('#desktop-command-bar [data-avesso-theme-toggle]')?.textContent.trim() || null,
+      mobileLabel: document.querySelector('#avesso-mobile-more-sheet [data-avesso-theme-label]')?.textContent.trim() || null,
     };
   });
 }
@@ -48,18 +60,29 @@ async function clickHeaderToggleAndWaitFor(page, acid) {
   await waitForAcid(page, acid);
 }
 
+async function waitForMobileThemeRow(page) {
+  await page.locator('#avesso-mobile-more-sheet [data-avesso-theme-toggle]').waitFor({ state: 'attached', timeout: 10000 });
+}
+
 test('sem escolha salva, o padrão é verde (sem rockstar)', async ({ page }) => {
   await gotoHome(page);
+  const mobile = isMobileViewport(page);
+  if (mobile) await waitForMobileThemeRow(page);
   const state = await readThemeState(page);
   expect(state.acid).toBe(GREEN);
   expect(state.datasetTheme).toBeNull();
   expect(state.linkPresent).toBe(false);
   expect(state.headerLabel).toBe('tema: verde');
-  expect(state.navLabel).toBe('tema: verde');
+  // A barra desktop só existe em viewport >= 821px; a linha mobile só
+  // existe em viewport <= 820px. Uma das duas é nula por desenho.
+  expect(state.barLabel).toBe(mobile ? null : 'tema: verde');
+  expect(state.mobileLabel).toBe(mobile ? 'tema: verde' : null);
 });
 
 test('clicar no botão do header ativa o roxo', async ({ page }) => {
   await gotoHome(page);
+  const mobile = isMobileViewport(page);
+  if (mobile) await waitForMobileThemeRow(page);
   await clickHeaderToggleAndWaitFor(page, PURPLE);
   const state = await readThemeState(page);
   expect(state.acid).toBe(PURPLE);
@@ -67,11 +90,14 @@ test('clicar no botão do header ativa o roxo', async ({ page }) => {
   expect(state.linkPresent).toBe(true);
   expect(state.stored).toBe('roxo');
   expect(state.headerLabel).toBe('tema: roxo');
-  expect(state.navLabel).toBe('tema: roxo');
+  expect(state.barLabel).toBe(mobile ? null : 'tema: roxo');
+  expect(state.mobileLabel).toBe(mobile ? 'tema: roxo' : null);
 });
 
 test('a escolha roxa persiste após recarregar', async ({ page }) => {
   await gotoHome(page);
+  const mobile = isMobileViewport(page);
+  if (mobile) await waitForMobileThemeRow(page);
   await clickHeaderToggleAndWaitFor(page, PURPLE);
   await page.reload({ waitUntil: 'domcontentloaded' });
   await page.waitForSelector('[data-open-auth]', { state: 'visible' });
@@ -80,16 +106,20 @@ test('a escolha roxa persiste após recarregar', async ({ page }) => {
   // arquivo carrega de forma assíncrona: esperar a aplicação real antes
   // de ler o estado, senão a leitura pode pegar o verde da base.
   await waitForAcid(page, PURPLE);
+  if (mobile) await waitForMobileThemeRow(page);
   const state = await readThemeState(page);
   expect(state.acid).toBe(PURPLE);
   expect(state.datasetTheme).toBe('poster-rockstar');
   expect(state.linkPresent).toBe(true);
   expect(state.headerLabel).toBe('tema: roxo');
-  expect(state.navLabel).toBe('tema: roxo');
+  expect(state.barLabel).toBe(mobile ? null : 'tema: roxo');
+  expect(state.mobileLabel).toBe(mobile ? 'tema: roxo' : null);
 });
 
 test('clicar de novo volta ao verde e remove a folha roxa', async ({ page }) => {
   await gotoHome(page);
+  const mobile = isMobileViewport(page);
+  if (mobile) await waitForMobileThemeRow(page);
   await clickHeaderToggleAndWaitFor(page, PURPLE);
   await clickHeaderToggleAndWaitFor(page, GREEN);
   const state = await readThemeState(page);
@@ -98,51 +128,70 @@ test('clicar de novo volta ao verde e remove a folha roxa', async ({ page }) => 
   expect(state.linkPresent).toBe(false);
   expect(state.stored).toBe('verde');
   expect(state.headerLabel).toBe('tema: verde');
-  expect(state.navLabel).toBe('tema: verde');
+  expect(state.barLabel).toBe(mobile ? null : 'tema: verde');
+  expect(state.mobileLabel).toBe(mobile ? 'tema: verde' : null);
 });
 
-test('o botão do app-nav também alterna o tema e não é coberto pelo sair', async ({ page }) => {
+test('o botão do header logado (desktop) ou a linha do menu (mobile) também alterna o tema', async ({ page }) => {
   await gotoHome(page);
   await page.evaluate(() => {
     document.querySelector('#marketing-view')?.classList.add('hidden');
     document.querySelector('.site-header')?.classList.add('hidden');
     document.querySelector('#app-view')?.classList.remove('hidden');
   });
-  const navToggle = page.locator('.app-nav [data-avesso-theme-toggle]');
-  // No mobile o botão do nav não existe por desenho (o nav vira barra
-  // inferior e o sair some); só a ausência dele é verificada.
-  if ((page.viewportSize()?.width ?? 0) < 761) {
-    await expect(navToggle).toBeHidden();
+  if (isMobileViewport(page)) {
+    // No mobile o tema vive no menu "mais": abre o menu e clica na linha.
+    const moreButton = page.locator('[data-mobile-more]');
+    await expect(moreButton).toBeVisible();
+    await moreButton.click();
+    const themeRow = page.locator('#avesso-mobile-more-sheet [data-avesso-theme-toggle]');
+    await expect(themeRow).toBeVisible();
+    // A linha não fecha o menu ao clicar: o tema muda na hora, visível.
+    await themeRow.click();
+    await waitForAcid(page, PURPLE);
+    const state = await readThemeState(page);
+    expect(state.datasetTheme).toBe('poster-rockstar');
+    expect(state.stored).toBe('roxo');
+    expect(state.headerLabel).toBe('tema: roxo');
+    expect(state.mobileLabel).toBe('tema: roxo');
     return;
   }
-  await expect(navToggle).toBeVisible();
-  // Regressão do CI #68: o sair cobria o botão de tema e interceptava o
-  // clique. As caixas não podem se sobrepor, e o elemento no centro do
-  // botão tem que ser o próprio botão.
+  const barToggle = page.locator('#desktop-command-bar [data-avesso-theme-toggle]');
+  await expect(barToggle).toBeVisible();
+  // Regressão do print de 2026-12-10: o último item da barra era
+  // empurrado para fora e aparecia cortado. O botão de tema tem que
+  // caber inteiro na barra, sem sobrepor o notificações, e o centro
+  // dele tem que ser clicável (o próprio botão, não um vizinho).
   const boxes = await page.evaluate(() => {
     const rect = (el) => {
       const r = el.getBoundingClientRect();
       return { top: r.top, bottom: r.bottom, left: r.left, right: r.right };
     };
-    const toggle = document.querySelector('.app-nav [data-avesso-theme-toggle]');
-    const logout = document.querySelector('#logout');
+    const bar = document.querySelector('#desktop-command-bar');
+    const toggle = document.querySelector('#desktop-command-bar [data-avesso-theme-toggle]');
+    const notif = document.querySelector('#desktop-command-bar [data-desktop-notifications]');
+    const b = rect(bar);
     const t = rect(toggle);
-    const l = rect(logout);
+    const n = rect(notif);
     const cx = t.left + (t.right - t.left) / 2;
     const cy = t.top + (t.bottom - t.top) / 2;
     const hit = document.elementFromPoint(cx, cy);
     return {
-      overlap: !(t.bottom <= l.top || l.bottom <= t.top || t.right <= l.left || l.right <= t.left),
+      barOverflow: bar.scrollWidth - bar.clientWidth,
+      toggleInsideBar: t.left >= b.left && t.right <= b.right,
+      overlap: !(t.bottom <= n.top || n.bottom <= t.top || t.right <= n.left || n.right <= t.left),
       hitIsToggle: hit === toggle || toggle.contains(hit),
     };
   });
+  expect(boxes.barOverflow).toBeLessThanOrEqual(1);
+  expect(boxes.toggleInsideBar).toBe(true);
   expect(boxes.overlap).toBe(false);
   expect(boxes.hitIsToggle).toBe(true);
-  await navToggle.click();
+  await barToggle.click();
   await waitForAcid(page, PURPLE);
   const state = await readThemeState(page);
   expect(state.datasetTheme).toBe('poster-rockstar');
   expect(state.stored).toBe('roxo');
   expect(state.headerLabel).toBe('tema: roxo');
-  expect(state.navLabel).toBe('tema: roxo');
+  expect(state.barLabel).toBe('tema: roxo');
 });

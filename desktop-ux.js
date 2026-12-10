@@ -197,8 +197,8 @@
       </form>
       <button type="button" data-desktop-now><span>◉</span><b>AGORA.EXE</b><kbd>Ctrl ⇧ A</kbd></button>
       <button type="button" data-desktop-notifications><span>▤</span><b>notificações</b><i class="hidden">0</i><kbd>Ctrl ⇧ N</kbd></button>
-      <div class="desktop-command-spacer"></div>
-      <small>desktop // ${window.innerWidth}×${window.innerHeight}</small>`;
+      <button type="button" class="desktop-theme-toggle" data-avesso-theme-toggle aria-label="Alternar tema entre verde e roxo" title="Alternar tema entre verde e roxo">tema: verde</button>
+      <div class="desktop-command-spacer"></div>`;
     feed.insertBefore(bar,feed.firstChild);
     const form=q('[data-desktop-search-form]',bar);
     const input=q('#desktop-quick-search-input',bar);
@@ -221,6 +221,13 @@
     });
     q('[data-desktop-now]',bar).onclick=()=>window.dispatchEvent(new CustomEvent('avesso:open-now'));
     q('[data-desktop-notifications]',bar).onclick=openNotificationDrawer;
+    // O botão de tema é criado depois do avesso-ui.js vincular os botões
+    // estáticos: re-vincula aqui (idempotente) e alinha o rótulo inicial.
+    const themeToggle=q('[data-avesso-theme-toggle]',bar);
+    if(themeToggle){
+      try{themeToggle.textContent='tema: '+(window.getAvessoTheme?.()||'verde');}catch{}
+      window.avessoBindThemeToggles?.();
+    }
     refreshNotificationBadge();
   }
 
@@ -1268,7 +1275,6 @@
     else if(typeof media.addListener==='function')media.addListener(syncDesktop);
     let lastDesktopState=isDesktop();
     window.addEventListener('resize',()=>{
-      const el=q('#desktop-command-bar small');if(el)el.textContent='desktop // '+window.innerWidth+'×'+window.innerHeight;
       const next=isDesktop();
       if(next!==lastDesktopState){lastDesktopState=next;scheduleDesktopSync();}
     });

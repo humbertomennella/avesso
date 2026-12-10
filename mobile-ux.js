@@ -264,6 +264,15 @@
     if(!sheet)return;
     if(!q('[data-mobile-ux-notifications]',sheet)){
       const permission=q('[data-mobile-notifications]',sheet);
+      // Repaginação 2026-12-10: o sheet tinha 12+ linhas sem nenhuma
+      // separação. As linhas do mobile-ux ganham 2 seções com rótulo:
+      // FERRAMENTAS (buscar/agora/central/tema/instalar) e CONTA
+      // (desconectar). LUGARES é o rótulo da grade base (mobile.js).
+      const toolsHeader=document.createElement('div');
+      toolsHeader.className='mobile-more-section';
+      toolsHeader.textContent='FERRAMENTAS // o que dá pra fazer';
+      permission?.before(toolsHeader);
+
       const search=document.createElement('button');
       search.type='button';
       search.className='mobile-notification-row mobile-ux-search-link';
@@ -286,6 +295,20 @@
       center.onclick=openNotificationCenter;
       permission?.before(center);
 
+      // Tema verde/roxo no mobile: o botão do nav não existe aqui (o nav
+      // vira barra inferior e o botão era display:none). A linha fica no
+      // menu "mais", preenchida como o botão da tela de login. O rótulo
+      // vive num span para o avesso-ui.js atualizar sem apagar o ícone.
+      // Não fecha o menu ao clicar: o tema muda na hora, visível atrás.
+      const theme=document.createElement('button');
+      theme.type='button';
+      theme.className='mobile-notification-row mobile-ux-theme-row';
+      theme.dataset.avessoThemeToggle='';
+      theme.setAttribute('aria-label','Alternar tema entre verde e roxo');
+      theme.innerHTML='<i>◐</i><span data-avesso-theme-label>tema: verde</span>';
+      try{theme.querySelector('[data-avesso-theme-label]').textContent='tema: '+(window.getAvessoTheme?.()||'verde');}catch{}
+      permission?.before(theme);
+
       const install=document.createElement('button');
       install.type='button';
       install.className='mobile-notification-row mobile-ux-install hidden';
@@ -302,6 +325,30 @@
         syncInstallButton();
       };
       permission?.before(install);
+
+      // Desconectar no mobile: o .nav-logout da sidebar é display:none
+      // abaixo de 760px (styles.css) e no mobile.css, e o "seu canto"
+      // só tem "encerrar outras sessões" (mantém ESTA sessão) — ou
+      // seja, não havia nenhuma forma de sair da conta no celular.
+      // A linha fica por último no menu "mais", no mesmo estilo das
+      // outras linhas de atalho. Não duplica a lógica de saída: o
+      // clique aciona o #logout do desktop (markPresenceOffline +
+      // supabase.auth.signOut, sem confirmação — igual ao desktop),
+      // então o comportamento não pode divergir. O menu fecha antes
+      // para o sheet não ficar por cima da tela de login. Fica DEPOIS
+      // da linha de permissão de notificações do celular (a linha
+      // base, que é uma ferramenta), sob o rótulo CONTA.
+      const logout=document.createElement('button');
+      logout.type='button';
+      logout.className='mobile-notification-row mobile-ux-logout-row';
+      logout.dataset.mobileUxLogout='1';
+      logout.innerHTML='<i>×</i><span>desconectar</span>';
+      logout.onclick=()=>{dismissBaseMoreSheet();document.querySelector('#logout')?.click();};
+      const accountHeader=document.createElement('div');
+      accountHeader.className='mobile-more-section';
+      accountHeader.textContent='CONTA // sair daqui';
+      permission?.after(accountHeader);
+      accountHeader.after(logout);
     }
     const adminVisible=!q('#admin-nav-button')?.classList.contains('hidden');
     let health=q('[data-mobile-ux-health]',sheet);
@@ -316,6 +363,10 @@
     }else if(health){
       health.classList.toggle('hidden',!adminVisible);
     }
+    // A linha de tema pode ter sido criada antes do avesso-ui.js carregar
+    // (o módulo roda antes do DOMContentLoaded; o menu é montado depois):
+    // a vinculação é idempotente, então pode rodar a cada sync.
+    window.avessoBindThemeToggles?.();
     renderNotificationBadge();
     syncInstallButton();
   }
@@ -477,6 +528,96 @@
     };
   }
 
+  // Repaginação 2026-12-10 — stories colapsadas por padrão: só uma
+  // fileira de anéis (44px). A zona é estática (index.html), então a
+  // classe sobrevive aos re-renders do app.js; o clique é delegado
+  // (o cabeçalho é recriado a cada loadStoriesStrip). O botão
+  // "+ postar story" não colapsa: só o resto do cabeçalho.
+  function syncStoriesCollapse(){
+    if(!isMobile())return;
+    const zone=q('#stories-zone');
+    if(!zone||zone.dataset.storiesCollapseInit)return;
+    zone.dataset.storiesCollapseInit='1';
+    zone.classList.add('mobile-ux-stories-collapsed');
+  }
+
+  function bindStoriesCollapseToggle(){
+    document.addEventListener('click',e=>{
+      if(!isMobile())return;
+      const head=e.target.closest('#stories-zone .stories-head');
+      if(!head)return;
+      if(e.target.closest('#story-create-feed,#story-create-feed-card'))return;
+      const zone=q('#stories-zone');
+      if(!zone)return;
+      zone.classList.toggle('mobile-ux-stories-collapsed');
+      vibrate(6);
+    });
+  }
+
+  // Repaginação 2026-12-10 — anexos do composer atrás de um toque.
+  // O composer aberto é um bottom sheet; com anexos + visibilidade +
+  // contador sempre visíveis, o sheet ocupava 78dvh antes de digitar.
+  // Padrão colapsado (só textarea + publicar); o toggle vive no
+  // cabeçalho do sheet, ao lado do fechar.
+  function syncComposerAttachments(){
+    if(!isMobile())return;
+    const composer=q('.mobile-ux-composer');
+    const head=composer&&q('.mobile-ux-composer-head',composer);
+    if(!composer||!head)return;
+    if(!composer.dataset.attachmentsInit){
+      composer.dataset.attachmentsInit='1';
+      composer.classList.add('mobile-ux-attachments-collapsed');
+    }
+    if(q('.mobile-ux-composer-attachments-toggle',head))return;
+    const toggle=document.createElement('button');
+    toggle.type='button';
+    toggle.className='mobile-ux-composer-attachments-toggle';
+    toggle.textContent='＋ anexos';
+    toggle.onclick=()=>{
+      const collapsed=composer.classList.toggle('mobile-ux-attachments-collapsed');
+      toggle.textContent=collapsed?'＋ anexos':'－ anexos';
+      vibrate(6);
+    };
+    q('button[aria-label="Fechar"]',head)?.before(toggle);
+  }
+
+  // Repaginação 2026-12-10 — seções do "seu canto" colapsáveis.
+  // O perfil é recriado a cada visita (app.js faz innerHTML), então
+  // o sync roda a cada mutação e é idempotente (dataset por seção).
+  // Padrão: tudo colapsado, exceto Publicações (o conteúdo do Canto).
+  // Ajustes/wallpaper/música/bloqueados já vivem atrás do botão
+  // "editar meu Canto" — não ganham toggle aqui.
+  const PROFILE_SECTIONS=[
+    '.inventory-control','.badge-gallery-control','.profile-story-section',
+    '.profile-posts-control','.profile-album-control','.profile-media-control',
+    '.guestbook-section','.friends-control'
+  ];
+  function syncProfileSections(){
+    if(!isMobile()||!document.body.classList.contains('avesso-own-corner'))return;
+    const profile=q('.profile-control');
+    if(!profile)return;
+    PROFILE_SECTIONS.forEach(sel=>{
+      const section=q(sel,profile);
+      if(!section||section.dataset.mobileSectionToggle)return;
+      section.dataset.mobileSectionToggle='1';
+      const title=(section.querySelector('.section-code')?.textContent||section.querySelector('h2')?.textContent||sel.replace('.','')).trim();
+      const toggle=document.createElement('button');
+      toggle.type='button';
+      toggle.className='mobile-ux-section-toggle';
+      toggle.innerHTML='<b></b><i>▾</i>';
+      toggle.querySelector('b').textContent=title;
+      const expanded=sel==='.profile-posts-control';
+      if(!expanded)section.classList.add('mobile-ux-collapsed');
+      toggle.querySelector('i').textContent=expanded?'▾':'▸';
+      toggle.onclick=()=>{
+        const collapsed=section.classList.toggle('mobile-ux-collapsed');
+        toggle.querySelector('i').textContent=collapsed?'▸':'▾';
+        vibrate(6);
+      };
+      section.prepend(toggle);
+    });
+  }
+
   function ensurePullIndicator(){
     let indicator=q('#mobile-ux-pull');
     if(indicator)return indicator;
@@ -631,10 +772,13 @@
     loadNotifications();
     enhanceMoreSheet();
     ensureComposerLauncher();
+    syncStoriesCollapse();
+    syncComposerAttachments();
     bindComposerDraft();
     syncLauncherAvatar();
     syncComposerVisibility();
     enhanceProfile();
+    syncProfileSections();
     syncFeedLoading();
     bindInfiniteFeed();
     bindChatProgressiveHistory();
@@ -665,6 +809,7 @@
     try{
       bindPullToRefresh();
       bindPrimarySwipe();
+      bindStoriesCollapseToggle();
       installObservers();
       syncAll();
 
