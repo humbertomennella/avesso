@@ -5,11 +5,12 @@ import { test, expect } from '@playwright/test';
 // da base pintava primeiro e o roxo chegava milissegundos depois — sem
 // nenhuma escolha do usuário. Agora a escolha vive em localStorage
 // ('avesso-theme': 'verde' | 'roxo', padrão verde), o <head> aplica o
-// roxo salvo de forma síncrona antes do primeiro quadro, e um botão no
-// header [data-avesso-theme-toggle] alterna o tema.
+// roxo salvo de forma síncrona antes do primeiro quadro, e dois botões
+// [data-avesso-theme-toggle] (header e app-nav) alternam o tema.
 // O roxo é só uma camada visual: nenhuma paleta foi alterada.
-// (O botão do app-nav foi removido por decisão de produto em 9 Dec 2026:
-// fica só o botão do header.)
+// O botão do app-nav vive em fluxo normal, logo acima de "desconectar":
+// a versão anterior era absolute com bottom:46px e o sair caía sobre ela
+// e interceptava o clique (CI #68). O teste do nav verifica as caixas.
 
 const GREEN = '#d8ff3e';
 const PURPLE = '#ff2dbd';
@@ -33,6 +34,7 @@ async function readThemeState(page) {
       linkPresent: !!link,
       stored: window.localStorage.getItem('avesso-theme'),
       headerLabel: document.querySelector('.site-header [data-avesso-theme-toggle]')?.textContent.trim() || null,
+      navLabel: document.querySelector('.app-nav [data-avesso-theme-toggle]')?.textContent.trim() || null,
     };
   });
 }
@@ -53,6 +55,7 @@ test('sem escolha salva, o padrão é verde (sem rockstar)', async ({ page }) =>
   expect(state.datasetTheme).toBeNull();
   expect(state.linkPresent).toBe(false);
   expect(state.headerLabel).toBe('tema: verde');
+  expect(state.navLabel).toBe('tema: verde');
 });
 
 test('clicar no botão do header ativa o roxo', async ({ page }) => {
@@ -64,6 +67,7 @@ test('clicar no botão do header ativa o roxo', async ({ page }) => {
   expect(state.linkPresent).toBe(true);
   expect(state.stored).toBe('roxo');
   expect(state.headerLabel).toBe('tema: roxo');
+  expect(state.navLabel).toBe('tema: roxo');
 });
 
 test('a escolha roxa persiste após recarregar', async ({ page }) => {
@@ -81,6 +85,7 @@ test('a escolha roxa persiste após recarregar', async ({ page }) => {
   expect(state.datasetTheme).toBe('poster-rockstar');
   expect(state.linkPresent).toBe(true);
   expect(state.headerLabel).toBe('tema: roxo');
+  expect(state.navLabel).toBe('tema: roxo');
 });
 
 test('clicar de novo volta ao verde e remove a folha roxa', async ({ page }) => {
@@ -93,4 +98,51 @@ test('clicar de novo volta ao verde e remove a folha roxa', async ({ page }) => 
   expect(state.linkPresent).toBe(false);
   expect(state.stored).toBe('verde');
   expect(state.headerLabel).toBe('tema: verde');
+  expect(state.navLabel).toBe('tema: verde');
+});
+
+test('o botão do app-nav também alterna o tema e não é coberto pelo sair', async ({ page }) => {
+  await gotoHome(page);
+  await page.evaluate(() => {
+    document.querySelector('#marketing-view')?.classList.add('hidden');
+    document.querySelector('.site-header')?.classList.add('hidden');
+    document.querySelector('#app-view')?.classList.remove('hidden');
+  });
+  const navToggle = page.locator('.app-nav [data-avesso-theme-toggle]');
+  // No mobile o botão do nav não existe por desenho (o nav vira barra
+  // inferior e o sair some); só a ausência dele é verificada.
+  if ((page.viewportSize()?.width ?? 0) < 761) {
+    await expect(navToggle).toBeHidden();
+    return;
+  }
+  await expect(navToggle).toBeVisible();
+  // Regressão do CI #68: o sair cobria o botão de tema e interceptava o
+  // clique. As caixas não podem se sobrepor, e o elemento no centro do
+  // botão tem que ser o próprio botão.
+  const boxes = await page.evaluate(() => {
+    const rect = (el) => {
+      const r = el.getBoundingClientRect();
+      return { top: r.top, bottom: r.bottom, left: r.left, right: r.right };
+    };
+    const toggle = document.querySelector('.app-nav [data-avesso-theme-toggle]');
+    const logout = document.querySelector('#logout');
+    const t = rect(toggle);
+    const l = rect(logout);
+    const cx = t.left + (t.right - t.left) / 2;
+    const cy = t.top + (t.bottom - t.top) / 2;
+    const hit = document.elementFromPoint(cx, cy);
+    return {
+      overlap: !(t.bottom <= l.top || l.bottom <= t.top || t.right <= l.left || l.right <= t.left),
+      hitIsToggle: hit === toggle || toggle.contains(hit),
+    };
+  });
+  expect(boxes.overlap).toBe(false);
+  expect(boxes.hitIsToggle).toBe(true);
+  await navToggle.click();
+  await waitForAcid(page, PURPLE);
+  const state = await readThemeState(page);
+  expect(state.datasetTheme).toBe('poster-rockstar');
+  expect(state.stored).toBe('roxo');
+  expect(state.headerLabel).toBe('tema: roxo');
+  expect(state.navLabel).toBe('tema: roxo');
 });
