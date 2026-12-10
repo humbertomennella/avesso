@@ -2175,9 +2175,9 @@ document.addEventListener('visibilitychange',()=>{
 
 // Efeito de login: glitch + construção da tela.
 // O login é a porta do mundo, então a transição tem dois tempos:
-//   1. glitch (~700ms): a tela "erra" — a marca AVESSO com split RGB e
+//   1. glitch (~1,2s): a tela "erra" — a marca AVESSO com split RGB e
 //      cortes de scanline cobre a vista de marketing.
-//   2. construção (~950ms): a tela logada se monta em sequência — nav,
+//   2. construção (~1,8s): a tela logada se monta em sequência — nav,
 //      cabeçalho, stories, compositor, status, lista e os cards do feed
 //      que chegarem durante a janela (renderFeed marca esses cards).
 // Quando o efeito roda:
@@ -2193,14 +2193,14 @@ document.addEventListener('visibilitychange',()=>{
 //   - prefers-reduced-motion pula os dois efeitos (as esperas viram 0 e
 //     o CSS desliga as animações); o app fica utilizável imediatamente.
 //   - o overlay do glitch é aria-hidden e pointer-events:none, some em
-//     até 700ms e nunca rouba foco; a construção só mexe opacity e
+//     até 1,2s e nunca rouba foco; a construção só mexe opacity e
 //     transform, sem tirar nada do DOM.
 //   - o estado observável vive em documentElement.dataset.loginFx
 //     ('glitch' | 'build' | 'done') e no rastro dataset.loginFxTrail
 //     ('glitch>build>done'), para o teste esperar o fim sem depender de
 //     timing de animação. leaveApp cancela tudo (timers, overlay, classe).
-const LOGIN_GLITCH_MS=700;
-const LOGIN_BUILD_MS=950;
+const LOGIN_GLITCH_MS=1200;
+const LOGIN_BUILD_MS=1800;
 const loginFxState={timers:[],running:false,runId:0};
 function loginFxReducedMotion(){
   try{return window.matchMedia('(prefers-reduced-motion: reduce)').matches;}
@@ -3072,7 +3072,7 @@ function renderFeed(posts,threadData={responses:{},characters:{},reactions:{}}){
     const effectiveImage=p.image_url?postImageSrc(p.image_url):(p.reshare_photo_storage_path?publicAlbumUrl(p.reshare_photo_storage_path):'');
     const effectiveGif=Boolean(p.image_url&&isGifPostImage(p.image_url));
     // Cards que chegam durante a construção do login entram em sequência.
-    const buildIn=document.documentElement.dataset.loginFx==='build'?` avesso-login-build-item" style="--avesso-build-delay:${Math.min(postIndex,7)*70}ms`:'';
+    const buildIn=document.documentElement.dataset.loginFx==='build'?` avesso-login-build-item" style="--avesso-build-delay:${Math.min(postIndex,7)*130}ms`:'';
     return `<article class="post-card${buildIn}" data-post-card="${p.id}">
       <div class="post-route"><button class="mini-avatar profile-avatar-button" data-profile-id="${p.author_id}">${avatarHtml(p.author_avatar_url,p.author_name)}</button><button class="user-link" data-profile-id="${p.author_id}">${identityNameHtml(p.author_id,p.author_name)}</button><span class="arrow">→</span><span>${p.recipient_id?escapeHtml(p.recipient_name||'pessoa'):'comunidade'}</span><span class="post-meta">${ago(p.created_at)} · ${p.response_count} resposta${p.response_count===1?'':'s'}</span></div>
       ${ownerActions}

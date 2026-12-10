@@ -1,8 +1,8 @@
 import { test, expect } from '@playwright/test';
 
 // Efeito de login: glitch + construção da tela.
-// O login recém-feito mostra primeiro um glitch (~700ms) e depois a tela
-// logada se monta em sequência (~950ms); ao recarregar já logado roda só
+// O login recém-feito mostra primeiro um glitch (~1,2s) e depois a tela
+// logada se monta em sequência (~1,8s); ao recarregar já logado roda só
 // a construção, sem glitch. O estado observável vive em
 // documentElement.dataset.loginFx ('glitch' | 'build' | 'done') e no
 // rastro dataset.loginFxTrail ('glitch>build>done'), para o teste esperar
