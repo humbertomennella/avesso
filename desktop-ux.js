@@ -206,6 +206,16 @@
       e.preventDefault();
       window.dispatchEvent(new CustomEvent('avesso:open-search',{detail:{query:input.value.trim()}}));
     };
+    // A barra é o gatilho da busca, não só um campo: o clique nela abre
+    // o BUSCAR.EXE como o Ctrl+K, já com o texto digitado como consulta.
+    // O submit (↵) já abre pela onsubmit acima, e o diálogo aberto não é
+    // recriado — senão o clique re-renderizaria o diálogo e apagaria o
+    // que o usuário já digitou lá dentro.
+    form.addEventListener('click',e=>{
+      if(e.target.closest('button[type="submit"]'))return;
+      if(document.querySelector('#avesso-discovery-dialog')?.open)return;
+      window.dispatchEvent(new CustomEvent('avesso:open-search',{detail:{query:input.value.trim()}}));
+    });
     input.addEventListener('keydown',e=>{
       if(e.key==='Escape'){input.value='';input.blur();}
     });
