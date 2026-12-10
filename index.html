@@ -19,6 +19,21 @@
   <link rel="stylesheet" href="mobile-ux.css?v=20261002-uxfinal1" />
   <link rel="stylesheet" href="experience.css?v=20261002-desktop1" />
   <link rel="stylesheet" href="desktop-ux.css?v=20261002-uxfinal1" />
+  <script>
+    // Tema verde/roxo: aplica a escolha salva antes do primeiro quadro,
+    // para o tema certo pintar sem flash. Padrão: verde.
+    (function(){
+      var theme='verde';
+      try{theme=window.localStorage.getItem('avesso-theme')||'verde';}catch(e){}
+      if(theme!=='roxo')return;
+      var link=document.createElement('link');
+      link.rel='stylesheet';
+      link.href='poster-rockstar.css?v=20261003-rockstar1';
+      link.setAttribute('data-avesso-ui','poster-rockstar');
+      document.head.appendChild(link);
+      document.documentElement.dataset.avessoTheme='poster-rockstar';
+    })();
+  </script>
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='8' fill='%23d8ff3e'/%3E%3Cpath d='M13 16h38L32 51z' fill='%23090b0c'/%3E%3C/svg%3E" />
 </head>
 <body>
@@ -30,6 +45,7 @@
       <a href="#manifesto">por que existimos</a><a href="#como-funciona">como funciona</a><a href="#regras">regras</a>
     </nav>
     <button class="btn btn-small" data-open-auth>entrar na bagunça</button>
+    <button class="btn btn-small" type="button" data-avesso-theme-toggle aria-label="Alternar tema entre verde e roxo" title="Alternar tema entre verde e roxo">tema: verde</button>
   </header>
 
   <main id="marketing-view">
