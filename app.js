@@ -6787,6 +6787,8 @@ function renderBadgeGallery(){
   const host=$('#badge-gallery-panel');
   if(!host)return;
   const badges=Object.values(state.badgeCatalog||{}).filter(b=>b&&b.id);
+  const totalEl=document.querySelector('.badge-gallery-total');
+  if(totalEl)totalEl.textContent=badges.length?badges.length+' ARTES ORIGINAIS':'ARTES ORIGINAIS';
   if(!badges.length){
     host.innerHTML='<div class="badge-gallery-empty"><strong>CATÁLOGO INDISPONÍVEL</strong><span>Nenhum emblema ativo foi carregado ainda.</span></div>';
     return;
@@ -6887,6 +6889,7 @@ async function renderMarketPage(){
   const activeListings=listings.filter(x=>x.status==='active');
   const ownListings=listings.filter(x=>x.seller_id===uid&&x.status==='active');
 
+  const badgeTotal=Object.values(catalog).filter(x=>x.item_type==='badge').length;
   const artForItem=item=>item?.asset_path
     ? '<img src="'+escapeAttr(item.asset_path)+'" alt="'+escapeAttr(item.name||'Item AVESSO')+'" loading="lazy" decoding="async">'
     : '<span class="market-art-fallback" aria-hidden="true">◇</span>';
@@ -6898,7 +6901,7 @@ async function renderMarketPage(){
       const own=listing.seller_id===uid;
       return '<article class="market-card '+(own?'is-own':'')+'"><div class="market-art">'+artForItem(item)+'</div><div class="market-card-copy"><span class="market-code">'+escapeHtml(item.rarity||'common')+' · '+(own?'SEU ANÚNCIO':'OFERTA')+'</span><h3>'+escapeHtml(item.name||'item desconhecido')+'</h3><p>'+escapeHtml(item.description||'Item catalogado no AVESSO.')+'</p><small>@'+escapeHtml(seller.handle||'desconhecido')+' · quantidade '+listing.quantity+'</small></div><div class="market-card-side"><strong>'+Number(listing.price_saldo).toLocaleString('pt-BR')+' SALDO</strong><span>'+(listing.expires_at?'expira '+new Date(listing.expires_at).toLocaleDateString('pt-BR'):'sem expiração')+'</span>'+(own?'<button type="button" data-market-cancel="'+listing.id+'">cancelar anúncio</button>':mode==='live'?'<button type="button" class="btn btn-acid" data-market-buy="'+listing.id+'">comprar</button>':'<button type="button" disabled>SHADOW // compra bloqueada</button>')+'</div></article>';
     }).join('')
-    : '<div class="market-empty"><strong>NENHUM ANÚNCIO ATIVO</strong><span>Não há itens negociáveis circulando agora. E os quatro emblemas atuais são soulbound, como deveriam ser.</span></div>';
+    : '<div class="market-empty"><strong>NENHUM ANÚNCIO ATIVO</strong><span>Não há itens negociáveis circulando agora. '+(badgeTotal>0?('E os '+badgeTotal+' emblemas do catálogo são soulbound, como deveriam ser.'):'E os emblemas do catálogo são soulbound, como deveriam ser.')+'</span></div>';
 
   const tradeCards=offers.length
     ? offers.map(offer=>{
@@ -7041,7 +7044,7 @@ async function renderProfile(){
           <h2>Todos os emblemas do AVESSO.</h2>
           <p>Este é o quadro completo. O inventário mostra o que é seu; aqui ficam visíveis todas as peças que podem existir no AVESSO.</p>
         </div>
-        <span class="badge-gallery-total">4 ARTES ORIGINAIS</span>
+        <span class="badge-gallery-total">ARTES ORIGINAIS</span>
       </div>
       <div id="badge-gallery-panel" class="badge-gallery-panel" aria-live="polite"><p class="badge-gallery-loading">carregando o catálogo...</p></div>
     </section>
