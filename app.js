@@ -1971,9 +1971,23 @@ async function loadWorldState(){
   setWorldModeLabel();
   algoSay('feed_default');
 }
+function openChaosConfirm(){
+  return openCompatDialog($('#chaos-confirm-dialog'));
+}
+function closeChaosConfirm(){
+  closeCompatDialog($('#chaos-confirm-dialog'));
+}
 async function saveWorldMode(mode){
   if(!['observer','world','chaos'].includes(mode)||!state.profile?.id)return;
-  if(mode==='chaos'&&!confirm('Modo CAOS autoriza o 404 a interagir pessoalmente e, quando o motor visual for liberado, fazer sabotagens cosméticas reversíveis. Seu conteúdo original continua intocável. Ativar?'))return;
+  // O CAOS exige escolha explícita, mas o confirm() nativo é dispensado
+  // automaticamente por automação (e o navegador pode suprimi-lo depois
+  // de repetidos; aí o clique "não faz nada"). A confirmação vive num
+  // diálogo do próprio AVESSO, com o mesmo texto de antes.
+  if(mode==='chaos'){openChaosConfirm();return;}
+  return saveWorldModeConfirmed(mode);
+}
+async function saveWorldModeConfirmed(mode){
+  if(!['observer','world','chaos'].includes(mode)||!state.profile?.id)return;
   const patch={
     participation_mode:mode,
     allow_post_interference:mode==='chaos',
@@ -2013,6 +2027,9 @@ async function saveWorldMode(mode){
 
 document.querySelectorAll('[data-open-auth]').forEach(b=>b.addEventListener('click',()=>openCompatDialog($('#auth-dialog'))));
 $('#encounter-close').onclick=()=>dismissEncounter();
+$('#chaos-confirm-dialog [data-chaos-confirm]')?.addEventListener('click',()=>{closeChaosConfirm();saveWorldModeConfirmed('chaos');});
+$('#chaos-confirm-dialog [data-chaos-cancel]')?.addEventListener('click',closeChaosConfirm);
+$('#chaos-confirm-dialog .chaos-confirm-close')?.addEventListener('click',closeChaosConfirm);
 $('.dialog-close').onclick=()=>closeCompatDialog($('#auth-dialog'));
 $('.avatar-dialog-close').onclick=()=>closeCompatDialog($('#avatar-dialog'));
 $('.wallpaper-dialog-close').onclick=()=>closeCompatDialog($('#wallpaper-dialog'));
