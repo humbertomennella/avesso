@@ -2116,7 +2116,15 @@ async function goToFeedHome(){
 $('#nav-home-link').onclick=e=>{e.preventDefault();e.stopPropagation();goToFeedHome();};
 $('#nav-profile-link').onclick=()=>document.querySelector('[data-app-tab="profile"]')?.click();
 
-supabase.auth.onAuthStateChange((_event,session)=>{state.session=session;if(session)enterApp();else leaveApp();});
+supabase.auth.onAuthStateChange((_event,session)=>{
+  state.session=session;
+  if(session){
+    // SIGNED_IN = login recém-feito (glitch + construção);
+    // INITIAL_SESSION = sessão restaurada ao carregar (só construção).
+    state.loginFxOrigin=_event==='SIGNED_IN'?'fresh':_event==='INITIAL_SESSION'?'restored':state.loginFxOrigin||'none';
+    enterApp();
+  }else leaveApp();
+});
 async function loadAdminAccess(){
   if(!state.profile?.id){
     state.isAdmin=false;state.adminRole=null;
@@ -2134,14 +2142,115 @@ document.addEventListener('visibilitychange',()=>{
   if(!document.hidden&&feedRealtimeDirty)scheduleFeedRefresh(80);
 });
 
+// Efeito de login: glitch + construção da tela.
+// O login é a porta do mundo, então a transição tem dois tempos:
+//   1. glitch (~700ms): a tela "erra" — a marca AVESSO com split RGB e
+//      cortes de scanline cobre a vista de marketing.
+//   2. construção (~950ms): a tela logada se monta em sequência — nav,
+//      cabeçalho, stories, compositor, status, lista e os cards do feed
+//      que chegarem durante a janela (renderFeed marca esses cards).
+// Quando o efeito roda:
+//   - login recém-feito (evento SIGNED_IN): glitch + construção.
+//   - recarregar já logado (INITIAL_SESSION ou boot com sessão): só a
+//     construção, sem glitch — o glitch marca a travessia da porta, não
+//     o boot; a construção no reload mantém a sensação de "o sistema
+//     monta o mundo" sem repetir o susto.
+//   - enterApp pode ser chamado 2x no boot (getSession + INITIAL_SESSION):
+//     o efeito só roda na chamada que faz a transição (vista escondida
+//     -> visível); a segunda encontra a vista já visível e não re-anima.
+// Acessibilidade e determinismo:
+//   - prefers-reduced-motion pula os dois efeitos (as esperas viram 0 e
+//     o CSS desliga as animações); o app fica utilizável imediatamente.
+//   - o overlay do glitch é aria-hidden e pointer-events:none, some em
+//     até 700ms e nunca rouba foco; a construção só mexe opacity e
+//     transform, sem tirar nada do DOM.
+//   - o estado observável vive em documentElement.dataset.loginFx
+//     ('glitch' | 'build' | 'done') e no rastro dataset.loginFxTrail
+//     ('glitch>build>done'), para o teste esperar o fim sem depender de
+//     timing de animação. leaveApp cancela tudo (timers, overlay, classe).
+const LOGIN_GLITCH_MS=700;
+const LOGIN_BUILD_MS=950;
+const loginFxState={timers:[],running:false,runId:0};
+function loginFxReducedMotion(){
+  try{return window.matchMedia('(prefers-reduced-motion: reduce)').matches;}
+  catch{return false;}
+}
+function loginFxWait(ms){
+  if(ms<=0||loginFxReducedMotion())return Promise.resolve();
+  return new Promise(resolve=>{
+    const entry={id:0,resolve};
+    entry.id=setTimeout(()=>{loginFxState.timers=loginFxState.timers.filter(e=>e!==entry);resolve();},ms);
+    loginFxState.timers.push(entry);
+  });
+}
+function loginFxNote(phase){
+  const root=document.documentElement;
+  root.dataset.loginFx=phase;
+  const trail=(root.dataset.loginFxTrail||'').split('>').filter(Boolean);
+  if(trail[trail.length-1]!==phase)trail.push(phase);
+  root.dataset.loginFxTrail=trail.join('>');
+}
+function loginFxClear(){
+  loginFxState.runId++;
+  loginFxState.timers.forEach(entry=>{clearTimeout(entry.id);entry.resolve();});
+  loginFxState.timers=[];
+  loginFxState.running=false;
+  document.querySelector('#avesso-login-glitch')?.remove();
+  document.querySelector('#app-view')?.classList.remove('avesso-login-build');
+  delete document.documentElement.dataset.loginFx;
+  delete document.documentElement.dataset.loginFxTrail;
+}
+function loginFxShowGlitch(){
+  if(document.querySelector('#avesso-login-glitch'))return;
+  const overlay=document.createElement('div');
+  overlay.id='avesso-login-glitch';
+  overlay.setAttribute('aria-hidden','true');
+  overlay.innerHTML='<div><div class="avesso-login-glitch-word">AVESSO</div><div class="avesso-login-glitch-status">SINTONIZANDO O AVESSO…</div></div>';
+  document.body.appendChild(overlay);
+}
+
 async function enterApp(){
+  const appView=$('#app-view');
+  const isTransition=appView.classList.contains('hidden');
+  const fxOrigin=state.loginFxOrigin||'none';
+  state.loginFxOrigin=null;
+  // O efeito só roda na chamada que faz a transição; se já estiver
+  // rodando, a chamada concorrente segue sem efeito.
+  const fx=!isTransition||loginFxState.running?'none':fxOrigin==='fresh'?'full':fxOrigin==='restored'?'build':'none';
+  if(fx!=='none')loginFxState.running=true;
+  // A busca do perfil começa antes do glitch: o glitch cobre a latência.
+  // O .catch mantém o caminho de erro existente (toast + status) quando a
+  // rede falha, em vez de deixar o enterApp rejeitar em silêncio.
+  const profilePromise=supabase.from('profiles').select('*').eq('id',state.session.user.id).single().catch(error=>({data:null,error}));
+  if(fx==='full'&&!loginFxReducedMotion()){
+    loginFxNote('glitch');
+    loginFxShowGlitch();
+    await loginFxWait(LOGIN_GLITCH_MS);
+    document.querySelector('#avesso-login-glitch')?.remove();
+    // O usuário pode ter saído durante o glitch: não ressuscite o app.
+    if(!state.session)return;
+  }
   $('#marketing-view').classList.add('hidden');
   $('.site-header').classList.add('hidden');
   $('.site-footer').classList.add('hidden');
-  $('#app-view').classList.remove('hidden');
+  appView.classList.remove('hidden');
   setConnectionHealth(navigator.onLine?'online':'offline');
+  if(fx!=='none'){
+    const runId=loginFxState.runId;
+    loginFxNote('build');
+    appView.classList.add('avesso-login-build');
+    loginFxWait(LOGIN_BUILD_MS).then(()=>{
+      if(runId!==loginFxState.runId)return;
+      appView.classList.remove('avesso-login-build');
+      loginFxState.running=false;
+      loginFxNote('done');
+      window.dispatchEvent(new CustomEvent('avesso:login-fx-done',{detail:{origin:fxOrigin}}));
+    });
+  }else if(!loginFxState.running){
+    loginFxNote('done');
+  }
 
-  const profileResult=await supabase.from('profiles').select('*').eq('id',state.session.user.id).single();
+  const profileResult=await profilePromise;
   const data=profileResult.data;
   state.profile=data;
   if(data&&onboardingNeeded())document.body.classList.add('avesso-onboarding-open');
@@ -2221,6 +2330,7 @@ async function enterApp(){
 }
 function leaveApp(){
   closeCompatDialog($('#avesso-onboarding-dialog'));
+  loginFxClear();
   document.body.classList.remove('avesso-onboarding-open');
   clearTimeout(state.world.idleTimer);
   clearTimeout(state.world.towerTimer);
@@ -2926,7 +3036,9 @@ function renderFeed(posts,threadData={responses:{},characters:{},reactions:{}}){
     const turnedBadge=turned?`<div class="post-turned-badge"><span>↻ VIRADO DO AVESSO</span><b>original: @${escapeHtml(p.reshare_author_handle||'alguém')}</b><small>virado por @${escapeHtml(p.author_handle||'alguém')}</small></div>`:'';
     const effectiveImage=p.image_url?postImageSrc(p.image_url):(p.reshare_photo_storage_path?publicAlbumUrl(p.reshare_photo_storage_path):'');
     const effectiveGif=Boolean(p.image_url&&isGifPostImage(p.image_url));
-    return `<article class="post-card" data-post-card="${p.id}">
+    // Cards que chegam durante a construção do login entram em sequência.
+    const buildIn=document.documentElement.dataset.loginFx==='build'?` avesso-login-build-item" style="--avesso-build-delay:${Math.min(postIndex,7)*70}ms`:'';
+    return `<article class="post-card${buildIn}" data-post-card="${p.id}">
       <div class="post-route"><button class="mini-avatar profile-avatar-button" data-profile-id="${p.author_id}">${avatarHtml(p.author_avatar_url,p.author_name)}</button><button class="user-link" data-profile-id="${p.author_id}">${identityNameHtml(p.author_id,p.author_name)}</button><span class="arrow">→</span><span>${p.recipient_id?escapeHtml(p.recipient_name||'pessoa'):'comunidade'}</span><span class="post-meta">${ago(p.created_at)} · ${p.response_count} resposta${p.response_count===1?'':'s'}</span></div>
       ${ownerActions}
       ${turnedBadge}
@@ -7232,4 +7344,4 @@ function showAuthLinkError(){
 
 await Promise.all([loadSiteSettings(),loadIdentityRegistry()]);
 await loadSiteOverrides();
-const {data:{session}}=await supabase.auth.getSession();state.session=session;if(session)enterApp();else showAuthLinkError();
+const {data:{session}}=await supabase.auth.getSession();state.session=session;if(session){state.loginFxOrigin=state.loginFxOrigin||'restored';enterApp();}else showAuthLinkError();
