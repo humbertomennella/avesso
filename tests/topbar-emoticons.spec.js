@@ -35,7 +35,7 @@ async function gotoAppView(page) {
     const mobile = window.innerWidth < 821;
     return mobile
       ? document.querySelector('.mobile-topbar-brand')?.getBoundingClientRect().height >= 43
-      : !!document.querySelector('#desktop-command-bar [data-desktop-logout]');
+      : !!document.querySelector('#desktop-command-bar #logout');
   }, null, { timeout: 8000 });
 }
 
@@ -64,7 +64,7 @@ test.describe('PR D desktop: barra sem AGORA, tema-ícone, desconectar no topo',
         search: left('#desktop-command-bar [data-desktop-search-form]'),
         notifications: left('#desktop-command-bar [data-desktop-notifications]'),
         theme: left('#desktop-command-bar [data-avesso-theme-toggle]'),
-        logout: left('#desktop-command-bar [data-desktop-logout]'),
+        logout: left('#desktop-command-bar #logout'),
       };
     });
     expect(order.search).toBeLessThan(order.notifications);
@@ -104,54 +104,56 @@ test.describe('PR D desktop: barra sem AGORA, tema-ícone, desconectar no topo',
     expect(after.fontSize).toBe(0);
   });
 
-  test('desconectar no topo aciona o #logout existente', async ({ page }) => {
+  test('desconectar do topo é o mesmo botão de baixo, movido, sem duplicar', async ({ page }) => {
     await gotoAppView(page);
-    await page.evaluate(() => {
-      window.__logoutClicks = 0;
-      document.querySelector('#logout').onclick = () => { window.__logoutClicks += 1; };
-    });
-    const logoutTop = page.locator('#desktop-command-bar [data-desktop-logout]');
+    // Um único #logout, dentro da barra do topo, fora da sidebar,
+    // com o rótulo original.
+    await expect(page.locator('#logout')).toHaveCount(1);
+    await expect(page.locator('.app-nav #logout')).toHaveCount(0);
+    const logoutTop = page.locator('#desktop-command-bar #logout');
     await expect(logoutTop).toBeVisible();
-    await expect(logoutTop).toContainText('desconectar');
+    await expect(logoutTop).toHaveText('desconectar [esc]');
+    // O handler REAL do app.js (markPresenceOffline + signOut)
+    // continua no elemento movido: embrulha sem substituir, para
+    // provar que o clique chega nele (bug 11/12: topo não saía).
+    const hasRealHandler = await page.evaluate(() => {
+      const el = document.querySelector('#logout');
+      window.__logoutClicks = 0;
+      const original = el.onclick;
+      if (typeof original !== 'function') return false;
+      el.onclick = async (e) => {
+        window.__logoutClicks += 1;
+        try { await original(e); } catch {}
+      };
+      return true;
+    });
+    expect(hasRealHandler).toBe(true);
     await logoutTop.click();
     expect(await page.evaluate(() => window.__logoutClicks)).toBe(1);
   });
 
-  test('coluna direita sem vazio: painel final de atalhos ocupa até o fim e navega', async ({ page }) => {
-    // Tela alta é onde o vazio aparecia (painéis acabavam e sobrava
-    // wallpaper). Em 768px de altura a aside já transborda e rola.
+  test('coluna direita sem painel inventado, como era', async ({ page }) => {
     await page.setViewportSize({ width: 1600, height: 1050 });
     await gotoAppView(page);
-    const panel = page.locator('.app-aside .desktop-aside-shortcuts');
-    await expect(panel).toBeVisible();
-    await expect(panel.locator('[data-desktop-shortcut]')).toHaveCount(6);
+    // Correção 11/12: nada de painel ATALHOS duplicando a sidebar.
+    await expect(page.locator('.desktop-aside-shortcuts')).toHaveCount(0);
+    await expect(page.locator('.app-aside')).not.toContainText('ATALHOS');
     const m = await page.evaluate(() => {
       const aside = document.querySelector('.app-aside');
-      const card = document.querySelector('.desktop-aside-shortcuts');
+      const last = aside.lastElementChild;
       const a = aside.getBoundingClientRect();
-      const c = card.getBoundingClientRect();
+      const c = last.getBoundingClientRect();
       return {
         asideDisplay: getComputedStyle(aside).display,
-        gapBottom: a.bottom - c.bottom,
-        cardHeight: c.height,
         asideHeight: a.height,
         viewportHeight: window.innerHeight,
       };
     });
     expect(m.asideDisplay).toBe('flex');
     expect(m.asideHeight).toBeGreaterThan(m.viewportHeight - 60);
-    expect(m.gapBottom).toBeLessThanOrEqual(6);
-    expect(m.cardHeight).toBeGreaterThanOrEqual(150);
-    // Atalho real: aciona a aba existente do nav.
-    await page.evaluate(() => {
-      window.__plazaClicks = 0;
-      document.querySelector('.app-nav [data-app-tab="plaza"]').onclick = () => { window.__plazaClicks += 1; };
-    });
-    await panel.locator('[data-desktop-shortcut="plaza"]').click();
-    expect(await page.evaluate(() => window.__plazaClicks)).toBe(1);
   });
 
-  test('Canto: coluna social com altura útil, painel final presente, álbum/mídia ocupam o resto', async ({ page }) => {
+  test('Canto: coluna social com altura útil sem painel inventado, álbum/mídia ocupam o resto', async ({ page }) => {
     await gotoAppView(page);
     await page.evaluate(() => {
       document.body.classList.remove('avesso-feed-home');
@@ -167,11 +169,10 @@ test.describe('PR D desktop: barra sem AGORA, tema-ícone, desconectar no topo',
           <section class="friends-control"><h2>Amigos</h2><div id="friends-panel"><p>alguém</p></div></section>
         </section>`;
     });
-    await page.waitForSelector('.desktop-profile-social .desktop-profile-shortcuts', { state: 'attached' });
+    await expect(page.locator('.desktop-profile-shortcuts')).toHaveCount(0);
     await page.waitForTimeout(300);
     const m = await page.evaluate(() => {
       const social = document.querySelector('.desktop-profile-social');
-      const panel = document.querySelector('.desktop-profile-shortcuts');
       const album = document.querySelector('.profile-album-control');
       const media = document.querySelector('.profile-media-control');
       const guestbookList = document.querySelector('.desktop-profile-social .guestbook-list');
@@ -179,8 +180,6 @@ test.describe('PR D desktop: barra sem AGORA, tema-ícone, desconectar no topo',
       return {
         socialHeight: s.height,
         viewportHeight: window.innerHeight,
-        panelInsideSocial: social.contains(panel),
-        panelBottomGap: s.bottom - panel.getBoundingClientRect().bottom,
         albumHeight: album.getBoundingClientRect().height,
         mediaHeight: media.getBoundingClientRect().height,
         guestbookListFlex: getComputedStyle(guestbookList).flexGrow,
@@ -188,8 +187,6 @@ test.describe('PR D desktop: barra sem AGORA, tema-ícone, desconectar no topo',
     });
     // Altura útil cheia (viewport menos as margens do shell).
     expect(m.socialHeight).toBeGreaterThan(m.viewportHeight - 80);
-    expect(m.panelInsideSocial).toBe(true);
-    expect(m.panelBottomGap).toBeLessThanOrEqual(6);
     // Álbum/mídia vazios não viram faixas finas: dividem o resto.
     expect(m.albumHeight).toBeGreaterThan(40);
     expect(m.mediaHeight).toBeGreaterThan(40);
