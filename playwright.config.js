@@ -6,7 +6,9 @@ export default defineConfig({
   expect:{timeout:8000},
   fullyParallel:false,
   retries:1,
-  reporter:'line',
+  // 'github' gera anotacao por teste falho no job (sem isso a pagina
+  // do run so mostra '1 error', sem dizer qual teste quebrou).
+  reporter:process.env.CI?[['line'],['github']]:'line',
   use:{
     baseURL:'http://127.0.0.1:4173',
     trace:'retain-on-failure',

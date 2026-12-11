@@ -167,7 +167,10 @@
     if(!moreSheet)return;
     moreSheet.classList.remove('open');
     document.body.classList.remove('mobile-more-open');
-    setTimeout(()=>moreSheet.classList.add('hidden'),180);
+    // O timeout nao pode esconder uma folha reaberta nesse meio
+    // tempo (boot/resize chama close com o app ainda escondido e o
+    // toque em "mais" logo depois abria para o timeout fechar).
+    setTimeout(()=>{if(!moreSheet.classList.contains('open'))moreSheet.classList.add('hidden')},180);
   }
 
   function toggleMoreSheet(){

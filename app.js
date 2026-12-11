@@ -309,11 +309,87 @@ function renderEmoticonText(value=''){
   }
   return html;
 }
+// Avessícones (PR D, 11/12): um caminho só para abrir/fechar as
+// três paletas (compositor principal, resposta e story) — fecha as
+// outras, mantém aria-expanded honesto no botão e liga o Escape.
+// A posição no mobile é CSS (mobile-ux.css): folha fixa acima da
+// barra inferior. Antes, a regra .reply-emoticon-row
+// .feed-emoticon-palette{top:100%} (0,2,0) vencia a regra mobile
+// (0,1,0) e a paleta de resposta abria fora da viewport — o botão
+// parecia morto. DM tem janela própria e não passa por aqui.
+function syncEmoticonToggle(button,palette){
+  if(!button||!palette)return;
+  button.setAttribute('aria-haspopup','true');
+  button.setAttribute('aria-expanded',String(!palette.classList.contains('hidden')));
+  if(palette.id)button.setAttribute('aria-controls',palette.id);
+}
+function closeFeedEmoticonPalettes(except=null){
+  $$('.feed-emoticon-palette').forEach(palette=>{
+    if(palette===except)return;
+    palette.classList.add('hidden');
+    const button=palette.id?document.querySelector('[aria-controls="'+palette.id+'"]'):null;
+    if(button)button.setAttribute('aria-expanded','false');
+  });
+}
+function toggleFeedEmoticonPalette(button,palette){
+  if(!palette)return;
+  const opening=palette.classList.contains('hidden');
+  closeFeedEmoticonPalettes(opening?palette:null);
+  palette.classList.toggle('hidden',!opening);
+  syncEmoticonToggle(button,palette);
+}
 function setupFeedEmoticons(){
   const palette=$('#post-emoticon-palette');
   if(!palette)return;
   palette.innerHTML=avessoEmoticonButtons('data-post-emoticon');
-  $('#post-emoticons')?.addEventListener('click',e=>{e.stopPropagation();palette.classList.toggle('hidden');});
+  const toggle=$('#post-emoticons');
+  syncEmoticonToggle(toggle,palette);
+  toggle?.addEventListener('click',e=>{e.stopPropagation();toggleFeedEmoticonPalette(toggle,palette);});
+  if(!document.documentElement.dataset.avessoEmoticonDelegation){
+    document.documentElement.dataset.avessoEmoticonDelegation='1';
+    // Delegação única para resposta e story: as paletas são
+    // recriadas a cada render do feed/story, então ligar handler
+    // por render era frágil (e o botão de resposta, sem handler
+    // no markup novo, parecia morto). Aqui o clique sempre acha
+    // o botão/paleta atuais, com aria-expanded sincronizado.
+    document.addEventListener('click',e=>{
+      const replyToggle=e.target.closest?.('[data-reply-emoticons]');
+      if(replyToggle){
+        e.stopPropagation();
+        toggleFeedEmoticonPalette(replyToggle,document.querySelector('[data-reply-emoticon-palette="'+replyToggle.dataset.replyEmoticons+'"]'));
+        return;
+      }
+      const replyChoice=e.target.closest?.('[data-reply-emoticon]');
+      if(replyChoice){
+        const box=replyChoice.closest('[data-reply-box]'),input=box?.querySelector('textarea');
+        if(input){input.value+=`${input.value?' ':''}${replyChoice.dataset.replyEmoticon}`;input.focus();}
+        return;
+      }
+      const storyToggle=e.target.closest?.('#story-comment-emoticons');
+      if(storyToggle){
+        e.stopPropagation();
+        toggleFeedEmoticonPalette(storyToggle,$('#story-comment-palette'));
+        return;
+      }
+      const storyChoice=e.target.closest?.('[data-story-comment-emoticon]');
+      if(storyChoice){
+        const input=$('#story-comment-body');
+        if(input){input.value+=`${input.value?' ':''}${storyChoice.dataset.storyCommentEmoticon}`;input.focus();}
+      }
+    });
+  }
+  if(!document.documentElement.dataset.avessoEmoticonEscape){
+    document.documentElement.dataset.avessoEmoticonEscape='1';
+    // Captura: com paleta aberta, Escape fecha SÓ a paleta — não o
+    // viewer de story nem outro diálogo atrás dela.
+    document.addEventListener('keydown',e=>{
+      if(e.key!=='Escape')return;
+      if(!document.querySelector('.feed-emoticon-palette:not(.hidden)'))return;
+      e.preventDefault();
+      e.stopPropagation();
+      closeFeedEmoticonPalettes();
+    },true);
+  }
   palette.querySelectorAll('[data-post-emoticon]').forEach(b=>b.onclick=()=>{
     const input=$('#post-body'); if(!input)return;
     input.value+=`${input.value?' ':''}${b.dataset.postEmoticon}`;
@@ -909,7 +985,7 @@ async function openStory(storyId,options={}){
     <div class="story-stage ${image_url?'has-image':''} ${storyIsVideo?'has-video':''}" style="${image_url&&!storyIsVideo?`--story-image:url('${escapeAttr(image_url)}')`:''}">${image_url?(storyIsVideo?`<video class="story-video" src="${escapeAttr(image_url)}" controls playsinline preload="metadata"></video>`:`<img src="${escapeAttr(image_url)}" alt="Story de ${escapeAttr(a.display_name||'usuário')}" decoding="async" fetchpriority="high">`):''}${story.body?`<p>${escapeHtml(story.body)}</p>`:''}<button type="button" class="story-nav story-nav-prev" aria-label="Story anterior">‹</button><button type="button" class="story-nav story-nav-next" aria-label="Próximo story">›</button></div>
     ${viewsHtml}
     <div class="story-reactions">${reactionHtml}</div>
-    <section class="story-comments"><h3>respostas // sem plateia</h3><div class="story-comment-list">${commentsHtml}</div><div class="story-comment-compose"><textarea id="story-comment-body" maxlength="420" placeholder="responda antes que isso desapareça..."></textarea><div><button id="story-comment-emoticons" type="button">☻ avessícones</button><button id="story-comment-send" type="button">responder</button></div><div id="story-comment-palette" class="feed-emoticon-palette hidden">${avessoEmoticonButtons('data-story-comment-emoticon')}</div></div></section>
+    <section class="story-comments"><h3>respostas // sem plateia</h3><div class="story-comment-list">${commentsHtml}</div><div class="story-comment-compose"><textarea id="story-comment-body" maxlength="420" placeholder="responda antes que isso desapareça..."></textarea><div><button id="story-comment-emoticons" type="button" aria-haspopup="true" aria-expanded="false" aria-controls="story-comment-palette">☻ avessícones</button><button id="story-comment-send" type="button">responder</button></div><div id="story-comment-palette" class="feed-emoticon-palette hidden">${avessoEmoticonButtons('data-story-comment-emoticon')}</div></div></section>
   </article>`;
   const dialog=$('#story-view-dialog');if(!dialog.open)openCompatDialog(dialog);
   ensureStoryDesktopKeyboard();
@@ -920,8 +996,7 @@ async function openStory(storyId,options={}){
   host.querySelectorAll('[data-profile-id]').forEach(b=>b.onclick=()=>openPublicProfile(b.dataset.profileId));
   host.querySelectorAll('[data-story-react]').forEach(b=>b.onclick=()=>toggleStoryReaction(story.id,b.dataset.storyReact));
   $('#story-comment-send').onclick=()=>sendStoryComment(story.id);
-  $('#story-comment-emoticons').onclick=()=>$('#story-comment-palette').classList.toggle('hidden');
-  host.querySelectorAll('[data-story-comment-emoticon]').forEach(b=>b.onclick=()=>{const input=$('#story-comment-body');if(input){input.value+=`${input.value?' ':''}${b.dataset.storyCommentEmoticon}`;input.focus();}});
+  // Avessícones do story: delegação única em setupFeedEmoticons.
   const storyVideo=host.querySelector('.story-video');
   storyVideo?.addEventListener('play',pauseStoryTimer);
   storyVideo?.addEventListener('pause',resumeStoryTimer);
@@ -3087,7 +3162,7 @@ function renderFeed(posts,threadData={responses:{},characters:{},reactions:{}}){
       ${reactionTray}
       ${conversationHtml}
       <div class="post-actions"><button data-reply-toggle="${p.id}">↳ entrar na conversa</button><button class="turn-feed-button" data-turn-post="${p.id}">↻ virar no feed</button>${p.response_count===0&&state.siteSettings?.feed_settings?.show_attention_tag!==false?'<span class="need-tag">PRECISA DE ATENÇÃO</span>':''}</div>
-      <div class="inline-reply hidden" data-reply-box="${p.id}"><label>RESPOSTA // fale com a pessoa, não com a métrica</label><textarea maxlength="420" placeholder="Escreva algo que valha o espaço que ocupa."></textarea><div class="reply-emoticon-row"><button type="button" data-reply-emoticons="${p.id}">☻ avessícones</button><div class="feed-emoticon-palette hidden" data-reply-emoticon-palette="${p.id}">${avessoEmoticonButtons('data-reply-emoticon')}</div></div><div><button data-reply-send="${p.id}">publicar resposta</button><button data-reply-cancel="${p.id}">cancelar</button></div></div>
+      <div class="inline-reply hidden" data-reply-box="${p.id}"><label>RESPOSTA // fale com a pessoa, não com a métrica</label><textarea maxlength="420" placeholder="Escreva algo que valha o espaço que ocupa."></textarea><div class="reply-emoticon-row"><button type="button" data-reply-emoticons="${p.id}" aria-haspopup="true" aria-expanded="false" aria-controls="reply-emoticon-palette-${p.id}">☻ avessícones</button><div class="feed-emoticon-palette hidden" id="reply-emoticon-palette-${p.id}" data-reply-emoticon-palette="${p.id}">${avessoEmoticonButtons('data-reply-emoticon')}</div></div><div><button data-reply-send="${p.id}">publicar resposta</button><button data-reply-cancel="${p.id}">cancelar</button></div></div>
     </article>`;
   }).join('');
   $$('[data-reply-toggle]').forEach(b=>b.onclick=()=>{
@@ -3095,8 +3170,7 @@ function renderFeed(posts,threadData={responses:{},characters:{},reactions:{}}){
     box?.classList.toggle('hidden');box?.querySelector('textarea')?.focus();
   });
   $$('[data-reply-cancel]').forEach(b=>b.onclick=()=>document.querySelector(`[data-reply-box="${b.dataset.replyCancel}"]`)?.classList.add('hidden'));
-  $$('[data-reply-emoticons]').forEach(b=>b.onclick=()=>document.querySelector(`[data-reply-emoticon-palette="${b.dataset.replyEmoticons}"]`)?.classList.toggle('hidden'));
-  $$('[data-reply-emoticon]').forEach(b=>b.onclick=()=>{const box=b.closest('[data-reply-box]'),input=box?.querySelector('textarea');if(input){input.value+=`${input.value?' ':''}${b.dataset.replyEmoticon}`;input.focus();}});
+  // Avessícones da resposta: delegação única em setupFeedEmoticons.
   $$('[data-reply-send]').forEach(b=>b.onclick=()=>sendReply(b.dataset.replySend));
   $$('[data-reaction-toggle]').forEach(b=>b.onclick=e=>{
     e.stopPropagation();
@@ -5421,8 +5495,7 @@ document.addEventListener('pointerdown',e=>{
   if(menu&&!menu.classList.contains('hidden')&&!windowControl&&!e.target.closest('#dm-options-menu,#dm-options'))setChatOptionsOpen(false);
   const emoji=$('#dm-emoticon-palette');
   if(emoji&&!emoji.classList.contains('hidden')&&!e.target.closest('#dm-emoticon-palette,#dm-emoticons'))emoji.classList.add('hidden');
-  const postEmoji=$('#post-emoticon-palette');
-  if(postEmoji&&!postEmoji.classList.contains('hidden')&&!e.target.closest('#post-emoticon-palette,#post-emoticons'))postEmoji.classList.add('hidden');
+  if(!e.target.closest('.feed-emoticon-palette,#post-emoticons,#story-comment-emoticons,[data-reply-emoticons]'))closeFeedEmoticonPalettes();
 });
 
 function preferredVoiceMime(){

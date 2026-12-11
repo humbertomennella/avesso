@@ -51,7 +51,9 @@ async function gotoAppView(page) {
   // é via MutationObserver+rAF; tempo fixo falha em WebKit lento).
   await page.waitForFunction(() => {
     const launcher = document.querySelector('#mobile-ux-composer-launcher');
-    return launcher && getComputedStyle(launcher).display !== 'none';
+    const brand = document.querySelector('.mobile-topbar-brand');
+    return launcher && getComputedStyle(launcher).display !== 'none'
+      && brand && brand.getBoundingClientRect().height >= 43;
   }, null, { timeout: 8000 });
 }
 
@@ -81,16 +83,22 @@ test.describe('repaginação mobile', () => {
       const launcher = document.querySelector('#mobile-ux-composer-launcher');
       const stories = document.querySelector('#stories-zone');
       const h1Style = h1 ? getComputedStyle(h1) : null;
+      const brand = document.querySelector('.mobile-topbar-brand');
       return {
         h1FontPx: h1Style ? parseFloat(h1Style.fontSize) : null,
-        h1SingleLine: h1 ? h1.scrollHeight <= h1.clientHeight + 1 : null,
+        // PR D (11/12): topbar compacto logo+busca+sino na
+        // feed-header; o h1 do feed repete o launcher e fica só
+        // para leitor de tela — a marca ocupa o lugar dele.
+        h1SrOnly: h1 ? h1.getBoundingClientRect().width <= 1 : null,
+        brandVisible: brand ? brand.getBoundingClientRect().height >= 43 : false,
         launcherVisible: launcher ? getComputedStyle(launcher).display !== 'none' : false,
         launcherAboveStories: launcher && stories ? launcher.getBoundingClientRect().top < stories.getBoundingClientRect().top : false,
       };
     });
     expect(layout.h1FontPx).not.toBeNull();
     expect(layout.h1FontPx).toBeLessThanOrEqual(22);
-    expect(layout.h1SingleLine).toBe(true);
+    expect(layout.h1SrOnly).toBe(true);
+    expect(layout.brandVisible).toBe(true);
     expect(layout.launcherVisible).toBe(true);
     expect(layout.launcherAboveStories).toBe(true);
   });

@@ -13,11 +13,13 @@ import { test, expect } from '@playwright/test';
 //     removido em 2026-12-10 — no mobile ele nem existia por desenho, o
 //     nav vira barra inferior e o botão era display:none).
 // O roxo é só uma camada visual: nenhuma paleta foi alterada.
-// O botão da barra vive entre "notificações" e o espaçador: o teste do
-// header verifica as caixas e que ele cabe inteiro na barra (antes, o
-// botão do nav era coberto pelo sair — regressão do CI #68; no header,
-// o vizinho a conferir é o notificações, e o sintoma a evitar é o item
-// empurrado para fora da barra e cortado, como no print de 2026-12-10).
+// PR D (11/12): o botão da barra virou um único ícone (◐) — o texto
+// "tema: verde/roxo" continua no DOM e é o que este spec lê, só não
+// aparece. Ele vive entre o espaçador e o desconectar do topo; o
+// teste do header verifica as caixas e que ele cabe inteiro na barra
+// (antes, o botão do nav era coberto pelo sair — regressão do CI #68;
+// o sintoma a evitar é o item empurrado para fora da barra e cortado,
+// como no print de 2026-12-10).
 
 const GREEN = '#d8ff3e';
 const PURPLE = '#ff2dbd';

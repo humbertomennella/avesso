@@ -272,6 +272,13 @@
       badge.textContent=count>99?'99+':String(count);
       badge.classList.toggle('hidden',count===0);
     }
+    const topBadge=q('[data-mobile-topbar-badge]');
+    if(topBadge){
+      topBadge.textContent=count>99?'99+':String(count);
+      topBadge.classList.toggle('hidden',count===0);
+    }
+    const bell=q('[data-mobile-topbar-notifications]');
+    if(bell)bell.setAttribute('aria-label',count>0?('Notificações, '+count+' não lida'+(count===1?'':'s')):'Notificações');
   }
 
   function openNotificationCenter(){
@@ -463,6 +470,49 @@
     el.classList.toggle('hidden',!offline);
     el.textContent=offline?'SEM REDE // usando o que ficou salvo neste aparelho':'';
     document.body.classList.toggle('avesso-offline',offline);
+  }
+
+  // Topbar compacto mobile (PR D, 11/12; conceito aprovado:
+  // logo + busca + sino). Integrado à .feed-header existente —
+  // que já é sticky no feed — em vez de uma barra nova: nenhuma
+  // altura extra empurra o primeiro post da PR A para baixo.
+  // No feed, o h1 ("Quem precisa ser visto?") repete o launcher
+  // logo abaixo; ele fica só para leitor de tela e a marca ocupa
+  // o lugar. Em "sem resposta"/"o que você deu" o título continua
+  // visível (trunca) e busca/sino seguem no topo. Nas telas em
+  // que a feed-header some (praça, Canto, amigos...), o topbar
+  // some junto — busca e central continuam na folha "mais".
+  // Tema/desconectar NÃO duplicam aqui: vivem na folha "mais".
+  function ensureMobileTopbar(){
+    if(!isMobile())return;
+    const header=q('.feed-column>.feed-header');
+    if(!header||q('.mobile-topbar-actions',header))return;
+    const brand=document.createElement('button');
+    brand.type='button';
+    brand.className='mobile-topbar-brand';
+    brand.dataset.mobileTopbarHome='1';
+    brand.setAttribute('aria-label','AVESSO — voltar para cuidar');
+    brand.innerHTML='<span class="brand-mark" aria-hidden="true">▼</span><b aria-hidden="true">AVESSO</b>';
+    brand.onclick=()=>{vibrate(6);q('.app-nav [data-app-tab="feed"]')?.click();};
+    header.prepend(brand);
+
+    const actions=document.createElement('div');
+    actions.className='mobile-topbar-actions';
+    actions.innerHTML=`
+      <button type="button" class="mobile-topbar-btn" data-mobile-topbar-search aria-label="Buscar no AVESSO" title="Buscar">⌕</button>
+      <button type="button" class="mobile-topbar-btn mobile-topbar-bell" data-mobile-topbar-notifications aria-label="Notificações" title="Notificações">
+        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg>
+        <b class="mobile-topbar-badge hidden" data-mobile-topbar-badge>0</b>
+      </button>`;
+    const refresh=q('#refresh-feed',header);
+    if(refresh)header.insertBefore(actions,refresh);
+    else header.appendChild(actions);
+    q('[data-mobile-topbar-search]',actions).onclick=()=>{
+      vibrate(6);
+      window.dispatchEvent(new CustomEvent('avesso:open-search'));
+    };
+    q('[data-mobile-topbar-notifications]',actions).onclick=()=>{vibrate(6);openNotificationCenter();};
+    renderNotificationBadge();
   }
 
   function ensureComposerLauncher(){
@@ -939,6 +989,7 @@
     }
     loadNotifications();
     enhanceMoreSheet();
+    ensureMobileTopbar();
     ensureComposerLauncher();
     syncComposerAttachments();
     bindComposerDraft();
