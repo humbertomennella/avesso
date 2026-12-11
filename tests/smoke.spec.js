@@ -172,8 +172,8 @@ test('sidebar recolhida vira navigation rail de ícones sem resíduos do modo ex
   await expect(button.locator('.desktop-nav-label')).toBeVisible();
 });
 
-test('nova versão avisa e aguarda trabalho local antes do reinício automático',async({page})=>{
-  await page.waitForFunction(()=>document.documentElement.dataset.avessoReleaseController==='20261003-release1');
+test('nova versão avisa sem recarregar sozinha e aguarda o usuário terminar',async({page})=>{
+  await page.waitForFunction(()=>document.documentElement.dataset.avessoReleaseController==='20261211-atualizacao1');
   await page.locator('.site-header [data-open-auth]').click();
   await page.locator('#auth-form input[name="email"]').fill('humano@avesso.local');
   await page.evaluate(()=>window.dispatchEvent(new CustomEvent('avesso:update-ready')));
@@ -182,4 +182,7 @@ test('nova versão avisa e aguarda trabalho local antes do reinício automático
   await expect(page.locator('[data-release-status]')).toContainText(/aguardando você terminar/i);
   await expect(page.locator('body')).toHaveClass(/avesso-release-pending/);
   await expect(page.locator('#app-update-banner')).toBeHidden();
+  await expect(indicator.locator('[data-release-restart-now]')).toBeVisible();
+  await expect(indicator.locator('[data-release-dismiss]')).toBeVisible();
+  await expect(page.locator('[data-release-status]')).not.toContainText(/automático em/i);
 });

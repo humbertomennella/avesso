@@ -66,6 +66,13 @@ self.addEventListener('activate',event=>event.waitUntil((async()=>{
   await self.clients.claim();
 })()));
 
+/* O banner NOVA VERSÃO (release-controller.js) pede a troca imediata
+   ao clicar em "atualizar agora" se houver worker waiting. O install
+   já faz skipWaiting, isto é o caminho explícito/manual. */
+self.addEventListener('message',event=>{
+  if(event.data?.type==='SKIP_WAITING')self.skipWaiting();
+});
+
 self.addEventListener('push',event=>{
   event.waitUntil((async()=>{
     let payload={};
