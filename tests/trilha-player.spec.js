@@ -231,7 +231,9 @@ test('pausar persiste após reload e não religa sozinho; retomar volta a tocar'
   await expect(player(page)).toHaveAttribute('data-state', 'pausado');
   await expect(player(page).locator('.trilha-toggle')).toHaveAttribute('aria-pressed', 'false');
   await expect(player(page).locator('.trilha-toggle')).toHaveAttribute('aria-label', /retomar/i);
-  const requestsBeforeReload = mp3Requests.length;
+  // Conjunto de arquivos, não contagem bruta: pedidos Range da
+  // mesma faixa podem chegar atrasados depois do reload.
+  const filesBeforeReload = new Set(mp3Requests);
 
   await page.reload({ waitUntil: 'domcontentloaded' });
   await page.waitForSelector('[data-open-auth]', { state: 'visible' });
@@ -239,7 +241,7 @@ test('pausar persiste após reload e não religa sozinho; retomar volta a tocar'
   await enterApp(page);
   await expect(player(page)).toHaveAttribute('data-state', 'pausado');
   expect(await page.evaluate(() => window.__trilhaPlayCalls)).toBe(0);
-  expect(mp3Requests.length).toBe(requestsBeforeReload);
+  expect(new Set(mp3Requests)).toEqual(filesBeforeReload);
 
   await player(page).locator('.trilha-toggle').click();
   await expect(player(page)).toHaveAttribute('data-state', 'tocando');
