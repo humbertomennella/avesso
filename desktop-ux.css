@@ -3468,7 +3468,7 @@
 /* --- Coluna direita do feed: altura total de verdade.
    A aside já era fixa com height:calc(100vh - 36px), mas os
    painéis acabavam e sobrava wallpaper. Agora ela é uma coluna
-   flex e o painel final de atalhos absorve o resto. Só acima
+   flex e o último painel existente estica e absorve o resto. Só acima
    de 1050px: abaixo disso a aside some por desenho (e no Canto
    idem) — sem !important aqui para não ressuscitá-la. --- */
 @media (min-width:1051px){
@@ -3482,90 +3482,10 @@
     flex:0 0 auto;
     margin-bottom:0;
   }
-  .app-aside>.desktop-aside-shortcuts{
+  /* Sem painel inventado (correção 11/12): o último painel que
+     já existe na coluna estica e completa o espaço. */
+  .app-aside>:last-child{
     flex:1 1 auto;
-    min-height:240px;
-  }
-}
-
-/* Painel de atalhos (aside do feed e coluna social do Canto). */
-@media (min-width:821px){
-  .desktop-shortcuts-card{
-    display:flex;
-    flex-direction:column;
-    gap:8px;
-    border-color:#31464b;
-    background:
-      linear-gradient(180deg,#0b1315,#080d0f),
-      repeating-linear-gradient(0deg,transparent 0 3px,#22d9ee08 3px 4px);
-  }
-  .desktop-shortcuts-lead{
-    margin:0;
-    color:#93a19d;
-    font-size:.82rem;
-    line-height:1.5;
-  }
-  .desktop-shortcuts-list{
-    flex:1 1 auto;
-    min-height:0;
-    display:grid;
-    grid-auto-rows:1fr;
-    gap:6px;
-  }
-  .desktop-shortcuts-list>button{
-    min-height:46px;
-    display:grid;
-    grid-template-columns:30px minmax(0,1fr) auto;
-    grid-template-areas:"icon label arrow" "icon hint arrow";
-    column-gap:9px;
-    align-items:center;
-    padding:7px 10px;
-    border:1px solid #26383d;
-    border-radius:6px;
-    background:#091012;
-    color:#c9d4d1;
-    text-align:left;
-    cursor:pointer;
-  }
-  .desktop-shortcuts-list>button:hover,
-  .desktop-shortcuts-list>button:focus-visible{
-    border-color:#d8ff3e66;
-    background:#0e1710;
-    color:var(--acid);
-    outline:0;
-  }
-  .desktop-shortcuts-list>button>span{
-    grid-area:icon;
-    width:30px;
-    height:30px;
-    display:grid;
-    place-items:center;
-    border:1px solid #2d4247;
-    background:#05090b;
-    color:var(--cyan);
-    font-size:.95rem;
-  }
-  .desktop-shortcuts-list>button>b{
-    grid-area:label;
-    font:700 .8rem var(--mono);
-  }
-  .desktop-shortcuts-list>button>small{
-    grid-area:hint;
-    color:#71807c;
-    font-size:.72rem;
-    line-height:1.35;
-  }
-  .desktop-shortcuts-list>button>i{
-    grid-area:arrow;
-    color:#52635f;
-    font-style:normal;
-  }
-  .desktop-shortcuts-card>footer{
-    padding-top:8px;
-    border-top:1px dashed #26373b;
-    color:#5f6f6b;
-    font:600 .68rem var(--mono);
-    letter-spacing:.05em;
   }
 }
 
@@ -3573,8 +3493,8 @@
    álbum/mídia ocupando o que sobra, sem encolher o resto.
    A social era sticky curta: recados/amigos acabavam e o
    wallpaper tomava o resto da tela. Agora ela tem a altura
-   da viewport, as listas rolam por dentro e o painel final
-   de atalhos absorve o excedente. --- */
+   da viewport e as listas rolam por dentro, absorvendo o
+   excedente sem painel inventado. --- */
 @media (min-width:821px){
   .desktop-profile-layout{
     align-items:stretch;
@@ -3622,17 +3542,6 @@
     min-height:0;
     max-height:none;
   }
-  .desktop-profile-social .desktop-profile-shortcuts{
-    flex:1 1 auto;
-    min-height:210px;
-    margin:0;
-    overflow:auto;
-    border:1px solid #293b40;
-    border-radius:7px;
-    box-shadow:6px 6px 0 #030607;
-    padding:15px;
-  }
-
   /* Canto público: recados sticky ocupam a altura útil e a
      lista rola por dentro, em vez de painel curto + vazio. */
   .public-profile>.public-guestbook{

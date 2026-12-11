@@ -460,51 +460,6 @@
     }
   }
 
-  // Painel final de atalhos reais (PR D, 11/12): completa o vazio
-  // embaixo dos painéis da coluna direita / da coluna social do
-  // Canto sem inventar feature — cada botão aciona a aba existente
-  // do nav (data-app-tab), que é quem sabe navegar. O painel é o
-  // item flexível da coluna: estica até o fim da altura útil e os
-  // atalhos se distribuem nele, em vez de sobrar wallpaper.
-  const DESKTOP_SHORTCUTS=[
-    ['plaza','⌂','praça central','conversa em tempo real, sem palco'],
-    ['residents','⌁','habitantes','as forças que moram aqui dentro'],
-    ['tower','♛','torre','engajamento olhado de cima, com ironia'],
-    ['market','◇','mercado','trocas entre moradores'],
-    ['messages','↔','amigos & cúmplices','suas conversas, janela MSN e tudo'],
-    ['profile','◎','seu canto','álbum, recados e identidade']
-  ];
-  function shortcutsCard(extraClass=''){
-    const card=document.createElement('section');
-    card.className=('aside-card desktop-shortcuts-card '+extraClass).trim();
-    card.setAttribute('aria-label','Atalhos do AVESSO');
-    card.innerHTML=`
-      <header><span class="section-code">ATALHOS // SEM LABIRINTO</span></header>
-      <p class="desktop-shortcuts-lead">O resto da casa, a um clique. Sem menu escondido atrás de três ícones misteriosos.</p>
-      <nav class="desktop-shortcuts-list">
-        ${DESKTOP_SHORTCUTS.map(([tab,icon,label,hint])=>`
-          <button type="button" data-desktop-shortcut="${tab}">
-            <span aria-hidden="true">${icon}</span>
-            <b>${label}</b>
-            <small>${hint}</small>
-            <i aria-hidden="true">→</i>
-          </button>`).join('')}
-      </nav>
-      <footer>AVESSO://HUMANOS_CONECTADOS · atenção &gt; alcance</footer>`;
-    card.addEventListener('click',e=>{
-      const button=e.target.closest('[data-desktop-shortcut]');
-      if(!button)return;
-      q('.app-nav [data-app-tab="'+button.dataset.desktopShortcut+'"]')?.click();
-    });
-    return card;
-  }
-
-  function ensureAsideShortcuts(){
-    const aside=q('.app-aside');
-    if(!aside||q('.desktop-aside-shortcuts',aside))return;
-    aside.appendChild(shortcutsCard('desktop-aside-shortcuts'));
-  }
-
   function ensureLiveAside(){
     const aside=q('.app-aside');
     if(!aside||q('#desktop-live-card'))return;
@@ -1098,10 +1053,8 @@
 
     moveProfileNode(tagProfileNode(q('.guestbook-own',root),'guestbook'),social,'guestbook');
     moveProfileNode(tagProfileNode(q('.friends-control',root),'friends'),social,'friends');
-    // Painel final flexível: a coluna social tem altura útil cheia
-    // (desktop-ux.css) e este painel absorve o que sobrar abaixo de
-    // recados/amigos em vez de deixar wallpaper vazio.
-    if(!q('.desktop-profile-shortcuts',social))social.appendChild(shortcutsCard('desktop-profile-shortcuts'));
+    // Sem painel inventado (correção 11/12): recados/amigos são
+    // flexíveis e absorvem a altura útil da coluna social.
 
     moveProfileNode(tagProfileNode(q('.profile-settings-grid',root),'profile-settings'),settingsContent,'profile-settings');
     moveProfileNode(tagProfileNode(q('.wallpaper-control',root),'wallpaper'),settingsContent,'wallpaper');
@@ -1253,7 +1206,6 @@
     q('#desktop-command-bar')?.classList.remove('desktop-hidden');
     ensureNotificationDrawer();
     ensureLiveAside();
-    ensureAsideShortcuts();
     renderChatShelf();
     ensureChatDesktopEnhancements();
     enhanceProfileDesktop();
