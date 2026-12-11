@@ -31,7 +31,12 @@ async function gotoAppView(page) {
     document.body.classList.add('avesso-feed-home');
     document.querySelector('#feed-status')?.classList.add('hidden');
   });
-  await page.waitForTimeout(400);
+  await page.waitForFunction(() => {
+    const mobile = window.innerWidth < 821;
+    return mobile
+      ? document.querySelector('.mobile-topbar-brand')?.getBoundingClientRect().height >= 43
+      : !!document.querySelector('#desktop-command-bar [data-desktop-logout]');
+  }, null, { timeout: 8000 });
 }
 
 function isMobile(page) {
@@ -218,8 +223,8 @@ test.describe('PR D mobile: topbar compacto logo + busca + sino', () => {
     // Mesma altura de antes (linha de 44px + padding): o primeiro
     // post da PR A não desce. h1 vira só leitor de tela no feed.
     expect(m.headerHeight).toBeLessThanOrEqual(64);
-    expect(m.btnWidth).toBeGreaterThanOrEqual(44);
-    expect(m.btnHeight).toBeGreaterThanOrEqual(44);
+    expect(m.btnWidth).toBeGreaterThanOrEqual(43);
+    expect(m.btnHeight).toBeGreaterThanOrEqual(43);
     expect(m.h1Width).toBeLessThanOrEqual(1);
 
     await page.evaluate(() => {

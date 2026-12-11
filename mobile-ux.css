@@ -3244,7 +3244,8 @@
     display:none;
     align-items:center;
     gap:8px;
-    min-height:44px;
+    min-height:44px!important;
+    height:44px;
     padding:0 2px;
     border:0;
     background:none;
@@ -3271,7 +3272,7 @@
     width:44px;
     min-width:44px;
     height:44px;
-    min-height:44px;
+    min-height:44px!important;
     display:grid;
     place-items:center;
     padding:0;

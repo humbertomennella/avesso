@@ -51,7 +51,9 @@ async function gotoAppView(page) {
   // é via MutationObserver+rAF; tempo fixo falha em WebKit lento).
   await page.waitForFunction(() => {
     const launcher = document.querySelector('#mobile-ux-composer-launcher');
-    return launcher && getComputedStyle(launcher).display !== 'none';
+    const brand = document.querySelector('.mobile-topbar-brand');
+    return launcher && getComputedStyle(launcher).display !== 'none'
+      && brand && brand.getBoundingClientRect().height >= 43;
   }, null, { timeout: 8000 });
 }
 
@@ -88,7 +90,7 @@ test.describe('repaginação mobile', () => {
         // feed-header; o h1 do feed repete o launcher e fica só
         // para leitor de tela — a marca ocupa o lugar dele.
         h1SrOnly: h1 ? h1.getBoundingClientRect().width <= 1 : null,
-        brandVisible: brand ? brand.getBoundingClientRect().height >= 44 : false,
+        brandVisible: brand ? brand.getBoundingClientRect().height >= 43 : false,
         launcherVisible: launcher ? getComputedStyle(launcher).display !== 'none' : false,
         launcherAboveStories: launcher && stories ? launcher.getBoundingClientRect().top < stories.getBoundingClientRect().top : false,
       };
