@@ -3455,6 +3455,10 @@
      (mesmo botão, mesmo visual). Só desfaz o posicionamento
      absoluto/largura da sidebar; fonte, cor, borda, fundo e
      altura continuam os dele. */
+  .desktop-command-bar .desktop-quick-search{
+    flex:1 1 auto;
+    min-width:0;
+  }
   #app-view .desktop-command-bar>.nav-logout{
     position:static!important;
     flex:0 0 auto;
