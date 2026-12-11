@@ -1,0 +1,77 @@
+/* EFEITO AVESSO — identidade visual da tela inicial.
+   Glitch ambiente em loop: a tela respira, falha e volta. O AVESSO não é
+   estático — ele é um computador velho que continua ligado tempo demais.
+   Tudo aqui é CSS puro, sem JS. prefers-reduced-motion desliga tudo. */
+
+.hero{position:relative}
+
+/* 1. A arte do herói falha em rajadas: fatias, deslocamento e saturação.
+      9s de ciclo, ~88% do tempo calma. */
+.hero-art img{animation:avessoImgGlitch 9s infinite}
+@keyframes avessoImgGlitch{
+  0%,88%{clip-path:polygon(0 0,100% 0,100% 94%,95% 100%,0 100%);transform:translate(0,0);filter:none}
+  89%{clip-path:inset(12% 0 68% 0);transform:translate(-6px,2px);filter:saturate(2.4)}
+  91%{clip-path:inset(62% 0 8% 0);transform:translate(5px,-2px);filter:hue-rotate(45deg) saturate(1.8)}
+  93%{clip-path:inset(38% 0 42% 0);transform:translate(-3px,1px);filter:none}
+  95%{clip-path:inset(80% 0 4% 0);transform:translate(4px,0);filter:saturate(2)}
+  97%,100%{clip-path:polygon(0 0,100% 0,100% 94%,95% 100%,0 100%);transform:translate(0,0);filter:none}
+}
+
+/* 2. O "do Avesso." do título se divide em ciano e coral durante as rajadas. */
+.hero h1 em{position:relative;display:inline-block}
+.hero h1 em::before,.hero h1 em::after{content:attr(data-text);position:absolute;inset:0;overflow:hidden;pointer-events:none;opacity:0;text-shadow:none}
+.hero h1 em::before{color:var(--cyan);animation:avessoEmCyan 7s infinite steps(1,end)}
+.hero h1 em::after{color:var(--coral);animation:avessoEmCoral 7s infinite steps(1,end)}
+@keyframes avessoEmCyan{
+  0%,86%{opacity:0}
+  87%{opacity:.85;clip-path:inset(8% 0 62% 0);transform:translate(-4px,0)}
+  89%{opacity:.85;clip-path:inset(58% 0 12% 0);transform:translate(3px,0)}
+  91%{opacity:0}
+  92%{opacity:.85;clip-path:inset(28% 0 48% 0);transform:translate(-2px,1px)}
+  94%,100%{opacity:0}
+}
+@keyframes avessoEmCoral{
+  0%,86%{opacity:0}
+  88%{opacity:.85;clip-path:inset(48% 0 22% 0);transform:translate(4px,0)}
+  90%{opacity:.85;clip-path:inset(4% 0 78% 0);transform:translate(-3px,0)}
+  91%{opacity:0}
+  93%{opacity:.85;clip-path:inset(68% 0 6% 0);transform:translate(2px,-1px)}
+  95%,100%{opacity:0}
+}
+
+/* 3. O "CONEXÃO RESTABELECIDA" pisca como um CRT cansado. */
+.hero .eyebrow{animation:avessoEyebrow 6s infinite}
+@keyframes avessoEyebrow{
+  0%,92%{opacity:1}
+  93%{opacity:.35}
+  94%{opacity:1}
+  96%{opacity:.55}
+  97%,100%{opacity:1}
+}
+
+/* 4. Uma faixa de interferência varre a arte de tempos em tempos. */
+.hero-art::after{content:"";position:absolute;left:0;right:0;height:90px;top:-90px;z-index:1;pointer-events:none;background:linear-gradient(to bottom,transparent,#22d9ee14 45%,#d8ff3e22 55%,transparent);animation:avessoScanBand 12s linear infinite}
+@keyframes avessoScanBand{
+  0%{top:-90px}
+  60%,100%{top:100%}
+}
+
+/* 5. Glifos soltos no ar: restos de sinal que aparecem e somem. */
+.hero-glyph{position:absolute;font:700 .62rem var(--mono);letter-spacing:.12em;color:var(--muted);opacity:.45;pointer-events:none;user-select:none;z-index:2}
+.hero-glyph.g1{top:14px;right:6%;color:var(--cyan);animation:avessoGlyph 9s infinite}
+.hero-glyph.g2{bottom:16%;left:2%;color:var(--coral);animation:avessoGlyph 11s infinite reverse}
+.hero-glyph.g3{top:46%;right:2%;color:var(--acid);animation:avessoGlyph 13s infinite}
+@keyframes avessoGlyph{
+  0%,82%{opacity:.45;transform:translateY(0)}
+  84%{opacity:0;transform:translateY(-4px)}
+  86%{opacity:.85;transform:translateY(2px)}
+  88%,100%{opacity:.45;transform:translateY(0)}
+}
+@media (max-width:760px){.hero-glyph{display:none}}
+
+/* 6. Quem prefere menos movimento, vê o AVESSO parado — sem falhas. */
+@media (prefers-reduced-motion:reduce){
+  .hero-art img,.hero h1 em::before,.hero h1 em::after,.hero .eyebrow,.hero-art::after,.hero-glyph{animation:none!important}
+  .hero h1 em::before,.hero h1 em::after{display:none}
+  .hero-glyph{opacity:.35}
+}
