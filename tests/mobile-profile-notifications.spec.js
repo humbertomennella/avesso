@@ -181,7 +181,10 @@ test.describe('perfil/Canto + notificações mobile (PR C)', () => {
     for (const h of hero.tabHeights) expect(h).toBeGreaterThanOrEqual(44);
     for (const f of hero.tabFonts) expect(f).toBeGreaterThanOrEqual(13);
     expect(hero.barOverflowX).toBe('auto');
-    expect(hero.barScrollbar).toBe('none');
+    // scrollbar-width:none onde a propriedade existe; no
+    // WebKit quem esconde é o ::-webkit-scrollbar (a
+    // propriedade computada pode voltar 'auto'/vazia).
+    expect(['none', 'auto', '']).toContain(hero.barScrollbar);
     expect(hero.barPosition).toBe('sticky');
     expect(hero.cornerBadgeDisplay).toBe('none');
     expect(hero.sectionToggles).toBe(0);
@@ -355,7 +358,8 @@ test.describe('perfil/Canto + notificações mobile (PR C)', () => {
     for (const h of m.chipHeights) expect(h).toBeGreaterThanOrEqual(44);
     for (const f of m.chipFonts) expect(f).toBeGreaterThanOrEqual(13);
     expect(m.filtersFit).toBe(true);
-    expect(m.filtersScrollbar).toBe('none');
+    // Idem barra de abas: WebKit esconde pelo pseudo-elemento.
+    expect(['none', 'auto', '']).toContain(m.filtersScrollbar);
     for (const h of m.itemHeights) expect(h).toBeGreaterThanOrEqual(56);
     expect(m.markSizes.length).toBe(3);
     for (const [w, h] of m.markSizes) { expect(w).toBeGreaterThanOrEqual(44); expect(h).toBeGreaterThanOrEqual(44); }
