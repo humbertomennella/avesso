@@ -121,7 +121,7 @@ test.describe('PR D desktop: barra sem AGORA, tema-ícone, desconectar no topo',
     expect(await page.evaluate(() => window.__logoutClicks)).toBe(1);
   });
 
-  test('coluna direita sem painel inventado: último painel existente estica até o fim', async ({ page }) => {
+  test('coluna direita sem painel inventado, como era', async ({ page }) => {
     await page.setViewportSize({ width: 1600, height: 1050 });
     await gotoAppView(page);
     // Correção 11/12: nada de painel ATALHOS duplicando a sidebar.
@@ -134,14 +134,12 @@ test.describe('PR D desktop: barra sem AGORA, tema-ícone, desconectar no topo',
       const c = last.getBoundingClientRect();
       return {
         asideDisplay: getComputedStyle(aside).display,
-        gapBottom: a.bottom - c.bottom,
         asideHeight: a.height,
         viewportHeight: window.innerHeight,
       };
     });
     expect(m.asideDisplay).toBe('flex');
     expect(m.asideHeight).toBeGreaterThan(m.viewportHeight - 60);
-    expect(m.gapBottom).toBeLessThanOrEqual(6);
   });
 
   test('Canto: coluna social com altura útil sem painel inventado, álbum/mídia ocupam o resto', async ({ page }) => {

@@ -3482,11 +3482,6 @@
     flex:0 0 auto;
     margin-bottom:0;
   }
-  /* Sem painel inventado (correção 11/12): o último painel que
-     já existe na coluna estica e completa o espaço. */
-  .app-aside>:last-child{
-    flex:1 1 auto;
-  }
 }
 
 /* --- Canto desktop: social com altura útil cheia e main de
