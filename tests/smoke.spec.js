@@ -138,9 +138,10 @@ test('sidebar recolhida vira navigation rail de ícones sem resíduos do modo ex
   await expect(nav).toHaveCSS('width','76px');
   await expect(button).toHaveCSS('width','50px');
   await expect(button).toHaveCSS('height','44px');
-  // O botão de sair herda transition: .18s; sua fonte ainda pode estar
-  // interpolando mesmo quando a largura da sidebar já chegou ao destino.
-  await expect(nav.locator('.nav-logout')).toHaveCSS('font-size','0px');
+  // Correção 11/12: o botão de sair não mora mais na sidebar —
+  // é o mesmo #logout, movido para a barra do topo.
+  await expect(nav.locator('#logout')).toHaveCount(0);
+  await expect(page.locator('#desktop-command-bar #logout')).toBeVisible();
   const metrics=await page.evaluate(()=>{
     const nav=document.querySelector('.app-nav');
     const button=document.querySelector('.app-nav nav button');
@@ -166,7 +167,7 @@ test('sidebar recolhida vira navigation rail de ícones sem resíduos do modo ex
   expect(metrics.iconSize).toBeGreaterThanOrEqual(16);
   expect(metrics.labelDisplay).toBe('none');
   expect(metrics.onlineDisplay).toBe('none');
-  expect(metrics.logoutFont).toBe(0);
+  expect(metrics.logoutFont).toBeGreaterThan(0);
   await page.getByRole('button',{name:'Expandir menu lateral',exact:true}).click();
   await expect(nav).toHaveCSS('width','264px');
   await expect(button.locator('.desktop-nav-label')).toBeVisible();
