@@ -4,7 +4,7 @@
 // informação demais por tela, tudo grande demais e apertado para o
 // polegar. O redesign (só mobile, <=820px):
 //   - feed: cabeçalho compacto (h1 1 linha), publicar ANTES das
-//     stories, stories colapsadas por padrão (fileira de anéis 44px);
+//     stories, stories em círculos ~64px (PR A, sem colapso);
 //   - composer aberto: anexos/visibilidade atrás de "＋ anexos";
 //   - posts: meta em linha com o autor, ações 44px, reações sem
 //     cobrir a tela, imagem com teto de 44dvh;
@@ -93,26 +93,33 @@ test.describe('repaginação mobile', () => {
     expect(layout.launcherAboveStories).toBe(true);
   });
 
-  test('stories: colapsadas por padrão e expandem ao tocar no cabeçalho', async ({ page }) => {
+  // PR A (2026-12-11) substituiu o colapso: círculos ~64px com nome
+  // sempre visíveis, cabeçalho duplicado (e o botão "＋ postar
+  // story", gêmeo do card "seu story") escondido no mobile.
+  test('stories: círculos ~64px com nome, sem cabeçalho duplicado', async ({ page }) => {
     await gotoAppView(page);
     await injectStories(page);
-    const zone = page.locator('#stories-zone');
-    await expect(zone).toHaveClass(/mobile-ux-stories-collapsed/);
-    const collapsed = await page.evaluate(() => {
-      const z = document.querySelector('#stories-zone');
-      const strip = document.querySelector('.stories-strip');
-      const code = document.querySelector('#stories-zone .stories-head .section-code');
-      return { stripHeight: strip ? strip.getBoundingClientRect().height : null, zoneClass: z?.className || '', codeNoWrap: code ? getComputedStyle(code).whiteSpace === 'nowrap' : false };
+    const m = await page.evaluate(() => {
+      const head = document.querySelector('#stories-zone .stories-head');
+      const ring = document.querySelector('#stories-zone .story-new-card .story-ring');
+      const label = document.querySelector('#stories-zone .story-new-card>b');
+      const strip = document.querySelector('#stories-zone .stories-strip');
+      return {
+        headDisplay: head ? getComputedStyle(head).display : null,
+        ringWidth: ring ? ring.getBoundingClientRect().width : null,
+        ringHeight: ring ? ring.getBoundingClientRect().height : null,
+        labelVisible: label ? getComputedStyle(label).display !== 'none' : false,
+        stripHeight: strip ? strip.getBoundingClientRect().height : null,
+      };
     });
-    expect(collapsed.stripHeight).not.toBeNull();
-    expect(collapsed.stripHeight).toBeLessThanOrEqual(70);
-    expect(collapsed.codeNoWrap).toBe(true);
-    // Tocar no cabeçalho expande; tocar de novo recolapsa. O botão
-    // "+ postar story" não colapsa (abre o diálogo de story).
-    await page.locator('#stories-zone .stories-head').click({ position: { x: 20, y: 8 } });
-    await expect(zone).not.toHaveClass(/mobile-ux-stories-collapsed/);
-    await page.locator('#stories-zone .stories-head').click({ position: { x: 20, y: 8 } });
-    await expect(zone).toHaveClass(/mobile-ux-stories-collapsed/);
+    expect(m.headDisplay).toBe('none');
+    expect(m.ringWidth).toBeGreaterThanOrEqual(60);
+    expect(m.ringWidth).toBeLessThanOrEqual(68);
+    expect(m.ringHeight).toBeGreaterThanOrEqual(60);
+    expect(m.ringHeight).toBeLessThanOrEqual(68);
+    expect(m.labelVisible).toBe(true);
+    expect(m.stripHeight).not.toBeNull();
+    expect(m.stripHeight).toBeLessThanOrEqual(96);
   });
 
   test('composer: anexos colapsados por padrão e voltam com "＋ anexos"', async ({ page }) => {
@@ -213,7 +220,8 @@ test.describe('repaginação mobile', () => {
         routeSingleLine: rr.height <= 70,
         actionHeights: actions,
         cellHeights: cells,
-        trayMaxHeightPx: tray ? parseFloat(getComputedStyle(tray).maxHeight) : null,
+        trayPosition: tray ? getComputedStyle(tray).position : null,
+        trayBottomPx: tray ? parseFloat(getComputedStyle(tray).bottom) : null,
         viewportHeight: window.innerHeight,
       };
     });
@@ -222,9 +230,12 @@ test.describe('repaginação mobile', () => {
     expect(m.targetNoWrap).toBe(true);
     expect(m.routeSingleLine).toBe(true);
     for (const h of m.actionHeights) expect(h).toBeGreaterThanOrEqual(44);
-    for (const h of m.cellHeights) expect(h).toBeGreaterThanOrEqual(44);
-    expect(m.trayMaxHeightPx).not.toBeNull();
-    expect(m.trayMaxHeightPx).toBeLessThanOrEqual(0.52 * m.viewportHeight + 1);
+    for (const h of m.cellHeights) expect(h).toBeGreaterThanOrEqual(48);
+    // PR A: a bandeja virou folha inferior fixa acima da barra
+    // inferior (nav ~68-70px + safe-area), não empurra o card.
+    expect(m.trayPosition).toBe('fixed');
+    expect(m.trayBottomPx).not.toBeNull();
+    expect(m.trayBottomPx).toBeGreaterThanOrEqual(68);
   });
 
   test('sintético: inventário em 2 colunas compactas, habitantes em linha, praça com 3 atalhos', async ({ page }) => {

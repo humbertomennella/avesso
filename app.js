@@ -3054,12 +3054,20 @@ function renderFeed(posts,threadData={responses:{},characters:{},reactions:{}}){
     }).join('');
     const ownReaction=ACID_REACTIONS.find(([id])=>reactionRows.some(x=>x.reaction===id&&x.user_id===state.profile.id));
     const reactionTotal=reactionRows.length+characterReactions.length;
-    const reactionTrigger=ownReaction
-      ? `<span>${ownReaction[1]}</span><b>${ownReaction[2]}</b>`
-      : '<span>♥</span><b>reagir</b>';
+    // Resumo compacto do gatilho (mobile): até 3 ícones das reações
+    // que realmente existem neste post, da mais usada para a menos.
+    // Sem reação nenhuma, volta o ♥ genérico de "reagir".
+    const reactionIcons=ACID_REACTIONS
+      .map(([id,icon])=>[icon,reactionRows.filter(x=>x.reaction===id).length+characterReactions.filter(x=>x.metadata?.reaction===id).length])
+      .filter(([,count])=>count>0)
+      .sort((a,b)=>b[1]-a[1])
+      .slice(0,3)
+      .map(([icon])=>icon)
+      .join('');
+    const reactionTrigger=`<span aria-hidden="true">${reactionIcons||'♥'}</span><b>${ownReaction?ownReaction[2]:'reagir'}</b>`;
     const reactionTray=`<div class="reaction-shell ${ownReaction?'has-reaction':''}">
-      <button type="button" class="reaction-trigger" data-reaction-toggle="${p.id}" aria-expanded="false" aria-label="Abrir reações">${reactionTrigger}${reactionTotal?`<small>${reactionTotal}</small>`:''}</button>
-      <div class="acid-reactions" aria-label="Reações do Avesso">${reactionHtml}</div>
+      <button type="button" class="reaction-trigger" data-reaction-toggle="${p.id}" aria-expanded="false" aria-haspopup="true" aria-label="Abrir reações">${reactionTrigger}${reactionTotal?`<small>${reactionTotal}</small>`:''}</button>
+      <div class="acid-reactions" aria-label="Reações do Avesso"><div class="acid-reactions-head" aria-hidden="true"><span></span><b>reagir // sem curtida genérica</b></div>${reactionHtml}</div>
     </div>`;
     const turned=Boolean(p.reshare_post_id||p.reshare_photo_id);
     const ownerActions=p.author_id===state.profile.id?`<div class="post-owner-actions">${turned?'':'<button data-post-edit="'+p.id+'">editar</button>'}<button class="danger" data-post-delete="${p.id}">apagar</button></div>`:'';
@@ -3105,17 +3113,25 @@ function renderFeed(posts,threadData={responses:{},characters:{},reactions:{}}){
   });
   $$('[data-react-post]').forEach(b=>b.onclick=e=>{
     e.stopPropagation();
-    b.closest('.reaction-shell')?.classList.remove('open');
+    const shell=b.closest('.reaction-shell');
+    shell?.classList.remove('open');
+    shell?.querySelector('[data-reaction-toggle]')?.setAttribute('aria-expanded','false');
     toggleReaction(b.dataset.reactPost,b.dataset.reaction,b.classList.contains('active'));
   });
   if(!document.documentElement.dataset.reactionDismissBound){
     document.documentElement.dataset.reactionDismissBound='1';
-    document.addEventListener('click',e=>{
-      if(e.target.closest('.reaction-shell'))return;
+    const closeReactionSheets=()=>{
       document.querySelectorAll('.reaction-shell.open').forEach(shell=>{
         shell.classList.remove('open');
         shell.querySelector('[data-reaction-toggle]')?.setAttribute('aria-expanded','false');
       });
+    };
+    document.addEventListener('click',e=>{
+      if(e.target.closest('.reaction-shell'))return;
+      closeReactionSheets();
+    });
+    document.addEventListener('keydown',e=>{
+      if(e.key==='Escape')closeReactionSheets();
     });
   }
   $$('[data-post-edit]').forEach(b=>b.onclick=()=>document.querySelector(`[data-post-edit-panel="${b.dataset.postEdit}"]`)?.classList.remove('hidden'));
@@ -3204,7 +3220,16 @@ function optimisticPostReaction(postId,reaction,wasActive){
     const meta=ACID_REACTIONS.find(x=>x[0]===reaction);
     const trigger=shell.querySelector('.reaction-trigger');
     if(trigger){
-      trigger.innerHTML=nextActive?`<span>${meta?.[1]||'♥'}</span><b>${escapeHtml(meta?.[2]||'reagiu')}</b>`:'<span>♥</span><b>reagir</b>';
+      // Reconstrói o mesmo resumo do render: até 3 ícones reais +
+      // frase da própria reação (ou "reagir") + total. Antes o
+      // innerHTML apagava a contagem do gatilho a cada toque.
+      const summary=buttons
+        .map(b=>[ACID_REACTIONS.find(x=>x[0]===b.dataset.reaction)?.[1]||'',Number(b.querySelector('b')?.textContent||0)])
+        .filter(([icon,count])=>icon&&count>0)
+        .sort((a,b)=>b[1]-a[1]);
+      const total=summary.reduce((sum,[,count])=>sum+count,0);
+      const icons=summary.slice(0,3).map(([icon])=>icon).join('')||'♥';
+      trigger.innerHTML=`<span aria-hidden="true">${icons}</span><b>${nextActive?escapeHtml(meta?.[2]||'reagiu'):'reagir'}</b>${total?`<small>${total}</small>`:''}`;
       shell.classList.toggle('has-reaction',nextActive);
     }
   }
