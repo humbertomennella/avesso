@@ -133,19 +133,20 @@ async function installWorldStub(page) {
 
 async function ensureWorldButtonsVisible(page) {
   // No desktop, o seletor de mundo vive dentro do painel de ajustes; no
-  // mobile, fica escondido até abrir "editar meu Canto" (mobile-ux.css
-  // esconde .world-preferences sem body.mobile-ux-profile-edit-open).
+  // mobile (PR C), vive na aba "ajustes" do Canto — "editar meu Canto"
+  // abre essa aba (body.mobile-ux-profile-edit-open marca o estado).
   // O painel pode fechar num re-render, então garantir que está aberto
   // antes de cada clique — nunca assumir.
+  const isDesktopViewport = (page.viewportSize()?.width ?? 0) >= 821;
   const panel = page.locator('#desktop-profile-settings-panel');
-  if (await panel.count()) {
+  if (isDesktopViewport && await panel.count()) {
     if (!(await panel.isVisible())) {
       await page.locator('[data-desktop-profile-settings]').click();
       await expect(panel).toBeVisible({ timeout: 15000 });
     }
   }
   const editBtn = page.locator('.mobile-ux-profile-edit');
-  if (await editBtn.count()) {
+  if (!isDesktopViewport && await editBtn.count()) {
     const open = await page.evaluate(() => document.body.classList.contains('mobile-ux-profile-edit-open'));
     if (!open) {
       await editBtn.click();

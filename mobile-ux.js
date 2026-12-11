@@ -18,6 +18,9 @@
   let notificationRows=[];
   let currentNotificationKey='';
   let notificationFilter='all';
+  let notificationGroups=new Map();
+  let ownProfileTab='canto';
+  let publicProfileTab='canto';
   let feedMoreObserver=null;
   let observedLoadMore=null;
   let syncQueued=false;
@@ -129,7 +132,8 @@
     sheet=document.createElement('section');
     sheet.id='mobile-ux-notification-center';
     sheet.className='mobile-ux-notification-center hidden';
-    sheet.setAttribute('role','region');
+    sheet.setAttribute('role','dialog');
+    sheet.setAttribute('aria-modal','false');
     sheet.setAttribute('aria-label','Central de notificações');
     sheet.setAttribute('aria-hidden','true');
     sheet.innerHTML=`
@@ -144,7 +148,7 @@
         <button type="button" data-notification-filter="people">pessoas</button>
       </nav>
       <div class="mobile-ux-notification-list"></div>
-      <footer><button type="button" data-mobile-center-read>marcar tudo como lido</button><button type="button" data-mobile-center-clear>limpar histórico</button></footer>`;
+      <footer><button type="button" data-mobile-center-read>✓ marcar tudo</button><button type="button" data-mobile-center-clear>limpar histórico</button></footer>`;
     document.body.appendChild(sheet);
     q('[data-mobile-center-close]',sheet).onclick=closeNotificationCenter;
     qa('[data-notification-filter]',sheet).forEach((button,index)=>button.setAttribute('aria-pressed',String(index===0)));
@@ -170,16 +174,37 @@
       renderNotificationBadge();
     };
     sheet.addEventListener('click',e=>{
+      // ✓ por item (como no drawer desktop): marca lida sem sair
+      // da central. Abrir o item também marca — e navega.
+      const mark=e.target.closest('[data-mobile-mark-one]');
+      if(mark){
+        const group=notificationGroups.get(mark.dataset.mobileMarkOne);
+        (group?.ids||[mark.dataset.mobileMarkOne]).forEach(id=>{
+          const row=notificationRows.find(x=>x.id===id);
+          if(row)row.read=true;
+        });
+        persistNotifications();
+        renderNotificationCenter();
+        renderNotificationBadge();
+        return;
+      }
       const item=e.target.closest('[data-mobile-notification-id]');
       if(!item)return;
+      const group=notificationGroups.get(item.dataset.mobileNotificationId);
       const row=notificationRows.find(x=>x.id===item.dataset.mobileNotificationId);
       if(!row)return;
-      row.read=true;
+      (group?.ids||[row.id]).forEach(id=>{
+        const member=notificationRows.find(x=>x.id===id);
+        if(member)member.read=true;
+      });
       persistNotifications();
       renderNotificationBadge();
       closeNotificationCenter();
       if(row.target)window.dispatchEvent(new CustomEvent('avesso:open-target',{detail:{target:row.target}}));
       else openDestination(row.kind);
+    });
+    sheet.addEventListener('keydown',e=>{
+      if(e.key==='Escape')closeNotificationCenter();
     });
     return sheet;
   }
@@ -195,8 +220,13 @@
       if(notificationFilter==='people')return row.kind==='friend'||row.kind==='guestbook';
       return true;
     });
+    const readAll=q('[data-mobile-center-read]',sheet);
+    const clearAll=q('[data-mobile-center-clear]',sheet);
+    if(readAll)readAll.disabled=!notificationRows.some(row=>!row.read);
+    if(clearAll)clearAll.disabled=!notificationRows.length;
     if(!filtered.length){
-      list.innerHTML='<div class="mobile-ux-notification-empty">Nada aqui. O filtro encontrou paz.</div>';
+      notificationGroups=new Map();
+      list.innerHTML='<div class="mobile-ux-notification-empty"><b>Nada aqui.</b><span>O filtro encontrou paz — ou o AVESSO está fingindo normalidade.</span></div>';
       return;
     }
     const icons={message:'↔',attention:'⚡',friend:'+',guestbook:'▤',story:'◫',photo:'▧',interaction:'♥'};
@@ -208,19 +238,27 @@
       if(canGroup&&index.has(key)){
         const group=groups[index.get(key)];
         group.count++;
+        group.ids.push(row.id);
         group.read=group.read&&row.read;
         if(row.createdAt>group.createdAt){group.createdAt=row.createdAt;group.body=row.body;group.id=row.id;}
       }else{
         index.set(key,groups.length);
-        groups.push({...row,count:1});
+        groups.push({...row,count:1,ids:[row.id]});
       }
     });
+    notificationGroups=new Map(groups.map(group=>[group.id,group]));
     list.innerHTML=groups.map(row=>{
       const groupedTitle=row.count>1?`${row.count} interações recentes`:row.title;
-      return `<button type="button" class="mobile-ux-notification-item ${row.read?'':'unread'}" data-mobile-notification-id="${row.id}">
-        <i>${icons[row.kind]||'•'}</i>
-        <span><b>${escapeHtml(groupedTitle)}</b><em>${escapeHtml(row.body)}</em><small>${timeAgo(row.createdAt)}</small></span>
-      </button>`;
+      const mark=row.read
+        ?'<span class="mobile-ux-notification-read-state" aria-label="Lida">✓</span>'
+        :`<button type="button" class="mobile-ux-notification-read" data-mobile-mark-one="${row.id}" aria-label="Marcar como lida" title="Marcar como lida">✓</button>`;
+      return `<article class="mobile-ux-notification-item ${row.read?'read':'unread'}">
+        <button type="button" class="mobile-ux-notification-open" data-mobile-notification-id="${row.id}">
+          <i aria-hidden="true">${icons[row.kind]||'•'}</i>
+          <span><b>${escapeHtml(groupedTitle)}</b>${row.body?`<em>${escapeHtml(row.body)}</em>`:''}<small>${timeAgo(row.createdAt)}${row.read?'':' · não lida'}</small></span>
+        </button>
+        ${mark}
+      </article>`;
     }).join('');
   }
 
@@ -240,13 +278,16 @@
     loadNotifications();
     dismissBaseMoreSheet();
     const sheet=ensureNotificationCenter();
-    notificationRows.forEach(x=>x.read=true);
-    persistNotifications();
+    // Abrir NÃO marca tudo como lido (antes marcava: o selo sumia
+    // sem a pessoa ler nada e "marcar tudo" era enfeite). Lida é
+    // por item (✓), ao abrir o item, ou no rodapé — como no desktop.
     renderNotificationCenter();
     renderNotificationBadge();
     sheet.classList.remove('hidden');
+    sheet.setAttribute('aria-hidden','false');
     requestAnimationFrame(()=>sheet.classList.add('open'));
     document.body.classList.add('mobile-ux-sheet-open');
+    q('[data-mobile-center-close]',sheet)?.focus({preventScroll:true});
     vibrate(10);
   }
 
@@ -254,6 +295,7 @@
     const sheet=q('#mobile-ux-notification-center');
     if(!sheet)return;
     sheet.classList.remove('open');
+    sheet.setAttribute('aria-hidden','true');
     document.body.classList.remove('mobile-ux-sheet-open');
     setTimeout(()=>sheet.classList.add('hidden'),170);
   }
@@ -509,24 +551,205 @@
     document.body.classList.remove('mobile-ux-composer-open','mobile-ux-sheet-open');
   }
 
-  function enhanceProfile(){
+  // =========================================================
+  // Reformulação 2026-12-11 (PR C): perfil/Canto em abas de
+  // verdade. Antes: 7 seções colapsáveis empilhadas numa
+  // rolagem única (auditoria item 6) — as "abas" não trocavam
+  // de tela. Agora uma barra de abas rolável troca o painel:
+  // só o painel ativo fica visível. Nenhum nó muda de lugar
+  // (IDs/handlers do app.js intactos): as seções são marcadas
+  // com data-mobile-profile-panel e as inativas somem por
+  // CSS+hidden, só <=820px. Ajustes (perfil/senha/privacidade,
+  // wallpaper, trilha, bloqueados e preferências do mundo —
+  // esta última é irmã de .profile-control no #feed-list)
+  // viram painel próprio, fora da rolagem principal.
+  // Inventário genérico (itens do mercado) continua existindo
+  // como aba própria. Sem emblemas: o sistema foi removido.
+  // =========================================================
+  const OWN_PROFILE_TABS=[
+    {key:'canto',label:'publicações',selectors:['.profile-story-section','.profile-posts-control']},
+    {key:'album',label:'álbum',selectors:['.profile-album-control','.profile-media-control']},
+    {key:'recados',label:'recados',selectors:['.guestbook-own']},
+    {key:'pessoas',label:'amigos',selectors:['.friends-control']},
+    {key:'inventario',label:'inventário',selectors:['.inventory-control']},
+    {key:'ajustes',label:'ajustes',selectors:['.profile-settings-grid','.wallpaper-control','.corner-music-control','.blocked-control','.world-preferences']}
+  ];
+  const PUBLIC_PROFILE_TABS=[
+    {key:'canto',label:'publicações',selectors:['.public-story-section','.public-posts']},
+    {key:'recados',label:'recados',selectors:['.public-guestbook']},
+    {key:'album',label:'álbum',selectors:['.public-album','.public-media']}
+  ];
+
+  function setAttrIfChanged(el,name,value){
+    if(el.getAttribute(name)!==value)el.setAttribute(name,value);
+  }
+
+  function profileTabPanels(root,tabs){
+    const panels=[];
+    tabs.forEach(tab=>{
+      tab.selectors.forEach(sel=>{
+        // .world-preferences mora fora de .profile-control
+        // (irmã no #feed-list): procura no root e, se não
+        // achar, no documento — sem mover o nó.
+        const el=q(sel,root)||q(sel);
+        if(el&&!panels.some(panel=>panel.el===el))panels.push({key:tab.key,el});
+      });
+    });
+    return panels;
+  }
+
+  function activateProfileTab(root,tabs,key,{remember}={}){
+    if(!tabs.some(tab=>tab.key===key))key=tabs[0].key;
+    if(root.dataset.mobileProfileActive!==key)root.dataset.mobileProfileActive=key;
+    if(remember)remember(key);
+    qa('[data-mobile-profile-tab]',root).forEach(button=>{
+      const active=button.dataset.mobileProfileTab===key;
+      button.classList.toggle('active',active);
+      setAttrIfChanged(button,'aria-selected',String(active));
+      const tabIndex=active?0:-1;
+      if(button.tabIndex!==tabIndex)button.tabIndex=tabIndex;
+    });
+    profileTabPanels(root,tabs).forEach(({key:panelKey,el})=>{
+      const active=panelKey===key;
+      if(el.dataset.mobileProfilePanel!==panelKey)el.dataset.mobileProfilePanel=panelKey;
+      el.classList.toggle('mobile-ux-panel-active',active);
+      el.classList.remove('mobile-ux-collapsed');
+      if(el.hidden===active)el.hidden=!active;
+      if(active)el.removeAttribute('aria-hidden');
+      else setAttrIfChanged(el,'aria-hidden','true');
+    });
+    return key;
+  }
+
+  function ensureProfileTabs(root,hero,tabs,{label,initial,remember,onActivate}){
+    let bar=q('.mobile-ux-profile-tabs',root);
+    if(!bar){
+      bar=document.createElement('nav');
+      bar.className='mobile-ux-profile-tabs';
+      bar.setAttribute('role','tablist');
+      bar.setAttribute('aria-label',label);
+      tabs.forEach(tab=>{
+        const button=document.createElement('button');
+        button.type='button';
+        button.className='mobile-ux-profile-tab';
+        button.dataset.mobileProfileTab=tab.key;
+        button.setAttribute('role','tab');
+        button.setAttribute('aria-selected','false');
+        button.textContent=tab.label;
+        button.onclick=()=>{
+          const key=activateProfileTab(root,tabs,tab.key,{remember});
+          onActivate?.(key);
+          button.scrollIntoView({block:'nearest',inline:'nearest'});
+          vibrate(6);
+        };
+        bar.appendChild(button);
+      });
+      bar.addEventListener('keydown',e=>{
+        if(!['ArrowRight','ArrowLeft','Home','End'].includes(e.key))return;
+        const buttons=qa('[data-mobile-profile-tab]',bar);
+        const current=buttons.indexOf(document.activeElement);
+        if(current<0)return;
+        e.preventDefault();
+        let next=current;
+        if(e.key==='ArrowRight')next=(current+1)%buttons.length;
+        if(e.key==='ArrowLeft')next=(current-1+buttons.length)%buttons.length;
+        if(e.key==='Home')next=0;
+        if(e.key==='End')next=buttons.length-1;
+        buttons[next].click();
+        buttons[next].focus({preventScroll:true});
+      });
+      // Logo depois do hero (e do botão "editar meu Canto",
+      // quando ele existe): a barra fica fixa no topo ao rolar.
+      const anchor=q('.mobile-ux-profile-edit',root)||hero;
+      anchor?.insertAdjacentElement('afterend',bar);
+    }
+    // Resíduo do modelo antigo (seções colapsáveis): fora.
+    qa('.mobile-ux-section-toggle',root).forEach(toggle=>toggle.remove());
+    const key=activateProfileTab(root,tabs,root.dataset.mobileProfileActive||initial,{remember});
+    onActivate?.(key);
+    return bar;
+  }
+
+  // "Ouvindo agora" duplicado no hero: now-playing + badge da
+  // trilha do Canto contam a mesma história duas vezes
+  // (auditoria item 6). Com os dois presentes, o badge perde
+  // o texto no mobile e sobra só o controle (parar de ouvir),
+  // quando ele existe. Sozinho, o badge aparece inteiro.
+  function syncProfileSound(root,nowSelector,cornerSelector){
+    const now=q(nowSelector,root);
+    const corner=q(cornerSelector,root);
+    const hasNow=Boolean(now?.querySelector('.now-playing-status'));
+    const hasCorner=Boolean(corner?.querySelector('.corner-music-badge'));
+    root.classList.toggle('mobile-ux-sound-dup',hasNow&&hasCorner);
+  }
+
+  function syncOwnProfile(){
     if(!isMobile()||!document.body.classList.contains('avesso-own-corner'))return;
     const profile=q('.profile-control');
-    if(!profile||q('.mobile-ux-profile-edit',profile))return;
-    const button=document.createElement('button');
-    button.type='button';
-    button.className='mobile-ux-profile-edit';
-    button.innerHTML='<span>⚙</span><b>editar meu Canto</b><i>›</i>';
-    const story=q('.profile-story-section',profile);
-    (story||profile.firstElementChild)?.insertAdjacentElement('afterend',button);
-    button.onclick=()=>{
-      const open=document.body.classList.toggle('mobile-ux-profile-edit-open');
-      button.classList.toggle('active',open);
-      q('b',button).textContent=open?'fechar edição':'editar meu Canto';
-      q('i',button).textContent=open?'⌃':'›';
-      vibrate(8);
-      if(open)setTimeout(()=>q('.profile-settings-grid')?.scrollIntoView({behavior:'smooth',block:'start'}),90);
-    };
+    const hero=profile&&q('.profile-control-hero',profile);
+    if(!profile||!hero)return;
+    let edit=q('.mobile-ux-profile-edit',profile);
+    if(!edit){
+      edit=document.createElement('button');
+      edit.type='button';
+      edit.className='mobile-ux-profile-edit';
+      edit.innerHTML='<span aria-hidden="true">⚙</span><b>editar meu Canto</b><i aria-hidden="true">›</i>';
+      hero.insertAdjacentElement('afterend',edit);
+      edit.onclick=()=>{
+        const open=profile.dataset.mobileProfileActive!=='ajustes';
+        const key=activateProfileTab(profile,OWN_PROFILE_TABS,open?'ajustes':'canto',{
+          remember:value=>{ownProfileTab=value;}
+        });
+        syncOwnProfileEditState(profile,key);
+        vibrate(8);
+        if(open)q('.mobile-ux-profile-tabs',profile)?.scrollIntoView({block:'start'});
+      };
+    }
+    ensureProfileTabs(profile,hero,OWN_PROFILE_TABS,{
+      label:'Seções do meu Canto',
+      initial:ownProfileTab,
+      remember:value=>{ownProfileTab=value;},
+      onActivate:key=>syncOwnProfileEditState(profile,key)
+    });
+    syncProfileSound(profile,'#profile-hero-listening','#profile-hero-corner-music');
+  }
+
+  function syncOwnProfileEditState(profile,key){
+    const open=key==='ajustes';
+    document.body.classList.toggle('mobile-ux-profile-edit-open',open);
+    const edit=q('.mobile-ux-profile-edit',profile);
+    if(!edit)return;
+    edit.classList.toggle('active',open);
+    setAttrIfChanged(edit,'aria-expanded',String(open));
+    const label=q('b',edit);
+    const text=open?'fechar edição':'editar meu Canto';
+    if(label&&label.textContent!==text)label.textContent=text;
+    const chevron=q('i',edit);
+    const glyph=open?'⌃':'›';
+    if(chevron&&chevron.textContent!==glyph)chevron.textContent=glyph;
+  }
+
+  function syncPublicProfile(){
+    if(!isMobile()||!document.body.classList.contains('avesso-public-corner'))return;
+    const profile=q('.public-profile');
+    const hero=profile&&q('.public-profile-hero',profile);
+    if(!profile||!hero)return;
+    ensureProfileTabs(profile,hero,PUBLIC_PROFILE_TABS,{
+      label:'Seções deste Canto',
+      initial:publicProfileTab,
+      remember:value=>{publicProfileTab=value;}
+    });
+    syncProfileSound(profile,'#public-now-playing','#public-corner-music');
+  }
+
+  // Desktop (ou resize para desktop): painel nenhum pode ficar
+  // escondido pelo estado mobile — hidden/aria saem, a barra
+  // de abas some por CSS fora do max-width.
+  function clearProfileTabsForDesktop(){
+    qa('[data-mobile-profile-panel]').forEach(el=>{
+      if(el.hidden)el.hidden=false;
+      el.removeAttribute('aria-hidden');
+    });
   }
 
   // Reformulação 2026-12-11 (PR A): stories deixam de colapsar.
@@ -560,43 +783,6 @@
       vibrate(6);
     };
     q('button[aria-label="Fechar"]',head)?.before(toggle);
-  }
-
-  // Repaginação 2026-12-10 — seções do "seu canto" colapsáveis.
-  // O perfil é recriado a cada visita (app.js faz innerHTML), então
-  // o sync roda a cada mutação e é idempotente (dataset por seção).
-  // Padrão: tudo colapsado, exceto Publicações (o conteúdo do Canto).
-  // Ajustes/wallpaper/música/bloqueados já vivem atrás do botão
-  // "editar meu Canto" — não ganham toggle aqui.
-  const PROFILE_SECTIONS=[
-    '.inventory-control','.profile-story-section',
-    '.profile-posts-control','.profile-album-control','.profile-media-control',
-    '.guestbook-section','.friends-control'
-  ];
-  function syncProfileSections(){
-    if(!isMobile()||!document.body.classList.contains('avesso-own-corner'))return;
-    const profile=q('.profile-control');
-    if(!profile)return;
-    PROFILE_SECTIONS.forEach(sel=>{
-      const section=q(sel,profile);
-      if(!section||section.dataset.mobileSectionToggle)return;
-      section.dataset.mobileSectionToggle='1';
-      const title=(section.querySelector('.section-code')?.textContent||section.querySelector('h2')?.textContent||sel.replace('.','')).trim();
-      const toggle=document.createElement('button');
-      toggle.type='button';
-      toggle.className='mobile-ux-section-toggle';
-      toggle.innerHTML='<b></b><i>▾</i>';
-      toggle.querySelector('b').textContent=title;
-      const expanded=sel==='.profile-posts-control';
-      if(!expanded)section.classList.add('mobile-ux-collapsed');
-      toggle.querySelector('i').textContent=expanded?'▾':'▸';
-      toggle.onclick=()=>{
-        const collapsed=section.classList.toggle('mobile-ux-collapsed');
-        toggle.querySelector('i').textContent=collapsed?'▸':'▾';
-        vibrate(6);
-      };
-      section.prepend(toggle);
-    });
   }
 
   function ensurePullIndicator(){
@@ -644,7 +830,7 @@
   function bindPrimarySwipe(){
     document.addEventListener('pointerdown',e=>{
       if(!isMobile()||e.pointerType==='mouse'||!e.target.closest('#app-view'))return;
-      if(e.target.closest('button,a,input,textarea,select,dialog,.dm-floating-window,.stories-strip,.profile-story-list,.plaza-chat-room,.reaction-shell,.post-image,.mobile-ux-composer'))return;
+      if(e.target.closest('button,a,input,textarea,select,dialog,.dm-floating-window,.stories-strip,.profile-story-list,.plaza-chat-room,.reaction-shell,.post-image,.mobile-ux-composer,.mobile-ux-profile-tabs,.mobile-ux-notification-filters'))return;
       swipeStart={x:e.clientX,y:e.clientY,time:Date.now()};
     },{passive:true});
 
@@ -747,6 +933,7 @@
     if(!isMobile()){
       closeComposer();
       closeNotificationCenter();
+      clearProfileTabsForDesktop();
       document.body.classList.remove('mobile-ux-profile-edit-open','mobile-ux-feed-loading');
       return;
     }
@@ -757,8 +944,8 @@
     bindComposerDraft();
     syncLauncherAvatar();
     syncComposerVisibility();
-    enhanceProfile();
-    syncProfileSections();
+    syncOwnProfile();
+    syncPublicProfile();
     syncFeedLoading();
     bindInfiniteFeed();
     bindChatProgressiveHistory();
