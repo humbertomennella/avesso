@@ -91,7 +91,7 @@ function ensureAuthLegalLinks(){
   const legal=document.createElement('p');
   legal.className='auth-legal-links';
   legal.style.cssText='display:flex;flex-wrap:wrap;justify-content:center;gap:8px 14px;margin:12px 0 0;font:600 .52rem var(--mono);';
-  legal.innerHTML='<a href="PRIVACIDADE.md" target="_blank" rel="noopener" style="color:var(--cyan)">privacidade</a><a href="TERMOS.md" target="_blank" rel="noopener" style="color:var(--cyan)">termos de uso</a>';
+  legal.innerHTML='<a href="privacidade.html" target="_blank" rel="noopener" style="color:var(--cyan)">privacidade</a><a href="termos.html" target="_blank" rel="noopener" style="color:var(--cyan)">termos de uso</a>';
   panel.appendChild(legal);
 }
 

@@ -209,7 +209,7 @@ function buildAccountCenter(){
       </article>
       <article>
         <h3>Documentos</h3>
-        <p><a href="PRIVACIDADE.md" target="_blank" rel="noopener">Política de Privacidade</a> · <a href="TERMOS.md" target="_blank" rel="noopener">Termos de Uso</a></p>
+        <p><a href="privacidade.html" target="_blank" rel="noopener">Política de Privacidade</a> · <a href="termos.html" target="_blank" rel="noopener">Termos de Uso</a></p>
       </article>
     </div>
     <p class="account-center-status" data-account-status role="status"></p>
@@ -232,9 +232,9 @@ function buildAccountCenter(){
 function ensureFooterLegalLinks(){
   const footer=q('.site-footer>div:last-child');
   if(!footer)return;
-  if(!q('a[href="TERMOS.md"]',footer)){
+  if(!q('a[href="termos.html"]',footer)){
     const link=document.createElement('a');
-    link.href='TERMOS.md';
+    link.href='termos.html';
     link.textContent='termos';
     footer.appendChild(link);
   }
