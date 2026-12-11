@@ -3434,47 +3434,34 @@
     overflow:hidden!important;
     font-size:0!important;
     line-height:0!important;
+    background:#0a0f09!important;
+    border:1px solid #2c421e!important;
+    box-shadow:none!important;
+  }
+  #app-view .desktop-command-bar>button.desktop-theme-toggle:hover{
+    background:#10170a!important;
+    border-color:var(--acid)!important;
+    transform:none!important;
+    box-shadow:none!important;
   }
   .desktop-command-bar>button.desktop-theme-toggle:before{
     content:"◐";
     font-size:1.05rem;
     line-height:1;
-    color:#101307;
+    color:var(--acid);
   }
 
-  /* Desconectar no topo: cor de saída, rótulo claro. */
-  #app-view .desktop-command-bar>button.desktop-logout-top{
+  /* Desconectar no topo: é o #logout de baixo movido para a barra
+     (mesmo botão, mesmo visual). Só desfaz o posicionamento
+     absoluto/largura da sidebar; fonte, cor, borda, fundo e
+     altura continuam os dele. */
+  #app-view .desktop-command-bar>.nav-logout{
+    position:static!important;
     flex:0 0 auto;
-    min-height:38px;
-    padding:0 11px;
-    border:1px solid #5c3532;
-    border-radius:7px;
-    background:#170d0d;
-    color:#ff9b95;
-    font:700 .74rem var(--mono);
-  }
-  #app-view .desktop-command-bar>button.desktop-logout-top:hover{
-    border-color:var(--coral);
-    background:#221010;
-    color:#ffb3ad;
-  }
-  .desktop-command-bar>button.desktop-logout-top>span{
-    color:var(--coral);
-    font-size:.95rem;
-  }
-  .desktop-command-bar>button.desktop-logout-top>b{
-    font-weight:700;
-  }
-}
-@media (min-width:821px) and (max-width:920px){
-  /* Barra estreita: desconectar vira só o ícone (aria-label e
-     title continuam dizendo o que é). */
-  .desktop-command-bar>button.desktop-logout-top>b{display:none}
-  #app-view .desktop-command-bar>button.desktop-logout-top{
-    width:38px;
-    min-width:38px;
-    padding:0;
-    justify-content:center;
+    width:auto!important;
+    min-height:44px;
+    margin:0;
+    white-space:nowrap;
   }
 }
 

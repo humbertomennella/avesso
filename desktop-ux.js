@@ -198,7 +198,7 @@
       <button type="button" data-desktop-notifications><span>▤</span><b>notificações</b><i class="hidden">0</i><kbd>Ctrl ⇧ N</kbd></button>
       <div class="desktop-command-spacer"></div>
       <button type="button" class="desktop-theme-toggle" data-avesso-theme-toggle aria-label="Alternar tema entre verde e roxo" title="Alternar tema entre verde e roxo">tema: verde</button>
-      <button type="button" class="desktop-logout-top" data-desktop-logout aria-label="Desconectar" title="Desconectar"><span aria-hidden="true">⏻</span><b>desconectar</b></button>`;
+      `;
     feed.insertBefore(bar,feed.firstChild);
     const form=q('[data-desktop-search-form]',bar);
     const input=q('#desktop-quick-search-input',bar);
@@ -222,9 +222,12 @@
     // Sem botão AGORA.EXE na barra (pedido 11/12): o painel AGORA.EXE
     // da coluna direita ("abrir ↗") e o Ctrl+Shift+A continuam.
     q('[data-desktop-notifications]',bar).onclick=openNotificationDrawer;
-    // Desconectar também no topo, reusando o #logout existente —
-    // mesma lógica de saída, sem duplicar (como a folha "mais" mobile).
-    q('[data-desktop-logout]',bar).onclick=()=>q('#logout')?.click();
+    // Desconectar no topo é O MESMO botão de baixo, movido para cá
+    // (pedido do Humberto 11/12): mesmo elemento #logout, mesmo
+    // tamanho/design/rótulo "desconectar [esc]", mesmo handler.
+    // Nada de duplicar: o de baixo some porque é ele aqui em cima.
+    const logout=q('#logout');
+    if(logout)bar.appendChild(logout);
     // O botão de tema é criado depois do avesso-ui.js vincular os botões
     // estáticos: re-vincula aqui (idempotente) e alinha o rótulo inicial.
     const themeToggle=q('[data-avesso-theme-toggle]',bar);

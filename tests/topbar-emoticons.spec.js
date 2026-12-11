@@ -35,7 +35,7 @@ async function gotoAppView(page) {
     const mobile = window.innerWidth < 821;
     return mobile
       ? document.querySelector('.mobile-topbar-brand')?.getBoundingClientRect().height >= 43
-      : !!document.querySelector('#desktop-command-bar [data-desktop-logout]');
+      : !!document.querySelector('#desktop-command-bar #logout');
   }, null, { timeout: 8000 });
 }
 
@@ -64,7 +64,7 @@ test.describe('PR D desktop: barra sem AGORA, tema-ícone, desconectar no topo',
         search: left('#desktop-command-bar [data-desktop-search-form]'),
         notifications: left('#desktop-command-bar [data-desktop-notifications]'),
         theme: left('#desktop-command-bar [data-avesso-theme-toggle]'),
-        logout: left('#desktop-command-bar [data-desktop-logout]'),
+        logout: left('#desktop-command-bar #logout'),
       };
     });
     expect(order.search).toBeLessThan(order.notifications);
@@ -104,15 +104,19 @@ test.describe('PR D desktop: barra sem AGORA, tema-ícone, desconectar no topo',
     expect(after.fontSize).toBe(0);
   });
 
-  test('desconectar no topo aciona o #logout existente', async ({ page }) => {
+  test('desconectar do topo é o mesmo botão de baixo, movido, sem duplicar', async ({ page }) => {
     await gotoAppView(page);
+    // Um único #logout, dentro da barra do topo, fora da sidebar,
+    // com o rótulo original.
+    await expect(page.locator('#logout')).toHaveCount(1);
+    await expect(page.locator('.app-nav #logout')).toHaveCount(0);
+    const logoutTop = page.locator('#desktop-command-bar #logout');
+    await expect(logoutTop).toBeVisible();
+    await expect(logoutTop).toHaveText('desconectar [esc]');
     await page.evaluate(() => {
       window.__logoutClicks = 0;
       document.querySelector('#logout').onclick = () => { window.__logoutClicks += 1; };
     });
-    const logoutTop = page.locator('#desktop-command-bar [data-desktop-logout]');
-    await expect(logoutTop).toBeVisible();
-    await expect(logoutTop).toContainText('desconectar');
     await logoutTop.click();
     expect(await page.evaluate(() => window.__logoutClicks)).toBe(1);
   });
