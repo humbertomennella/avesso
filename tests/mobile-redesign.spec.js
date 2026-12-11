@@ -286,9 +286,10 @@ test.describe('repaginação mobile', () => {
     expect(m.heroPHidden).toBe(true);
     expect(m.plazaCols).toBe(3);
     for (const h of m.plazaBtnHeights) expect(h).toBeGreaterThanOrEqual(44);
-    // .55rem: a "escala tipográfica" (#app-view button .8rem) vencia o
-    // seletor simples e os rótulos truncavam com elipse.
+    // PR B (2026-12-11): atalhos do NPC viraram chips legíveis
+    // >=13px (antes .55rem truncado com elipse — micro-rótulo
+    // funcional ilegível, auditoria item 10).
     expect(m.plazaBtnFont).not.toBeNull();
-    expect(m.plazaBtnFont).toBeLessThanOrEqual(9.5);
+    expect(m.plazaBtnFont).toBeGreaterThanOrEqual(13);
   });
 });
