@@ -45,7 +45,12 @@ async function gotoAppView(page) {
     // com perfil carregado); sem ela o launcher fica escondido.
     document.body.classList.add('avesso-feed-home');
   });
-  await page.waitForTimeout(400);
+  // Espera o launcher existir e estar visível (o sync do mobile-ux
+  // é via MutationObserver+rAF; tempo fixo falha em WebKit lento).
+  await page.waitForFunction(() => {
+    const launcher = document.querySelector('#mobile-ux-composer-launcher');
+    return launcher && getComputedStyle(launcher).display !== 'none';
+  }, null, { timeout: 8000 });
 }
 
 // A zona de stories é estática mas VAZIA sem sessão (o app.js só
