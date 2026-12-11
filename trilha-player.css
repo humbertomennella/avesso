@@ -1,0 +1,261 @@
+/* AVESSO Trilha Player 2026-12-11
+   Visual aprovado no mockup: painel escuro translúcido, borda
+   verde-limão discreta com leve brilho, raio 14px, scanlines CRT.
+   Verde-limão só no estado/ação principal (botão, equalizador,
+   thumb do volume). PC: card no canto inferior direito.
+   Mobile: barra fina acima da navegação inferior, recolhível. */
+
+.trilha-player{
+  position:fixed;
+  right:18px;
+  bottom:18px;
+  /* Abaixo da DM flutuante (11500) e da prateleira de chats (11280):
+     quem manda no canto é a conversa; o player desvia dela abaixo. */
+  z-index:11270;
+  width:312px;
+  max-width:calc(100vw - 24px);
+  display:flex;
+  align-items:center;
+  gap:8px;
+  padding:10px 12px;
+  border:1px solid #2c421e;
+  border-radius:14px;
+  background:rgba(10,16,9,.94);
+  box-shadow:0 0 18px rgba(216,255,62,.08),0 12px 32px rgba(0,0,0,.45);
+  color:#e8f0e2;
+  backdrop-filter:blur(10px);
+  -webkit-backdrop-filter:blur(10px);
+  transition:right .25s ease,bottom .25s ease,width .25s ease;
+  overflow:hidden;
+  /* A barra flutua sobre o conteúdo: só os controles capturam
+     toque/clique. Nome, equalizador e o fundo do painel deixam o
+     toque atravessar para o que estiver atrás (reação, post etc.),
+     em vez de bloquear o conteúdo clicável sob a barra. */
+  pointer-events:none;
+}
+.trilha-toggle,
+.trilha-volume{pointer-events:auto}
+/* Scanlines CRT sutis por cima do painel, sem roubar toque. */
+.trilha-player::before{
+  content:"";
+  position:absolute;
+  inset:0;
+  border-radius:inherit;
+  background:repeating-linear-gradient(transparent 0 2px,rgba(255,255,255,.025) 2px 3px);
+  pointer-events:none;
+}
+.trilha-player>*{position:relative}
+.trilha-audio{display:none}
+
+/* Botão pausar/retomar: circular verde-limão com ícone escuro;
+   pausado vira círculo vazado com ícone verde-limão. */
+.trilha-toggle{
+  flex:0 0 auto;
+  width:44px;
+  height:44px;
+  min-width:44px;
+  min-height:44px;
+  display:grid;
+  place-items:center;
+  padding:0;
+  border:1px solid #d8ff3e;
+  border-radius:50%;
+  background:#d8ff3e;
+  color:#101307;
+  cursor:pointer;
+}
+.trilha-toggle svg{width:17px;height:17px;fill:currentColor}
+.trilha-toggle .trilha-icon-play{display:none}
+.trilha-player[data-state="pausado"] .trilha-toggle{
+  background:transparent;
+  color:#d8ff3e;
+}
+.trilha-player[data-state="pausado"] .trilha-icon-pause{display:none}
+.trilha-player[data-state="pausado"] .trilha-icon-play{display:block}
+.trilha-toggle:focus-visible,
+.trilha-volume-input:focus-visible{
+  outline:2px solid #22d9ee;
+  outline-offset:2px;
+}
+
+/* Equalizador de 4 barrinhas; congela baixo pausado/armado. */
+.trilha-eq{
+  flex:0 0 auto;
+  display:flex;
+  align-items:flex-end;
+  gap:2.5px;
+  height:18px;
+}
+.trilha-eq i{
+  width:3px;
+  height:5px;
+  border-radius:1px;
+  background:#d8ff3e;
+}
+.trilha-player[data-state="tocando"] .trilha-eq i{animation:trilha-eq-bounce .9s ease-in-out infinite}
+.trilha-player[data-state="tocando"] .trilha-eq i:nth-child(2){animation-delay:.18s;animation-duration:.75s}
+.trilha-player[data-state="tocando"] .trilha-eq i:nth-child(3){animation-delay:.36s;animation-duration:1.05s}
+.trilha-player[data-state="tocando"] .trilha-eq i:nth-child(4){animation-delay:.09s;animation-duration:.82s}
+.trilha-player:not([data-state="tocando"]) .trilha-eq i{height:4px;opacity:.45}
+@keyframes trilha-eq-bounce{
+  0%,100%{height:5px}
+  50%{height:17px}
+}
+@media (prefers-reduced-motion:reduce){
+  .trilha-player{transition:none}
+  .trilha-player[data-state="tocando"] .trilha-eq i{animation:none;height:11px}
+  .trilha-player[data-state="tocando"] .trilha-eq i:nth-child(2){height:15px}
+  .trilha-player[data-state="tocando"] .trilha-eq i:nth-child(4){height:8px}
+}
+
+.trilha-meta{
+  flex:1 1 auto;
+  min-width:0;
+  display:flex;
+  flex-direction:column;
+  gap:2px;
+}
+.trilha-kicker{
+  font:600 11px/1.25 var(--mono,monospace);
+  letter-spacing:.04em;
+  color:#22d9ee;
+  white-space:nowrap;
+  overflow:hidden;
+  text-overflow:ellipsis;
+}
+.trilha-name{
+  font:600 14px/1.3 var(--sans,system-ui,sans-serif);
+  color:#e8f0e2;
+  white-space:nowrap;
+  overflow:hidden;
+  text-overflow:ellipsis;
+}
+
+.trilha-volume{
+  flex:0 0 auto;
+  display:flex;
+  align-items:center;
+  gap:5px;
+}
+.trilha-volume-icon{
+  width:16px;
+  height:16px;
+  flex:0 0 auto;
+  fill:#9db38f;
+}
+.trilha-volume-icon .trilha-volume-wave{stroke:#9db38f}
+.trilha-volume-input{
+  -webkit-appearance:none;
+  appearance:none;
+  width:50px;
+  height:44px;
+  margin:0;
+  background:transparent;
+  cursor:pointer;
+}
+.trilha-volume-input::-webkit-slider-runnable-track{
+  height:3px;
+  border-radius:2px;
+  background:#2c421e;
+}
+.trilha-volume-input::-webkit-slider-thumb{
+  -webkit-appearance:none;
+  appearance:none;
+  width:15px;
+  height:15px;
+  margin-top:-6px;
+  border:0;
+  border-radius:50%;
+  background:#d8ff3e;
+}
+.trilha-volume-input::-moz-range-track{
+  height:3px;
+  border-radius:2px;
+  background:#2c421e;
+}
+.trilha-volume-input::-moz-range-thumb{
+  width:15px;
+  height:15px;
+  border:0;
+  border-radius:50%;
+  background:#d8ff3e;
+}
+
+/* Toast do desktop passa por cima do card (é transitório). */
+body.avesso-trilha-on .toast{z-index:11600}
+
+/* PC: a DM minimizada mora no canto inferior direito (right:22px,
+   bottom:18px, 58px de altura). Com ela minimizada o card sobe;
+   com ela aberta, o card desvia para a esquerda dela. Pausar
+   continua alcançável nos dois casos. */
+@media (min-width:821px){
+  body:has(.dm-floating-window.minimized:not(.hidden)) .trilha-player{
+    bottom:86px;
+  }
+  body:has(.dm-floating-window:not(.minimized):not(.hidden)) .trilha-player{
+    right:504px;
+  }
+}
+
+/* Mobile: barra fina acima da navegação inferior (z 50000) e abaixo
+   dos transitórios (toast/banner 49800+, paleta 50100). Fica acima
+   da folha do compositor? Não: compositor é 48000, o player 47900
+   espera atrás dele — compor é a ação principal daquele momento. */
+@media (max-width:820px){
+  .trilha-player{
+    left:8px;
+    right:8px;
+    bottom:calc(var(--av-mobile-nav-h,70px) + env(safe-area-inset-bottom,0px) + 8px);
+    z-index:47900;
+    width:auto;
+    max-width:none;
+    min-height:64px;
+    padding:8px 10px;
+  }
+  .trilha-volume-input{width:48px}
+
+  /* Recolhido: pílula flutuante só com pausar + equalizador.
+     A pílula inteira é o alvo de toque para expandir. */
+  .trilha-player.is-collapsed{
+    pointer-events:auto;
+    left:auto;
+    width:auto;
+    min-height:56px;
+    padding:6px 12px 6px 8px;
+    border-radius:999px;
+    cursor:pointer;
+  }
+  .trilha-player.is-collapsed .trilha-meta,
+  .trilha-player.is-collapsed .trilha-volume{display:none}
+
+  /* Respiro inferior: nada do conteúdo fica atrás da barra + nav. */
+  body.avesso-trilha-on #app-view.app-shell{
+    padding-bottom:calc(var(--av-mobile-nav-h,70px) + env(safe-area-inset-bottom,0px) + 90px)!important;
+  }
+
+  /* Toast, banner de rede e notificações sociais sobem para acima
+     da barra da trilha em vez de disputar o mesmo rodapé. */
+  body.avesso-trilha-on .toast,
+  body.avesso-trilha-on .connection-status-banner,
+  body.avesso-trilha-on .social-notifications{
+    bottom:calc(var(--av-feed-nav-clear,calc(var(--av-mobile-nav-h,70px) + env(safe-area-inset-bottom,0px))) + 80px)!important;
+  }
+
+  /* A paleta de avessícones abre fixa logo acima da nav — a mesma
+     faixa da barra da trilha, e o contexto de empilhamento dela
+     perde para o player. Com o player presente ela sobe para cima
+     da barra, os dois visíveis e clicáveis. */
+  body.avesso-trilha-on .feed-emoticon-palette.feed-emoticon-palette{
+    bottom:calc(var(--av-mobile-nav-h,70px) + env(safe-area-inset-bottom,0px) + 80px)!important;
+  }
+
+  /* DM minimizada no mobile ocupa a faixa logo acima da nav:
+     o player sobe para cima dela. DM aberta é tela cheia — o
+     player some (a música continua) e volta ao minimizar/fechar. */
+  body:has(.dm-floating-window.minimized:not(.hidden)) .trilha-player{
+    bottom:calc(var(--av-mobile-nav-h,70px) + env(safe-area-inset-bottom,0px) + 72px);
+  }
+  body:has(.dm-floating-window:not(.minimized):not(.hidden)) .trilha-player{
+    display:none;
+  }
+}
