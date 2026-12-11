@@ -113,10 +113,21 @@ test.describe('PR D desktop: barra sem AGORA, tema-ícone, desconectar no topo',
     const logoutTop = page.locator('#desktop-command-bar #logout');
     await expect(logoutTop).toBeVisible();
     await expect(logoutTop).toHaveText('desconectar [esc]');
-    await page.evaluate(() => {
+    // O handler REAL do app.js (markPresenceOffline + signOut)
+    // continua no elemento movido: embrulha sem substituir, para
+    // provar que o clique chega nele (bug 11/12: topo não saía).
+    const hasRealHandler = await page.evaluate(() => {
+      const el = document.querySelector('#logout');
       window.__logoutClicks = 0;
-      document.querySelector('#logout').onclick = () => { window.__logoutClicks += 1; };
+      const original = el.onclick;
+      if (typeof original !== 'function') return false;
+      el.onclick = async (e) => {
+        window.__logoutClicks += 1;
+        try { await original(e); } catch {}
+      };
+      return true;
     });
+    expect(hasRealHandler).toBe(true);
     await logoutTop.click();
     expect(await page.evaluate(() => window.__logoutClicks)).toBe(1);
   });
