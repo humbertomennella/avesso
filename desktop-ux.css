@@ -3407,3 +3407,260 @@
     display:none!important;
   }
 }
+
+
+/* =========================================================
+   AVESSO PR D 2026-12-11 — topo + completar o vazio
+   Pedido do Humberto: fora o AGORA da barra inicial (o painel
+   AGORA.EXE da direita e o Ctrl+Shift+A ficam), tema vira UM
+   ÚNICO ÍCONE em qualquer largura, desconectar também no topo,
+   e o espaço vazio das colunas se completa com conteúdo real
+   (atalhos para abas existentes), sem encolher o restante.
+   ========================================================= */
+@media (min-width:821px){
+  /* Tema: só o glifo ◐, sempre. O texto "tema: verde/roxo"
+     continua no DOM (avesso-ui.js atualiza; teste lê ele), só
+     não aparece: font-size:0 + overflow hidden. O seletor com
+     #app-view + classe vence o `#app-view button{font-size:
+     .8rem!important}` da escala final (1,2,1 > 1,0,1). */
+  #app-view .desktop-command-bar>button.desktop-theme-toggle{
+    width:38px!important;
+    min-width:38px!important;
+    height:38px;
+    min-height:38px;
+    padding:0!important;
+    display:grid;
+    place-items:center;
+    overflow:hidden!important;
+    font-size:0!important;
+    line-height:0!important;
+  }
+  .desktop-command-bar>button.desktop-theme-toggle:before{
+    content:"◐";
+    font-size:1.05rem;
+    line-height:1;
+    color:#101307;
+  }
+
+  /* Desconectar no topo: cor de saída, rótulo claro. */
+  #app-view .desktop-command-bar>button.desktop-logout-top{
+    flex:0 0 auto;
+    min-height:38px;
+    padding:0 11px;
+    border:1px solid #5c3532;
+    border-radius:7px;
+    background:#170d0d;
+    color:#ff9b95;
+    font:700 .74rem var(--mono);
+  }
+  #app-view .desktop-command-bar>button.desktop-logout-top:hover{
+    border-color:var(--coral);
+    background:#221010;
+    color:#ffb3ad;
+  }
+  .desktop-command-bar>button.desktop-logout-top>span{
+    color:var(--coral);
+    font-size:.95rem;
+  }
+  .desktop-command-bar>button.desktop-logout-top>b{
+    font-weight:700;
+  }
+}
+@media (min-width:821px) and (max-width:920px){
+  /* Barra estreita: desconectar vira só o ícone (aria-label e
+     title continuam dizendo o que é). */
+  .desktop-command-bar>button.desktop-logout-top>b{display:none}
+  #app-view .desktop-command-bar>button.desktop-logout-top{
+    width:38px;
+    min-width:38px;
+    padding:0;
+    justify-content:center;
+  }
+}
+
+/* --- Coluna direita do feed: altura total de verdade.
+   A aside já era fixa com height:calc(100vh - 36px), mas os
+   painéis acabavam e sobrava wallpaper. Agora ela é uma coluna
+   flex e o painel final de atalhos absorve o resto. Só acima
+   de 1050px: abaixo disso a aside some por desenho (e no Canto
+   idem) — sem !important aqui para não ressuscitá-la. --- */
+@media (min-width:1051px){
+  .app-aside{
+    display:flex;
+    flex-direction:column;
+    gap:12px;
+    padding-bottom:2px;
+  }
+  .app-aside>*{
+    flex:0 0 auto;
+    margin-bottom:0;
+  }
+  .app-aside>.desktop-aside-shortcuts{
+    flex:1 1 auto;
+    min-height:240px;
+  }
+}
+
+/* Painel de atalhos (aside do feed e coluna social do Canto). */
+@media (min-width:821px){
+  .desktop-shortcuts-card{
+    display:flex;
+    flex-direction:column;
+    gap:8px;
+    border-color:#31464b;
+    background:
+      linear-gradient(180deg,#0b1315,#080d0f),
+      repeating-linear-gradient(0deg,transparent 0 3px,#22d9ee08 3px 4px);
+  }
+  .desktop-shortcuts-lead{
+    margin:0;
+    color:#93a19d;
+    font-size:.82rem;
+    line-height:1.5;
+  }
+  .desktop-shortcuts-list{
+    flex:1 1 auto;
+    min-height:0;
+    display:grid;
+    grid-auto-rows:1fr;
+    gap:6px;
+  }
+  .desktop-shortcuts-list>button{
+    min-height:46px;
+    display:grid;
+    grid-template-columns:30px minmax(0,1fr) auto;
+    grid-template-areas:"icon label arrow" "icon hint arrow";
+    column-gap:9px;
+    align-items:center;
+    padding:7px 10px;
+    border:1px solid #26383d;
+    border-radius:6px;
+    background:#091012;
+    color:#c9d4d1;
+    text-align:left;
+    cursor:pointer;
+  }
+  .desktop-shortcuts-list>button:hover,
+  .desktop-shortcuts-list>button:focus-visible{
+    border-color:#d8ff3e66;
+    background:#0e1710;
+    color:var(--acid);
+    outline:0;
+  }
+  .desktop-shortcuts-list>button>span{
+    grid-area:icon;
+    width:30px;
+    height:30px;
+    display:grid;
+    place-items:center;
+    border:1px solid #2d4247;
+    background:#05090b;
+    color:var(--cyan);
+    font-size:.95rem;
+  }
+  .desktop-shortcuts-list>button>b{
+    grid-area:label;
+    font:700 .8rem var(--mono);
+  }
+  .desktop-shortcuts-list>button>small{
+    grid-area:hint;
+    color:#71807c;
+    font-size:.72rem;
+    line-height:1.35;
+  }
+  .desktop-shortcuts-list>button>i{
+    grid-area:arrow;
+    color:#52635f;
+    font-style:normal;
+  }
+  .desktop-shortcuts-card>footer{
+    padding-top:8px;
+    border-top:1px dashed #26373b;
+    color:#5f6f6b;
+    font:600 .68rem var(--mono);
+    letter-spacing:.05em;
+  }
+}
+
+/* --- Canto desktop: social com altura útil cheia e main de
+   álbum/mídia ocupando o que sobra, sem encolher o resto.
+   A social era sticky curta: recados/amigos acabavam e o
+   wallpaper tomava o resto da tela. Agora ela tem a altura
+   da viewport, as listas rolam por dentro e o painel final
+   de atalhos absorve o excedente. --- */
+@media (min-width:821px){
+  .desktop-profile-layout{
+    align-items:stretch;
+  }
+  .desktop-profile-main{
+    display:flex;
+    flex-direction:column;
+    gap:14px;
+  }
+  .desktop-profile-main>*{
+    flex:0 0 auto;
+  }
+  .desktop-profile-main .profile-album-control,
+  .desktop-profile-main .profile-media-control{
+    flex:1 0 auto;
+  }
+  .desktop-profile-social{
+    align-self:start;
+    height:calc(100dvh - 36px);
+    max-height:calc(100dvh - 36px);
+    display:flex;
+    flex-direction:column;
+    gap:14px;
+    min-height:0;
+  }
+  .desktop-profile-social .guestbook-section{
+    flex:1 1 auto;
+    min-height:150px;
+    display:flex;
+    flex-direction:column;
+  }
+  .desktop-profile-social .guestbook-list{
+    flex:1 1 auto;
+    min-height:0;
+    max-height:none;
+  }
+  .desktop-profile-social .friends-control{
+    flex:0 1 auto;
+    min-height:0;
+    display:flex;
+    flex-direction:column;
+  }
+  .desktop-profile-social #friends-panel{
+    flex:1 1 auto;
+    min-height:0;
+    max-height:none;
+  }
+  .desktop-profile-social .desktop-profile-shortcuts{
+    flex:1 1 auto;
+    min-height:210px;
+    margin:0;
+    overflow:auto;
+    border:1px solid #293b40;
+    border-radius:7px;
+    box-shadow:6px 6px 0 #030607;
+    padding:15px;
+  }
+
+  /* Canto público: recados sticky ocupam a altura útil e a
+     lista rola por dentro, em vez de painel curto + vazio. */
+  .public-profile>.public-guestbook{
+    align-self:start;
+    height:calc(100dvh - 36px);
+    max-height:calc(100dvh - 36px);
+    display:flex;
+    flex-direction:column;
+    overflow:hidden;
+  }
+  .public-profile>.public-guestbook .guestbook-list{
+    flex:1 1 auto;
+    min-height:0;
+    overflow:auto;
+    overscroll-behavior:contain;
+    scrollbar-width:thin;
+  }
+}
