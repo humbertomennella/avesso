@@ -3451,21 +3451,41 @@
     color:var(--acid);
   }
 
-  /* Desconectar no topo: é o #logout de baixo movido para a barra
-     (mesmo botão, mesmo visual). Só desfaz o posicionamento
-     absoluto/largura da sidebar; fonte, cor, borda, fundo e
-     altura continuam os dele. */
+  /* Desconectar no topo: é o #logout de baixo movido para a barra.
+     O visual original era escopado em .app-nav .nav-logout
+     (styles.css) e se perdia fora da sidebar, herdando os estilos
+     da barra. Aqui os valores originais são reaplicados por
+     inteiro — mesmo tamanho, padding, cores, borda, fonte,
+     sombra e alinhamento do botão da sidebar. Só a posição e a
+     margem mudam; a busca encolhe se precisar. */
   .desktop-command-bar .desktop-quick-search{
     flex:1 1 auto;
     min-width:0;
   }
   #app-view .desktop-command-bar>.nav-logout{
     position:static!important;
-    flex:0 0 auto;
-    width:auto!important;
-    min-height:44px;
-    margin:0;
+    display:block!important;
+    flex:0 0 auto!important;
+    width:220px!important;
+    min-height:44px!important;
+    margin:0!important;
+    padding:10px 12px!important;
+    border:1px solid #4a2d30!important;
+    border-radius:0!important;
+    background:#06090ac7!important;
+    color:#ff766d!important;
+    text-align:left!important;
+    font:800 .90rem/1.3 var(--mono)!important;
+    letter-spacing:.025em!important;
+    box-shadow:3px 3px 0 #020405!important;
+    cursor:pointer!important;
     white-space:nowrap;
+  }
+  #app-view .desktop-command-bar>.nav-logout:hover,
+  #app-view .desktop-command-bar>.nav-logout:focus-visible{
+    border-color:#ff766d!important;
+    background:#180b0c!important;
+    color:#ffd0cc!important;
   }
 }
 
