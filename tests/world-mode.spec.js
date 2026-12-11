@@ -133,8 +133,8 @@ async function installWorldStub(page) {
 
 async function ensureWorldButtonsVisible(page) {
   // No desktop, o seletor de mundo vive dentro do painel de ajustes; no
-  // mobile, fica escondido até abrir "editar meu Canto" (mobile-ux.css
-  // esconde .world-preferences sem body.mobile-ux-profile-edit-open).
+  // mobile (PR C), vive na aba "ajustes" do Canto — "editar meu Canto"
+  // abre essa aba (body.mobile-ux-profile-edit-open marca o estado).
   // O painel pode fechar num re-render, então garantir que está aberto
   // antes de cada clique — nunca assumir.
   const panel = page.locator('#desktop-profile-settings-panel');

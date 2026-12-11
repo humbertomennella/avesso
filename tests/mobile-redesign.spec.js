@@ -10,7 +10,9 @@
 //     cobrir a tela, imagem com teto de 44dvh;
 //   - sheet "mais": seções LUGARES / FERRAMENTAS / CONTA, com
 //     desconectar por último (sempre, não só quando há 12 linhas);
-//   - "seu canto": seções colapsáveis (só Publicações aberta);
+//   - "seu canto": abas que trocam a seção (PR C; antes eram
+//     seções colapsáveis empilhadas — ver mobile-profile-
+//     notifications.spec.js);
 //   - inventário: de 1 coluna gigante para 2 colunas compactas;
 //   - praça: NPC compacto + 3 atalhos numa linha;
 //   - habitantes: de cartão vertical (retrato 210px) para linha.
@@ -241,6 +243,10 @@ test.describe('repaginação mobile', () => {
   test('sintético: inventário em 2 colunas compactas, habitantes em linha, praça com 3 atalhos', async ({ page }) => {
     await gotoAppView(page);
     await page.evaluate(() => {
+      // PR C: perfil velho some com a aba no feed (voltar sem
+      // misturar telas); o sintético do inventário é o Canto.
+      document.body.classList.remove('avesso-feed-home');
+      document.body.classList.add('avesso-own-corner');
       document.querySelector('#feed-list').innerHTML = `
         <div class="profile-control">
           <section class="inventory-control"><div class="inventory-heading"><span class="section-code">INVENTÁRIO</span><h2>Seu inventário</h2></div><div class="inventory-grid">
