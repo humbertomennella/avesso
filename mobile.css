@@ -2994,23 +2994,47 @@
   .reaction-trigger{
     min-height:44px!important;
   }
-  /* Bandeja vira folha inferior fixa: acima da nav, sem depender
-     da posição do card (antes abria para cima e podia sair da tela
-     ou ficar sob o cabeçalho fixo do feed). */
+  /* Bandeja vira folha inferior fixa (flex, linhas de 48px): acima
+     da nav + safe-area, sem depender da posição do card. A grade
+     absoluta antiga abria para cima, saía da tela/sob o cabeçalho
+     fixo e os botões se interceptavam no toque. */
   .post-card{backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
-  .reaction-shell>.acid-reactions{
+  .reaction-shell>.acid-reactions{display:none!important}
+  .reaction-shell.open>.acid-reactions{
     position:fixed!important;
     left:8px!important;
     right:8px!important;
     bottom:calc(80px + env(safe-area-inset-bottom,0px))!important;
-    width:auto!important;
-    max-width:none!important;
-    max-height:60dvh!important;
-    overflow-y:auto!important;
+    top:auto!important;
     z-index:49900!important;
+    width:auto!important;
+    max-width:560px!important;
+    margin:0 auto!important;
+    max-height:52dvh!important;
+    display:flex!important;
+    flex-direction:column!important;
+    gap:0!important;
+    padding:8px!important;
+    overflow-y:auto!important;
+    overscroll-behavior:contain!important;
+    border:1px solid #3d4f54!important;
+    border-top:2px solid var(--acid)!important;
+    border-radius:16px 16px 12px 12px!important;
+    background:rgba(7,11,13,.99)!important;
+    box-shadow:0 -18px 54px #000d!important;
   }
   .reaction-shell .acid-reaction{
-    min-height:44px!important;
+    width:100%!important;
+    min-height:48px!important;
+    display:flex!important;
+    align-items:center!important;
+    gap:12px!important;
+    padding:10px 12px!important;
+    border:0!important;
+    border-bottom:1px solid #1e2a2e!important;
+    border-radius:8px!important;
+    background:transparent!important;
+    text-align:left!important;
   }
   .post-owner-actions button{
     min-height:44px!important;
