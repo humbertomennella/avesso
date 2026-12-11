@@ -10,7 +10,7 @@ document.documentElement.dataset.avessoBoot='1';
 const SITE_URL = new URL('./', import.meta.url).href;
 const $ = (s) => document.querySelector(s);
 const $$ = (s) => [...document.querySelectorAll(s)];
-const state = { session:null, profile:null, isAdmin:false, adminRole:null, adminSnapshot:null, staffSection:'overview', staffInternalChannel:null, staffDirectory:{}, staffByHandle:{}, userBadges:{}, badgeCatalog:{}, customAssets:[], customAssetBySlug:{}, customEmoticons:[], suspended:false, suspension:null, siteSettings:null, recipient:null, mode:'signup', tab:'feed', viewVersion:0, postImageFile:null, postGifUrl:'', postMediaFile:null, publicProfileId:null, plazaChannel:null, directChannel:null, directChannelStatus:'CLOSED', directReconnectTimer:null, directPollTimer:null, directWatchStartedAt:null, directSeenIds:new Set(), directAttachmentUrlCache:{}, directPeerId:null, chatWindowOpen:false, chatWindowMinimized:false, chatGeometry:null, chatMaximized:false, chatRestoreGeometry:null, presenceTimer:null, presenceWatchTimer:null, lastPresenceActivityAt:0, friendPresence:{}, friendPresenceReady:false, mutedPeers:{}, blockedPeers:{}, pendingAttentionPeerId:null, notificationPermissionArmed:false, notificationRegistration:null, wallpaperTarget:'profile', socialNotificationQueue:[], socialNotificationBusy:false, audioCtx:null, voiceRecorder:null, voiceStream:null, voiceChunks:[], voiceStartedAt:0, voiceTimer:null, voicePeerId:null, voiceHoldActive:false, voicePendingStart:false, storyChannel:null, storyBusy:false, storyTimer:null, storySequence:[], storyCurrentId:null, storyCameraStream:null, storyCameraFacing:'user', storyCameraRecorder:null, storyCameraChunks:[], storyCameraRecording:false, storyCapturedFile:null, storyPreviewUrl:'', storyRecordStopTimer:null, cornerMusicProfileId:null, cornerMusicGestureHandler:null, cornerMusicLocallyPaused:false, publicCornerMusicProfile:null, nowPlayingPushTimer:null, lastNowPlayingSignature:'', presenceBridgeSeen:false, presenceBridgeVersion:'', presenceBridgeWarned:false, browserContextBridgeSeen:false, onlineDockCollapsed:false, incomingMessagePulseTimer:null, onlineNoticeAt:{}, dmLongPressTimer:null, feedLoadedPosts:[], feedCursor:null, feedHasMore:true, feedLoadingMore:false, directHistoryCursor:null, directHistoryHasMore:false, typingTimer:null, typingPeerId:null, replyingTo:null, editingMessage:null, albumPreloaded:{}, albumUrlCache:{}, albumDataCache:{}, world:{preferences:null,settings:null,characters:{},charactersById:{},dialogues:[],idleTimer:null,encounterTimer:null,towerTimer:null,lastInteractionId:null,lastReactiveAt:0,lastAqueleAt:0,lastAqueleKey:'',pendingAquele:null,lastNotificationAt:0,recentNotificationKeys:[],notificationQueue:[],notificationBusy:false}, userEquipment:{}, userInventory:[], inventoryCatalog:{}, sawInitialSession:false };
+const state = { session:null, profile:null, isAdmin:false, adminRole:null, adminSnapshot:null, staffSection:'overview', staffInternalChannel:null, staffDirectory:{}, staffByHandle:{}, customAssets:[], customAssetBySlug:{}, customEmoticons:[], suspended:false, suspension:null, siteSettings:null, recipient:null, mode:'signup', tab:'feed', viewVersion:0, postImageFile:null, postGifUrl:'', postMediaFile:null, publicProfileId:null, plazaChannel:null, directChannel:null, directChannelStatus:'CLOSED', directReconnectTimer:null, directPollTimer:null, directWatchStartedAt:null, directSeenIds:new Set(), directAttachmentUrlCache:{}, directPeerId:null, chatWindowOpen:false, chatWindowMinimized:false, chatGeometry:null, chatMaximized:false, chatRestoreGeometry:null, presenceTimer:null, presenceWatchTimer:null, lastPresenceActivityAt:0, friendPresence:{}, friendPresenceReady:false, mutedPeers:{}, blockedPeers:{}, pendingAttentionPeerId:null, notificationPermissionArmed:false, notificationRegistration:null, wallpaperTarget:'profile', socialNotificationQueue:[], socialNotificationBusy:false, audioCtx:null, voiceRecorder:null, voiceStream:null, voiceChunks:[], voiceStartedAt:0, voiceTimer:null, voicePeerId:null, voiceHoldActive:false, voicePendingStart:false, storyChannel:null, storyBusy:false, storyTimer:null, storySequence:[], storyCurrentId:null, storyCameraStream:null, storyCameraFacing:'user', storyCameraRecorder:null, storyCameraChunks:[], storyCameraRecording:false, storyCapturedFile:null, storyPreviewUrl:'', storyRecordStopTimer:null, cornerMusicProfileId:null, cornerMusicGestureHandler:null, cornerMusicLocallyPaused:false, publicCornerMusicProfile:null, nowPlayingPushTimer:null, lastNowPlayingSignature:'', presenceBridgeSeen:false, presenceBridgeVersion:'', presenceBridgeWarned:false, browserContextBridgeSeen:false, onlineDockCollapsed:false, incomingMessagePulseTimer:null, onlineNoticeAt:{}, dmLongPressTimer:null, feedLoadedPosts:[], feedCursor:null, feedHasMore:true, feedLoadingMore:false, directHistoryCursor:null, directHistoryHasMore:false, typingTimer:null, typingPeerId:null, replyingTo:null, editingMessage:null, albumPreloaded:{}, albumUrlCache:{}, albumDataCache:{}, world:{preferences:null,settings:null,characters:{},charactersById:{},dialogues:[],idleTimer:null,encounterTimer:null,towerTimer:null,lastInteractionId:null,lastReactiveAt:0,lastAqueleAt:0,lastAqueleKey:'',pendingAquele:null,lastNotificationAt:0,recentNotificationKeys:[],notificationQueue:[],notificationBusy:false}, userInventory:[], inventoryCatalog:{}, sawInitialSession:false };
 
 function toast(message){
   const el=$('#toast');
@@ -364,21 +364,11 @@ function staffRoleLabel(role=''){
 function adminAssetPublicUrl(path=''){
   return path?supabase.storage.from('avesso-admin-assets').getPublicUrl(path).data.publicUrl:'';
 }
-function badgeHtmlForUser(userId){
-  const equipped=state.userEquipment?.[userId];
-  const badgeId=equipped?.primary_badge_id;
-  if(!badgeId)return'';
-  const badge=state.badgeCatalog?.[badgeId];if(!badge)return'';
-  const asset=state.customAssets.find(a=>a.id===badge.asset_id);
-  const url=asset?adminAssetPublicUrl(asset.storage_path):badge.image_path||'';
-  if(!url)return '<span class="identity-badge identity-badge-glyph" title="'+escapeAttr(badge.name||'Emblema AVESSO')+'">✦</span>';
-  return '<img class="identity-badge" src="'+escapeAttr(url)+'" alt="'+escapeAttr(badge.name||'emblema')+'" title="'+escapeAttr(badge.name||'Emblema AVESSO')+'">';
-}
 function identityNameHtml(userId,name,extraClass=''){
   const role=state.staffDirectory?.[userId]?.role||'';
   const crown=role==='owner'?adminCrownHtml('identity-owner-crown'):'';
   const staff=role&&role!=='owner'?'<span class="identity-staff-role '+escapeAttr(role)+'" title="'+escapeAttr(staffRoleLabel(role))+'">'+escapeHtml(role==='moderator'?'MOD':'SR')+'</span>':'';
-  return '<span class="identity-name '+escapeAttr(extraClass)+'">'+escapeHtml(name||'alguém')+crown+staff+badgeHtmlForUser(userId)+'</span>';
+  return '<span class="identity-name '+escapeAttr(extraClass)+'">'+escapeHtml(name||'alguém')+crown+staff+'</span>';
 }
 function hydrateCustomAssets(){
   state.customAssetBySlug={};
@@ -396,20 +386,13 @@ function hydrateCustomAssets(){
   }
 }
 async function loadIdentityRegistry(){
-  const [staffRes,badgeRes,userBadgeRes,equipmentRes,assetRes]=await Promise.all([
+  const [staffRes,assetRes]=await Promise.all([
     supabase.rpc('staff_directory_public'),
-    supabase.from('badges').select('id,name,slug,asset_id,description,image_path'),
-    supabase.from('user_badges').select('user_id,badge_id,assigned_at'),
-    supabase.from('avesso_user_equipment').select('user_id,primary_badge_id'),
     supabase.from('admin_assets').select('id,asset_type,name,slug,storage_path,mime_type,shortcode,meta,active').eq('active',true)
   ]);
   const staff=Array.isArray(staffRes.data)?staffRes.data:[];
   state.staffDirectory=Object.fromEntries(staff.map(x=>[x.user_id,x]));
   state.staffByHandle=Object.fromEntries(staff.map(x=>[x.handle,x]));
-  state.badgeCatalog=Object.fromEntries((badgeRes.data||[]).map(x=>[x.id,x]));
-  state.userBadges={};
-  for(const row of userBadgeRes.data||[])(state.userBadges[row.user_id]??=[]).push(row);
-  state.userEquipment=Object.fromEntries((equipmentRes.data||[]).map(row=>[row.user_id,row]));
   state.customAssets=assetRes.data||[];
   hydrateCustomAssets();
 }
@@ -3423,7 +3406,7 @@ function adminAuditRow(row){
 function staffSectionAllowed(section,role=state.adminRole){
   const common=['overview','reports','monitoring','users','content','staff_chat'];
   const senior=['team'];
-  const owner=['appearance','settings','cms','assets','badges','characters','database','audit'];
+  const owner=['appearance','settings','cms','assets','characters','database','audit'];
   return common.includes(section)||(publicStaffRank(role)>=20&&senior.includes(section))||(role==='owner'&&owner.includes(section));
 }
 function publicStaffRank(role){return {moderator:10,senior_admin:20,owner:30}[role]||0;}
@@ -3435,7 +3418,7 @@ function dashboardNavItems(role){
   if(publicStaffRank(role)>=20)items.push(['team','♜','Equipe']);
   if(role==='owner')items.push(
     ['appearance','◈','Aparência'],['settings','⚙','Configurações'],['cms','▤','Páginas / CMS'],
-    ['assets','▧','Arquivos'],['badges','✦','Emblemas'],['characters','☻','Habitantes'],
+    ['assets','▧','Arquivos'],['characters','☻','Habitantes'],
     ['database','▦','Banco de dados'],['audit','≣','Auditoria']
   );
   return items;
@@ -3626,19 +3609,9 @@ async function ownerUploadAsset(){
   if(upErr)return toast('Upload recusado.');
   const {data,error}=await supabase.from('admin_assets').insert({asset_type:type,name,slug,storage_path:path,mime_type:file.type||'image/webp',shortcode,created_by:state.profile.id}).select().single();
   if(error){await supabase.storage.from('avesso-admin-assets').remove([path]);return toast('O arquivo chegou, o catálogo não.');}
-  if(type==='badge'){
-    const {error:badgeError}=await supabase.rpc('owner_create_badge',{p_asset_id:data.id,p_name:name,p_slug:slug,p_description:''});
-    if(badgeError)return toast('Arquivo salvo, mas o emblema não foi criado.');
-  }
   await loadIdentityRegistry();
   toast('Arquivo adicionado ao AVESSO.');
   renderAdminDashboard();
-}
-async function ownerAssignBadge(userId,badgeId){
-  if(!badgeId)return;
-  const {error}=await supabase.rpc('owner_assign_badge',{p_user_id:userId,p_badge_id:badgeId});
-  if(error)return toast('Emblema não atribuído.');
-  await loadIdentityRegistry();toast('Emblema atribuído.');renderAdminDashboard();
 }
 async function ownerSaveOverride(){
   const selector=String($('#cms-selector')?.value||'').trim();if(!selector)return toast('Informe um seletor CSS.');
@@ -3751,11 +3724,7 @@ function dashboardSectionHtml(data,section){
   }
   if(section==='assets'){
     const assets=Array.isArray(data.assets)?data.assets:[];
-    return '<section class="staff-section"><div class="staff-section-head"><div><span class="section-code">ARQUIVOS // BIBLIOTECA</span><h2>Wallpapers, avatares, emoticons e imagens</h2></div></div><div class="asset-upload"><select id="owner-asset-type"><option value="wallpaper">wallpaper</option><option value="avatar">avatar</option><option value="emoticon">emoticon</option><option value="badge">emblema</option><option value="character">habitante</option><option value="page_image">imagem de página</option></select><input id="owner-asset-name" placeholder="nome"><input id="owner-asset-slug" placeholder="slug"><input id="owner-asset-shortcode" placeholder="atalho :exemplo:"><input id="owner-asset-file" type="file" accept="image/*,.svg"><button id="owner-asset-upload">enviar</button></div><div class="asset-grid">'+assets.map(a=>'<article><img src="'+escapeAttr(adminAssetPublicUrl(a.storage_path))+'" alt=""><b>'+escapeHtml(a.name)+'</b><small>'+escapeHtml(a.asset_type)+' · '+escapeHtml(a.slug)+'</small></article>').join('')+'</div></section>';
-  }
-  if(section==='badges'){
-    const badges=Array.isArray(data.badges)?data.badges:[];
-    return '<section class="staff-section"><div class="staff-section-head"><div><span class="section-code">EMBLEMAS // USUÁRIOS</span><h2>Catálogo e atribuição</h2></div></div><p>Envie novos emblemas na página Arquivos escolhendo o tipo “emblema”. Depois atribua aqui.</p><div class="badge-assignment-list">'+users.map(u=>'<article><b>'+identityNameHtml(u.id,u.display_name)+'</b><small>@'+escapeHtml(u.handle)+'</small><select data-badge-user="'+u.id+'"><option value="">escolha um emblema...</option>'+badges.map(b=>'<option value="'+b.id+'">'+escapeHtml(b.name)+'</option>').join('')+'</select></article>').join('')+'</div></section>';
+    return '<section class="staff-section"><div class="staff-section-head"><div><span class="section-code">ARQUIVOS // BIBLIOTECA</span><h2>Wallpapers, avatares, emoticons e imagens</h2></div></div><div class="asset-upload"><select id="owner-asset-type"><option value="wallpaper">wallpaper</option><option value="avatar">avatar</option><option value="emoticon">emoticon</option><option value="character">habitante</option><option value="page_image">imagem de página</option></select><input id="owner-asset-name" placeholder="nome"><input id="owner-asset-slug" placeholder="slug"><input id="owner-asset-shortcode" placeholder="atalho :exemplo:"><input id="owner-asset-file" type="file" accept="image/*,.svg"><button id="owner-asset-upload">enviar</button></div><div class="asset-grid">'+assets.map(a=>'<article><img src="'+escapeAttr(adminAssetPublicUrl(a.storage_path))+'" alt=""><b>'+escapeHtml(a.name)+'</b><small>'+escapeHtml(a.asset_type)+' · '+escapeHtml(a.slug)+'</small></article>').join('')+'</div></section>';
   }
   if(section==='characters'){
     const chars=Array.isArray(data.characters)?data.characters:[];
@@ -3805,7 +3774,6 @@ function bindDashboardSection(section,data){
   host.querySelectorAll('[data-revoke-mod]').forEach(b=>b.onclick=()=>seniorRevokeModerator(b.dataset.revokeMod));
   host.querySelectorAll('[data-delete-term]').forEach(b=>b.onclick=()=>ownerDeleteTerm(b.dataset.deleteTerm));
   host.querySelectorAll('[data-delete-override]').forEach(b=>b.onclick=()=>ownerDeleteOverride(b.dataset.deleteOverride));
-  host.querySelectorAll('[data-badge-user]').forEach(x=>x.onchange=()=>ownerAssignBadge(x.dataset.badgeUser,x.value));
   host.querySelectorAll('[data-save-character]').forEach(b=>b.onclick=()=>ownerSaveCharacter(b.dataset.saveCharacter));
   host.querySelectorAll('[data-add-dialogue]').forEach(b=>b.onclick=()=>ownerSaveDialogue(b.dataset.addDialogue));
   $('#mod-term-add')?.addEventListener('click',ownerSaveTerm);
@@ -6741,87 +6709,34 @@ async function loadInventory(){
   const host=$('#inventory-panel');
   if(!host||!state.profile?.id)return;
   host.innerHTML='<p class="inventory-loading">abrindo o armário...</p>';
-  const [inventoryRes,catalogRes,equipmentRes]=await Promise.all([
+  const [inventoryRes,catalogRes]=await Promise.all([
     supabase.from('avesso_user_inventory').select('user_id,item_id,quantity,acquisition_source,acquired_at').eq('user_id',state.profile.id),
-    supabase.from('avesso_item_catalog').select('id,slug,item_type,name,description,asset_path,rarity,tradable,soulbound,badge_id,metadata,sort_order,active').eq('active',true).order('sort_order',{ascending:true}),
-    supabase.from('avesso_user_equipment').select('user_id,primary_badge_id').eq('user_id',state.profile.id).maybeSingle()
+    supabase.from('avesso_item_catalog').select('id,slug,item_type,name,description,asset_path,rarity,tradable,soulbound,metadata,sort_order,active').eq('active',true).order('sort_order',{ascending:true})
   ]);
   const catalog=Object.fromEntries((catalogRes.data||[]).map(x=>[x.id,x]));
   state.inventoryCatalog=catalog;
   state.userInventory=inventoryRes.data||[];
-  state.userEquipment[state.profile.id]=equipmentRes.data||{user_id:state.profile.id,primary_badge_id:null};
-  renderBadgeGallery();
   if(inventoryRes.error||catalogRes.error){
     host.innerHTML='<p class="inventory-empty">O armário não abriu. A burocracia venceu por enquanto.</p>';
     return;
   }
-  const equipped=state.userEquipment[state.profile.id]?.primary_badge_id||null;
   const items=state.userInventory.map(row=>({...row,item:catalog[row.item_id]})).filter(x=>x.item&&x.item.active!==false);
   if(!items.length){
     host.innerHTML='<div class="inventory-empty"><strong>INVENTÁRIO VAZIO</strong><span>Você ainda não tem itens equipáveis.</span></div>';
     const countNode=document.querySelector('[data-inventory-count]');if(countNode)countNode.textContent='0';
-    const badgeNode=document.querySelector('[data-inventory-badge-count]');if(badgeNode)badgeNode.textContent='0';
     return;
   }
-  const badgeCount=items.filter(x=>x.item.item_type==='badge').length;
   host.innerHTML='<div class="inventory-grid">'+items.map(entry=>{
     const item=entry.item;
-    const isBadge=item.item_type==='badge';
-    const isEquipped=isBadge&&item.badge_id===equipped;
-    const action=isBadge
-      ? '<button type="button" class="inventory-equip '+(isEquipped?'is-equipped':'')+'" data-equip-badge="'+escapeAttr(item.badge_id||'')+'">'+(isEquipped?'remover':'equipar')+'</button>'
-      : '<span class="inventory-soon">item catalogado</span>';
-    const stateLabel=isEquipped?'EM USO':(isBadge?'DISPONÍVEL':'CATALOGADO');
+    const action='<span class="inventory-soon">item catalogado</span>';
+    const stateLabel='CATALOGADO';
     const art=item.asset_path
-      ? '<img src="'+escapeAttr(item.asset_path)+'" alt="'+escapeAttr(item.name||'Emblema AVESSO')+'" loading="lazy" decoding="async">'
+      ? '<img src="'+escapeAttr(item.asset_path)+'" alt="'+escapeAttr(item.name||'Item AVESSO')+'" loading="lazy" decoding="async">'
       : '<span aria-hidden="true">'+escapeHtml(item.metadata?.glyph||'✦')+'</span>';
-    return '<article class="inventory-card rarity-'+escapeAttr(item.rarity||'common')+(isEquipped?' is-equipped':'')+'"><div class="inventory-art">'+art+'</div><div class="inventory-copy"><span class="inventory-type">'+escapeHtml(item.item_type)+' · '+escapeHtml(item.rarity||'common')+'</span><h3>'+escapeHtml(item.name)+'</h3><p>'+escapeHtml(item.description||'')+'</p><small>'+(entry.quantity>1?'quantidade '+entry.quantity+' · ':'')+(item.soulbound?'não negociável':'negociável')+'</small></div><div class="inventory-action"><span class="inventory-state">'+stateLabel+'</span>'+action+'</div></article>';
+    return '<article class="inventory-card rarity-'+escapeAttr(item.rarity||'common')+'"><div class="inventory-art">'+art+'</div><div class="inventory-copy"><span class="inventory-type">'+escapeHtml(item.item_type)+' · '+escapeHtml(item.rarity||'common')+'</span><h3>'+escapeHtml(item.name)+'</h3><p>'+escapeHtml(item.description||'')+'</p><small>'+(entry.quantity>1?'quantidade '+entry.quantity+' · ':'')+(item.soulbound?'não negociável':'negociável')+'</small></div><div class="inventory-action"><span class="inventory-state">'+stateLabel+'</span>'+action+'</div></article>';
   }).join('')+'</div>';
   const countNode=document.querySelector('[data-inventory-count]');if(countNode)countNode.textContent=String(items.length);
-  const badgeNode=document.querySelector('[data-inventory-badge-count]');if(badgeNode)badgeNode.textContent=String(badgeCount);
-  host.querySelectorAll('[data-equip-badge]').forEach(btn=>btn.onclick=()=>equipPrimaryBadge(btn.dataset.equipBadge));
 }
-async function equipPrimaryBadge(badgeId){
-  if(!state.profile?.id)return;
-  const current=state.userEquipment?.[state.profile.id]?.primary_badge_id||null;
-  const nextBadgeId=current===badgeId?null:badgeId;
-  const button=document.querySelector('[data-equip-badge="'+CSS.escape(badgeId)+'"]');
-  if(button)button.disabled=true;
-  const {error}=await supabase.from('avesso_user_equipment').upsert({user_id:state.profile.id,primary_badge_id:nextBadgeId,updated_at:new Date().toISOString()},{onConflict:'user_id'});
-  if(error){if(button)button.disabled=false;return toast('Esse emblema não pode ser equipado.');}
-  state.userEquipment[state.profile.id]={user_id:state.profile.id,primary_badge_id:nextBadgeId,updated_at:new Date().toISOString()};
-  renderNavAvatar();
-  renderProfile();
-  toast(nextBadgeId?'Emblema equipado.':'Emblema removido.');
-}
-
-function renderBadgeGallery(){
-  const host=$('#badge-gallery-panel');
-  if(!host)return;
-  const badges=Object.values(state.badgeCatalog||{}).filter(b=>b&&b.id);
-  const totalEl=document.querySelector('.badge-gallery-total');
-  if(totalEl)totalEl.textContent=badges.length?badges.length+' ARTES ORIGINAIS':'ARTES ORIGINAIS';
-  if(!badges.length){
-    host.innerHTML='<div class="badge-gallery-empty"><strong>CATÁLOGO INDISPONÍVEL</strong><span>Nenhum emblema ativo foi carregado ainda.</span></div>';
-    return;
-  }
-  const inventoryByBadge=new Map();
-  for(const row of state.userInventory||[]){
-    const item=state.inventoryCatalog?.[row.item_id];
-    if(item?.badge_id)inventoryByBadge.set(item.badge_id,row);
-  }
-  const equipped=state.userEquipment?.[state.profile?.id]?.primary_badge_id||null;
-  host.innerHTML='<div class="badge-gallery-grid">'+badges.map((badge,index)=>{
-    const owned=inventoryByBadge.has(badge.id)||Boolean((state.userBadges?.[state.profile?.id]||[]).some(x=>x.badge_id===badge.id));
-    const isEquipped=equipped===badge.id;
-    const art=badge.image_path
-      ? '<img src="'+escapeAttr(badge.image_path)+'" alt="'+escapeAttr(badge.name||'Emblema AVESSO')+'" loading="eager" decoding="async">'
-      : '<span aria-hidden="true">✦</span>';
-    const stateLabel=isEquipped?'EQUIPADO':owned?'NO INVENTÁRIO':'AINDA NÃO CONQUISTADO';
-    return '<article class="badge-gallery-card '+(owned?'is-owned ':'')+(isEquipped?'is-equipped':'')+'"><div class="badge-gallery-art">'+art+'</div><div class="badge-gallery-copy"><span class="badge-gallery-code">EMBLEMA // '+String(index+1).padStart(2,'0')+'</span><h3>'+escapeHtml(badge.name||'Emblema')+'</h3><p>'+escapeHtml(badge.description||'')+'</p><span class="badge-gallery-state">'+stateLabel+'</span></div></article>';
-  }).join('')+'</div>';
-}
-
 function economyErrorMessage(error){
   const code=String(error?.message||error?.code||'');
   const map={
@@ -6901,7 +6816,6 @@ async function renderMarketPage(){
   const activeListings=listings.filter(x=>x.status==='active');
   const ownListings=listings.filter(x=>x.seller_id===uid&&x.status==='active');
 
-  const badgeTotal=Object.values(catalog).filter(x=>x.item_type==='badge').length;
   const artForItem=item=>item?.asset_path
     ? '<img src="'+escapeAttr(item.asset_path)+'" alt="'+escapeAttr(item.name||'Item AVESSO')+'" loading="lazy" decoding="async">'
     : '<span class="market-art-fallback" aria-hidden="true">◇</span>';
@@ -6913,7 +6827,7 @@ async function renderMarketPage(){
       const own=listing.seller_id===uid;
       return '<article class="market-card '+(own?'is-own':'')+'"><div class="market-art">'+artForItem(item)+'</div><div class="market-card-copy"><span class="market-code">'+escapeHtml(item.rarity||'common')+' · '+(own?'SEU ANÚNCIO':'OFERTA')+'</span><h3>'+escapeHtml(item.name||'item desconhecido')+'</h3><p>'+escapeHtml(item.description||'Item catalogado no AVESSO.')+'</p><small>@'+escapeHtml(seller.handle||'desconhecido')+' · quantidade '+listing.quantity+'</small></div><div class="market-card-side"><strong>'+Number(listing.price_saldo).toLocaleString('pt-BR')+' SALDO</strong><span>'+(listing.expires_at?'expira '+new Date(listing.expires_at).toLocaleDateString('pt-BR'):'sem expiração')+'</span>'+(own?'<button type="button" data-market-cancel="'+listing.id+'">cancelar anúncio</button>':mode==='live'?'<button type="button" class="btn btn-acid" data-market-buy="'+listing.id+'">comprar</button>':'<button type="button" disabled>SHADOW // compra bloqueada</button>')+'</div></article>';
     }).join('')
-    : '<div class="market-empty"><strong>NENHUM ANÚNCIO ATIVO</strong><span>Não há itens negociáveis circulando agora. '+(badgeTotal>0?('E os '+badgeTotal+' emblemas do catálogo são soulbound, como deveriam ser.'):'E os emblemas do catálogo são soulbound, como deveriam ser.')+'</span></div>';
+    : '<div class="market-empty"><strong>NENHUM ANÚNCIO ATIVO</strong><span>Não há itens negociáveis circulando agora.</span></div>';
 
   const tradeCards=offers.length
     ? offers.map(offer=>{
@@ -7039,26 +6953,14 @@ async function renderProfile(){
         <div>
           <span class="section-code">INVENTÁRIO // PRIMEIRO PLANO</span>
           <h2>O que é seu fica visível.</h2>
-          <p>Emblemas conquistados, escolhidos e mostrados no AVESSO. O principal acompanha seu nome; o restante continua seu.</p>
+          <p>Itens do catálogo que você possui. O inventário mostra o que é seu.</p>
         </div>
         <div class="inventory-heading-meta" aria-label="Resumo do inventário">
           <span class="inventory-stat"><b data-inventory-count>0</b> itens no canto</span>
-          <span class="inventory-stat"><b data-inventory-badge-count>0</b> emblemas</span>
           <span class="inventory-stat"><b>SHADOW</b> saldo em preparação</span>
         </div>
       </div>
       <div id="inventory-panel" class="inventory-grid" aria-live="polite"><p class="inventory-loading">abrindo o armário...</p></div>
-    </section>
-    <section class="badge-gallery-control" id="badge-gallery">
-      <div class="badge-gallery-heading">
-        <div>
-          <span class="section-code">CATÁLOGO // EMBLEMAS DISPONÍVEIS</span>
-          <h2>Todos os emblemas do AVESSO.</h2>
-          <p>Este é o quadro completo. O inventário mostra o que é seu; aqui ficam visíveis todas as peças que podem existir no AVESSO.</p>
-        </div>
-        <span class="badge-gallery-total">ARTES ORIGINAIS</span>
-      </div>
-      <div id="badge-gallery-panel" class="badge-gallery-panel" aria-live="polite"><p class="badge-gallery-loading">carregando o catálogo...</p></div>
     </section>
     <section class="profile-story-section">
       <div><span class="section-code">STORIES // SEU CANTO</span><h2>24 horas de contexto questionável</h2><p>Publique daqui também. Amigos e outros usuários podem reagir e comentar conforme a visibilidade escolhida.</p></div>
