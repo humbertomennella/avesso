@@ -1,5 +1,7 @@
 const PUBLIC_IMAGE_CACHE='avesso-public-images-v2';
 const SHELL_CACHE='avesso-shell-v32';
+// Só o código do player entra no shell offline; os MP3 de
+// assets/trilha/ (~30 MB) ficam fora e chegam pela rede, faixa a faixa.
 const SHELL_ASSETS=[
   './',
   './index.html',
@@ -8,6 +10,7 @@ const SHELL_ASSETS=[
   './mobile-ux.css',
   './experience.css',
   './desktop-ux.css',
+  './trilha-player.css',
   './polish.css',
   './release-controller.css',
   './avesso-ui.css',
@@ -17,6 +20,7 @@ const SHELL_ASSETS=[
   './desktop-ux.js',
   './mobile.js',
   './mobile-ux.js',
+  './trilha-player.js',
   './runtime-hotfix.js',
   './story-media-compat.js',
   './avesso-ui.js',
