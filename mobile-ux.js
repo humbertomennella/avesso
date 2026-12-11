@@ -445,7 +445,8 @@
       launcher.id='mobile-ux-composer-launcher';
       launcher.type='button';
       launcher.className='mobile-ux-composer-launcher';
-      launcher.innerHTML='<span class="mobile-ux-launcher-avatar">▼</span><span><b>publique algo</b><small>texto, foto, GIF, música ou vídeo</small></span><i>＋</i>';
+      launcher.setAttribute('aria-label','Publicar: texto, foto, GIF, música ou vídeo');
+      launcher.innerHTML='<span class="mobile-ux-launcher-avatar">▼</span><span><b>Quem precisa ser visto?</b></span><i>＋</i>';
       stories.insertAdjacentElement('afterend',launcher);
       launcher.onclick=openComposer;
     }
@@ -528,31 +529,11 @@
     };
   }
 
-  // Repaginação 2026-12-10 — stories colapsadas por padrão: só uma
-  // fileira de anéis (44px). A zona é estática (index.html), então a
-  // classe sobrevive aos re-renders do app.js; o clique é delegado
-  // (o cabeçalho é recriado a cada loadStoriesStrip). O botão
-  // "+ postar story" não colapsa: só o resto do cabeçalho.
-  function syncStoriesCollapse(){
-    if(!isMobile())return;
-    const zone=q('#stories-zone');
-    if(!zone||zone.dataset.storiesCollapseInit)return;
-    zone.dataset.storiesCollapseInit='1';
-    zone.classList.add('mobile-ux-stories-collapsed');
-  }
-
-  function bindStoriesCollapseToggle(){
-    document.addEventListener('click',e=>{
-      if(!isMobile())return;
-      const head=e.target.closest('#stories-zone .stories-head');
-      if(!head)return;
-      if(e.target.closest('#story-create-feed,#story-create-feed-card'))return;
-      const zone=q('#stories-zone');
-      if(!zone)return;
-      zone.classList.toggle('mobile-ux-stories-collapsed');
-      vibrate(6);
-    });
-  }
+  // Reformulação 2026-12-11 (PR A): stories deixam de colapsar.
+  // A fileira de círculos ~64px com nome é a forma final no mobile
+  // (mobile-ux.css); o cabeçalho duplicado — inclusive o botão
+  // "＋ postar story", gêmeo do card "seu story" — some por CSS.
+  // Sem classe de colapso, sem toque escondido para expandir.
 
   // Repaginação 2026-12-10 — anexos do composer atrás de um toque.
   // O composer aberto é um bottom sheet; com anexos + visibilidade +
@@ -772,7 +753,6 @@
     loadNotifications();
     enhanceMoreSheet();
     ensureComposerLauncher();
-    syncStoriesCollapse();
     syncComposerAttachments();
     bindComposerDraft();
     syncLauncherAvatar();
@@ -809,7 +789,6 @@
     try{
       bindPullToRefresh();
       bindPrimarySwipe();
-      bindStoriesCollapseToggle();
       installObservers();
       syncAll();
 
