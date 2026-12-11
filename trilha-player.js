@@ -125,6 +125,7 @@
       audio.addEventListener('ended', () => {
         if (audio === slots[curSlot] && active && pref.enabled) advance();
       });
+      audio.addEventListener('canplay', () => { errorStreak = 0; });
       audio.addEventListener('error', () => {
         if (audio !== slots[curSlot] || !active || !pref.enabled) return;
         // Faixa quebrada não trava o mundo: pula. Se todas quebrarem,
@@ -248,7 +249,6 @@
       attempt.then(() => {
         if (!active || !pref.enabled) { audio.pause(); return; }
         playing = true;
-        errorStreak = 0;
         disarmGesture();
         preloadNext();
         syncUi();
