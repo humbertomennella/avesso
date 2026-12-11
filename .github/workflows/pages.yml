@@ -109,7 +109,7 @@ jobs:
           assert 'DESKTOP LAYOUT CONTRACT 2026-10-03' in polish_css
           assert '.desktop-chat-shelf{display:none!important}' in polish_css
           assert 'position:fixed!important' in polish_css
-          assert 'max-width:860px!important' in polish_css
+          assert 'max-width:1080px!important' in polish_css
           assert '--avesso-profile-avatar-size' in polish_css
 
           assert '--avesso-desktop-nav:252px!important' in release_css

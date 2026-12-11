@@ -90,7 +90,7 @@ test('desktop mantém laterais fixas, feed controlado e Story legível',async({p
   });
   expect(metrics.navPosition).toBe('fixed');
   expect(metrics.asidePosition).toBe('fixed');
-  expect(metrics.feedMaxWidth).toBe('860px');
+  expect(metrics.feedMaxWidth).toBe('1080px');
   expect(metrics.shelfDisplay).toBe('none');
   expect(metrics.reactionFont).toBeGreaterThanOrEqual(11);
   expect(metrics.reactionHeight).toBeGreaterThanOrEqual(56);

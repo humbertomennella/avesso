@@ -103,7 +103,7 @@
       moreSheet=document.createElement('section');
       moreSheet.id='avesso-mobile-more-sheet';
       moreSheet.className='avesso-mobile-more-sheet hidden';
-      moreSheet.innerHTML='<header><div><small>AVESSO // ATALHOS</small><b>mais lugares para se perder</b></div><button type="button" data-mobile-more-close aria-label="Fechar">×</button></header><div class="mobile-more-grid"></div><button type="button" class="mobile-notification-row" data-mobile-notifications><i>●</i><span>ativar notificações no celular</span></button>';
+      moreSheet.innerHTML='<header><div><small>AVESSO // ATALHOS</small><b>mais lugares para se perder</b></div><button type="button" data-mobile-more-close aria-label="Fechar">×</button></header><div class="mobile-more-section">LUGARES // onde ir</div><div class="mobile-more-grid"></div><button type="button" class="mobile-notification-row" data-mobile-notifications><i>●</i><span>ativar notificações no celular</span></button>';
       document.body.appendChild(moreSheet);
 
       moreSheet.querySelector('[data-mobile-more-close]').addEventListener('click',()=>closeMoreSheet());

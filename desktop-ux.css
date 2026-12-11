@@ -194,11 +194,32 @@
   }
   .desktop-command-bar button i.hidden{display:none}
   .desktop-command-spacer{flex:1}
-  .desktop-command-bar>small{
-    padding-right:5px;
-    color:#586663;
-    font:650 .43rem var(--mono);
+  /* Botão de tema no header logado: preenchido como o da tela de login
+     (.btn.btn-small: fundo --ink, texto --bg). Seletor com #app-view:
+     o bloco tardio "escala tipográfica" define `#app-view button{
+     font-size:.8rem!important}` — sem o ID, ele vence o .68rem daqui
+     e o font-size:0 do modo só-ícone (12.8px medidos; o texto vazava
+     do botão de 34px e inflava o scrollWidth da barra em ~128px). */
+  #app-view .desktop-command-bar>button.desktop-theme-toggle{
+    flex:0 0 auto;
+    min-height:34px;
+    padding:0 12px;
+    border:1px solid var(--line);
+    border-radius:5px;
+    background:var(--ink);
+    color:var(--bg);
+    box-shadow:4px 4px 0 #000;
+    font:700 .68rem var(--mono);
+    font-size:.68rem!important;
+    text-transform:uppercase;
     white-space:nowrap;
+  }
+  #app-view .desktop-command-bar>button.desktop-theme-toggle:hover{
+    border-color:var(--acid);
+    background:var(--ink);
+    color:var(--bg);
+    transform:translate(-2px,-2px);
+    box-shadow:6px 6px 0 #000;
   }
 
   .app-aside{
@@ -800,9 +821,40 @@
 }
 
 @media (min-width:821px) and (max-width:1180px){
-  .desktop-quick-search kbd{display:none}
+  .desktop-quick-search{min-width:200px}
+}
+
+/* A barra não cabe com tudo em telas médias: os atalhos de teclado somem
+   até 1700px e o tema vira só o glifo ◐ (continua preenchido e clicável)
+   até 1500px. Sem isso, o conteúdo mínimo da barra (~960px com fontes
+   de fallback) passava da largura da coluna do feed e o último item era
+   empurrado para fora e aparecia cortado. O <small> com o tamanho da
+   janela foi removido do markup (era só leitura de debug). */
+@media (min-width:821px) and (max-width:1700px){
+  .desktop-command-bar kbd{display:none}
+}
+@media (min-width:1181px) and (max-width:1500px){
   .desktop-quick-search{min-width:240px}
-  .desktop-command-bar>small{display:none}
+}
+@media (min-width:821px) and (max-width:1500px){
+  /* O overflow:hidden é cinto e suspensório: mesmo que alguma regra
+     futura volte a dar font-size ao rótulo, o texto não vaza do
+     botão de 34px nem infla o scrollWidth da barra. */
+  #app-view .desktop-command-bar>button.desktop-theme-toggle{
+    width:34px!important;
+    min-width:34px!important;
+    padding:0!important;
+    overflow:hidden!important;
+    font-size:0!important;
+  }
+  .desktop-command-bar>button.desktop-theme-toggle:before{
+    content:"◐";
+    font-size:1rem;
+    color:#101307;
+  }
+}
+@media (min-width:821px) and (max-width:920px){
+  .desktop-quick-search{min-width:160px}
 }
 
 
