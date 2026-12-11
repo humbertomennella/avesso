@@ -4042,7 +4042,7 @@ function startPlazaRealtime(){
     .on('postgres_changes',{event:'*',schema:'public',table:'plaza_messages'},()=>{if(state.tab==='plaza')loadPlazaMessages();})
     .subscribe(status=>{
       const dot=$('#plaza-realtime-status');
-      if(dot)dot.textContent=status==='SUBSCRIBED'?'● realtime':'○ conectando';
+      if(dot)dot.textContent=status==='SUBSCRIBED'?'● realtime // conectado':'○ conectando…';
       if(status==='SUBSCRIBED'&&navigator.onLine)setConnectionHealth('online');
       else if(['CHANNEL_ERROR','TIMED_OUT','CLOSED'].includes(status)&&navigator.onLine)setConnectionHealth('reconnecting');
     });
@@ -4067,7 +4067,7 @@ async function loadPlazaMessages(){
       return `<article class="plaza-message npc-message" data-plaza-message="${m.id}">${characterVisual(c,'plaza-msg-avatar')}<div><header><strong>${escapeHtml(c?.name||'NPC')}</strong><span>HABITANTE · ${ago(m.created_at)}</span></header><p>${escapeHtml(m.body)}</p></div></article>`;
     }
     const p=profiles[m.user_id]||{};
-    return `<article class="plaza-message" data-plaza-message="${m.id}"><button class="plaza-avatar" data-profile-id="${m.user_id}">${avatarHtml(p.avatar_url,p.display_name||'?')}</button><div><header><button class="user-link" data-profile-id="${m.user_id}">${identityNameHtml(m.user_id,p.display_name||'alguém')}</button><span>@${escapeHtml(p.handle||'...')} · ${ago(m.created_at)}</span></header><p>${escapeHtml(m.body)}</p></div></article>`;
+    return `<article class="plaza-message${m.user_id===state.profile.id?' own-message':''}" data-plaza-message="${m.id}"><button class="plaza-avatar" data-profile-id="${m.user_id}">${avatarHtml(p.avatar_url,p.display_name||'?')}</button><div><header><button class="user-link" data-profile-id="${m.user_id}">${identityNameHtml(m.user_id,p.display_name||'alguém')}</button><span>@${escapeHtml(p.handle||'...')} · ${ago(m.created_at)}</span></header><p>${escapeHtml(m.body)}</p></div></article>`;
   }).join('')||'<div class="plaza-empty">A praça está vazia. O NPC está fingindo que isso era parte do planejamento urbano.</div>';
   bindProfileLinks();
   log.scrollTop=log.scrollHeight;
@@ -4094,6 +4094,7 @@ async function renderPlaza(){
     <div class="plaza-buildings"><i></i><i></i><i></i><i></i><i></i></div>
     <div class="plaza-live-grid">
       <aside class="plaza-npc-live">
+        <span class="plaza-npc-chip" aria-hidden="true">falar com o NPC</span>
         ${characterVisual(npc,'plaza-npc-hq')}
         <span>NPC // FIGURANTE EM PROMOÇÃO</span>
         <h2>A praça fica aberta. O roteiro, nem sempre.</h2>
@@ -4101,9 +4102,9 @@ async function renderPlaza(){
         <div class="plaza-actions"><button data-npc-prompt="Me dê uma missão secundária.">pedir missão</button><button data-npc-prompt="Qual é o rumor de hoje na Praça?">perguntar rumor</button><button data-npc-prompt="NPC, conversa comigo um pouco.">conversar</button></div>
       </aside>
       <section class="plaza-chat-room">
-        <header><div><span class="section-code">PRAÇA // AO VIVO</span><h3>Gente normal em um mundo bugado</h3></div><span class="live-dot" id="plaza-realtime-status">○ conectando</span></header>
+        <header><div><span class="section-code">PRAÇA // AO VIVO</span><h3>Praça Central</h3></div><span class="live-dot" id="plaza-realtime-status" role="status">○ conectando…</span></header>
         <div id="plaza-chat-log" class="plaza-chat-log"></div>
-        <form id="plaza-chat-form" class="plaza-chat-form"><input id="plaza-chat-input" maxlength="280" autocomplete="off" placeholder="Fale na Praça Central... @npc também lê isto"><button>enviar</button></form>
+        <form id="plaza-chat-form" class="plaza-chat-form"><input id="plaza-chat-input" maxlength="280" autocomplete="off" placeholder="Fale na Praça... @npc lê isto" aria-label="Mensagem para a Praça Central"><button type="submit" aria-label="Enviar mensagem para a Praça">enviar →</button></form>
       </section>
     </div>
   </section>`;
@@ -5315,22 +5316,97 @@ function scheduleMessagesRefresh(delay=180){
   },Math.max(60,Number(delay)||180));
 }
 
+// Lista de conversas (PR B mobile): prévia/horário/não-lidas derivados
+// das mensagens reais dos dois lados. Helpers puros e expostos em
+// window.__avessoChatList para o spec sintético cobrir a lógica sem
+// sessão (mesmo espírito dos specs de CSS com markup real).
+function conversationPreview(row,meId){
+  if(!row)return'';
+  const mine=row.sender_id===meId;
+  let label='';
+  if(row.deleted_at||row.message_kind==='deleted')label='mensagem apagada';
+  else if(row.message_kind==='attention')label='⚡ chamou atenção';
+  else if(row.message_kind==='audio'||String(row.attachment_type||'').startsWith('audio/'))label='🎙 áudio';
+  else if(row.message_kind==='image'||String(row.attachment_type||'').startsWith('image/'))label='▧ imagem';
+  else if(row.message_kind==='file'||row.attachment_name)label='▤ '+(row.attachment_name||'arquivo');
+  else label=String(row.body||'').replace(/\s+/g,' ').trim();
+  if(label.length>90)label=label.slice(0,89).trimEnd()+'…';
+  return (mine?'você: ':'')+(label||'mensagem');
+}
+function conversationTimeLabel(value,now=new Date()){
+  const date=new Date(value);
+  if(Number.isNaN(date.getTime()))return'';
+  const sameDay=date.getFullYear()===now.getFullYear()&&date.getMonth()===now.getMonth()&&date.getDate()===now.getDate();
+  if(sameDay)return date.toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'});
+  const opts=date.getFullYear()===now.getFullYear()
+    ?{day:'2-digit',month:'2-digit'}
+    :{day:'2-digit',month:'2-digit',year:'2-digit'};
+  return date.toLocaleDateString('pt-BR',opts);
+}
+function buildConversationList(friends=[],rows=[],unreadBy={},meId=''){
+  const friendById=new Map((friends||[]).map(f=>[f.id,f]));
+  const lastByPeer=new Map();
+  // rows vêm ordenadas desc por created_at: a primeira de cada par é a última.
+  for(const row of rows||[]){
+    const peerId=row.sender_id===meId?row.recipient_id:row.sender_id;
+    if(!friendById.has(peerId)||lastByPeer.has(peerId))continue;
+    lastByPeer.set(peerId,row);
+  }
+  const conversations=[...lastByPeer.entries()]
+    .map(([peerId,last])=>({friend:friendById.get(peerId),last,unread:unreadBy[peerId]||0}))
+    .sort((a,b)=>new Date(b.last.created_at)-new Date(a.last.created_at));
+  const idle=(friends||[])
+    .filter(f=>!lastByPeer.has(f.id))
+    .sort((a,b)=>String(a.display_name||'').localeCompare(String(b.display_name||''),'pt-BR'));
+  return{conversations,idle};
+}
+window.__avessoChatList={buildConversationList,conversationPreview,conversationTimeLabel,syncDmComposerAction};
+
 async function renderMessagesPage(){
   if(state.tab!=='messages')return;
   const friends=(await acceptedFriendProfiles())||[];
-  const {data:unreadRows}=await supabase.from('direct_messages')
-    .select('sender_id')
-    .eq('recipient_id',state.profile.id)
-    .is('read_at',null)
-    .limit(500);
+  const me=state.profile.id;
+  // IDs vêm de profiles (uuid); o filtro evita quebrar o .or() do PostgREST.
+  const friendIds=friends.map(f=>f.id).filter(id=>/^[A-Za-z0-9-]+$/.test(String(id)));
+  const [unreadRes,recentRes]=await Promise.all([
+    supabase.from('direct_messages')
+      .select('sender_id')
+      .eq('recipient_id',me)
+      .is('read_at',null)
+      .limit(500),
+    friendIds.length
+      ?supabase.from('direct_messages')
+        .select('id,sender_id,recipient_id,body,message_kind,attachment_name,attachment_type,deleted_at,created_at')
+        .or(`and(sender_id.eq.${me},recipient_id.in.(${friendIds.join(',')})),and(recipient_id.eq.${me},sender_id.in.(${friendIds.join(',')}))`)
+        .order('created_at',{ascending:false})
+        .limit(500)
+      :Promise.resolve({data:[]})
+  ]);
   const unreadBy={};
-  (unreadRows||[]).forEach(row=>{unreadBy[row.sender_id]=(unreadBy[row.sender_id]||0)+1;});
+  (unreadRes.data||[]).forEach(row=>{unreadBy[row.sender_id]=(unreadBy[row.sender_id]||0)+1;});
+  const {conversations,idle}=buildConversationList(friends,recentRes.data||[],unreadBy,me);
   if(state.tab!=='messages')return;
   $('#feed-status').classList.add('hidden');
+  const conversationRow=({friend:f,last,unread})=>{
+    const p=presenceView(f),muted=isPeerMuted(f.id);
+    return `<button class="conversation-row${unread?' has-unread':''}" data-open-chat="${f.id}" aria-label="Abrir conversa com ${escapeAttr(f.display_name)}${unread?`, ${unread} não lida${unread>1?'s':''}`:''}">
+      <span class="conversation-avatar"><span class="mini-avatar">${avatarHtml(f.avatar_url,f.display_name)}</span><i class="presence-dot ${p.mode}" title="${escapeAttr(p.label)}"></i></span>
+      <span class="conversation-main">
+        <span class="conversation-top"><b>${identityNameHtml(f.id,f.display_name)}${muted?' <i class="muted-mark">🔇</i>':''}</b><time datetime="${escapeAttr(last.created_at)}">${conversationTimeLabel(last.created_at)}</time></span>
+        <span class="conversation-bottom"><small class="conversation-preview">${escapeHtml(conversationPreview(last,me))}</small>${unread?`<strong class="friend-unread-badge">${unread>99?'99+':unread}</strong>`:''}</span>
+      </span>
+    </button>`;
+  };
+  const idleRow=f=>{
+    const p=presenceView(f),muted=isPeerMuted(f.id),unread=unreadBy[f.id]||0;
+    return `<button class="compact-friend" data-open-chat="${f.id}"><span class="mini-avatar">${avatarHtml(f.avatar_url,f.display_name)}</span><span><b>${identityNameHtml(f.id,f.display_name)}${muted?' <i class="muted-mark">🔇</i>':''}</b><small>@${escapeHtml(f.handle)} · iniciar conversa</small></span><i class="presence-dot ${p.mode}"></i><em>${p.label}${muted?' · mutado':''}</em>${unread?`<strong class="friend-unread-badge">${unread>99?'99+':unread}</strong>`:''}</button>`;
+  };
   $('#feed-list').innerHTML=`<section class="messages-hub">
-    <header class="messages-hub-head"><div><span class="section-code">MSN.EXE // AMIZADES HUMANAS</span><h2>Amigos & cúmplices</h2><p>Sua lista de gente que você aceitou voluntariamente. Clique em alguém e a janela aparece, porque 2006 ainda tinha algumas ideias úteis.</p></div>
+    <header class="messages-hub-head"><div><span class="section-code">MSN.EXE // AMIZADES HUMANAS</span><h2>Conversas</h2><p>Sua lista de gente que você aceitou voluntariamente. Toque em alguém e a janela aparece, porque 2006 ainda tinha algumas ideias úteis.</p></div>
     <div class="messages-head-controls"><label class="presence-picker">aparecer como <select id="presence-mode-select"><option value="online">● online</option><option value="away">◐ ausente</option><option value="invisible">○ invisível</option></select></label><button id="notification-permission-button" class="notification-permission-button">${notificationPermissionLabel()}</button></div></header>
-    <div class="compact-friend-grid">${friends.map(f=>{const p=presenceView(f),muted=isPeerMuted(f.id),unread=unreadBy[f.id]||0;return `<button class="compact-friend" data-open-chat="${f.id}"><span class="mini-avatar">${avatarHtml(f.avatar_url,f.display_name)}</span><span><b>${identityNameHtml(f.id,f.display_name)}${muted?' <i class="muted-mark">🔇</i>':''}</b><small>@${escapeHtml(f.handle)}</small></span><i class="presence-dot ${p.mode}"></i><em>${p.label}${muted?' · mutado':''}</em>${unread?`<strong class="friend-unread-badge">${unread>99?'99+':unread}</strong>`:''}</button>`}).join('')||'<div class="dm-empty">Nenhum amigo aceito. Uma lista de contatos vazia é muito minimalista até para nós.</div>'}</div>
+    ${conversations.length?`<h3 class="messages-section-title">conversas // atividade recente</h3><div class="conversation-list">${conversations.map(conversationRow).join('')}</div>`:''}
+    ${idle.length?`<h3 class="messages-section-title">amigos // iniciar conversa</h3><div class="compact-friend-grid">${idle.map(idleRow).join('')}</div>`:''}
+    ${!friends.length?'<div class="dm-empty">Nenhum amigo aceito. Uma lista de contatos vazia é muito minimalista até para nós.</div>':''}
   </section>`;
   $('#presence-mode-select').value=state.profile.presence_mode||'online';
   $('#presence-mode-select').onchange=e=>setPresenceMode(e.target.value);
@@ -5412,21 +5488,27 @@ function voiceElapsed(){
 }
 function syncDmComposerAction(){
   const input=$('#dm-input');
-  const btn=$('#dm-send-action');
-  if(!btn)return;
+  const send=$('#dm-send-action');
+  const mic=$('#dm-voice-action');
   const hasText=Boolean(input?.value.trim());
   const recording=state.voiceRecorder?.state==='recording'||state.voicePendingStart;
-  btn.classList.toggle('recording',recording);
-  btn.classList.toggle('text-ready',hasText&&!recording);
-  btn.type=hasText&&!recording?'submit':'button';
-  btn.setAttribute('aria-label',recording?'Solte para enviar áudio':hasText?'Enviar mensagem':'Segure para gravar áudio');
-  btn.title=recording?'Solte para enviar':hasText?'Enviar mensagem':'Segure para gravar voz';
-  if(recording){
-    btn.innerHTML=`<span class="dm-rec-dot"></span><b>REC ${voiceElapsed()}</b><small>solte</small>`;
-  }else if(hasText){
-    btn.innerHTML='<b>ENVIAR →</b>';
-  }else{
-    btn.innerHTML='<span class="avesso-mic-icon" aria-hidden="true"><i></i></span><small>SEGURE</small>';
+  // Enviar NUNCA some atrás do microfone (auditoria 11/12): é submit
+  // sempre presente; sem texto o submit é no-op em sendDirectMessage.
+  if(send){
+    send.type='submit';
+    send.classList.toggle('text-ready',hasText);
+    send.setAttribute('aria-label',state.editingMessage?'Salvar edição':'Enviar mensagem');
+    send.title=state.editingMessage?'Salvar edição':'Enviar mensagem';
+    send.innerHTML=state.editingMessage?'<b>SALVAR →</b>':'<b>ENVIAR →</b>';
+  }
+  if(mic){
+    mic.type='button';
+    mic.classList.toggle('recording',recording);
+    mic.setAttribute('aria-label',recording?'Solte para enviar áudio':'Segure para gravar áudio');
+    mic.title=recording?'Solte para enviar':'Segure para gravar voz';
+    mic.innerHTML=recording
+      ?`<span class="dm-rec-dot"></span><b>REC ${voiceElapsed()}</b><small>solte</small>`
+      :'<span class="avesso-mic-icon" aria-hidden="true"><i></i></span><small>SEGURE</small>';
   }
 }
 function syncVoiceRecordingUI(){syncDmComposerAction();}
@@ -5539,29 +5621,30 @@ function stopVoiceRecording({send=true}={}){
   }catch{clearVoiceRecordingState();}
 }
 function bindHoldToTalk(){
-  const btn=$('#dm-send-action');
+  const mic=$('#dm-voice-action');
   const input=$('#dm-input');
-  if(!btn||!input)return;
+  if(!input)return;
   input.addEventListener('input',syncDmComposerAction);
-  btn.onpointerdown=e=>{
-    if(input.value.trim()||e.button!==0)return;
+  if(!mic){syncDmComposerAction();return;}
+  // O microfone é botão próprio: gravar não depende do campo estar
+  // vazio, e o enviar continua visível ao lado dele o tempo todo.
+  mic.onpointerdown=e=>{
+    if(e.button!==0&&e.pointerType==='mouse')return;
     e.preventDefault();
-    try{btn.setPointerCapture(e.pointerId);}catch{}
+    try{mic.setPointerCapture(e.pointerId);}catch{}
     state.voiceHoldActive=true;
     startVoiceRecording({hold:true});
   };
-  btn.onpointerup=e=>{
-    if(input.value.trim())return;
+  mic.onpointerup=e=>{
     e.preventDefault();
     state.voiceHoldActive=false;
     stopVoiceRecording({send:true});
   };
-  btn.onpointercancel=e=>{
-    if(input.value.trim())return;
+  mic.onpointercancel=e=>{
     e.preventDefault();
     stopVoiceRecording({send:false});
   };
-  btn.oncontextmenu=e=>{if(!input.value.trim())e.preventDefault();};
+  mic.oncontextmenu=e=>e.preventDefault();
   syncDmComposerAction();
 }
 
@@ -5793,7 +5876,7 @@ async function openChatWindow(peerId,{keepMinimized=false,markRead=true}={}){
       <span class="dm-msn-appmark">▓ AVESSO.MSG</span>
       <button id="dm-restore-name" class="dm-title-peer" data-profile-id="${peer.id}" title="Abrir conversa com ${escapeAttr(peer.display_name)}"><i class="presence-dot ${p.mode}"></i>${identityNameHtml(peer.id,peer.display_name)}${muted?' · 🔇':''}</button>
       <span class="dm-msn-era">56K // 2026</span>
-      <div class="dm-window-controls"><button id="dm-minimize" title="${state.chatWindowMinimized?'Restaurar':'Minimizar'}">${state.chatWindowMinimized?'↥':'_'}</button><button id="dm-maximize" title="${state.chatMaximized?'Restaurar tamanho':'Maximizar'}">${state.chatMaximized?'❐':'□'}</button><button id="dm-close" title="Fechar">×</button></div>
+      <div class="dm-window-controls"><button id="dm-minimize" aria-label="Minimizar conversa" title="${state.chatWindowMinimized?'Restaurar':'Minimizar'}">${state.chatWindowMinimized?'↥':'_'}</button><button id="dm-maximize" aria-label="Maximizar conversa" title="${state.chatMaximized?'Restaurar tamanho':'Maximizar'}">${state.chatMaximized?'❐':'□'}</button><button id="dm-close" aria-label="Fechar conversa" title="Fechar">×</button></div>
     </div>
     <header class="dm-floating-head">
       <button class="mini-avatar profile-avatar-button" id="dm-peer-avatar">${avatarHtml(peer.avatar_url,peer.display_name)}</button>
@@ -5837,8 +5920,9 @@ async function openChatWindow(peerId,{keepMinimized=false,markRead=true}={}){
       </div>
       <form id="dm-form">
         <button id="dm-emoticons" class="dm-emoticon-trigger" type="button" title="Escolher emoticon" aria-label="Escolher emoticon">☺</button>
-        <input id="dm-input" maxlength="1000" autocomplete="off" placeholder="Digite uma mensagem...">
-        <button id="dm-send-action" class="dm-send-action" type="button" aria-label="Segure para gravar áudio"></button>
+        <input id="dm-input" maxlength="1000" autocomplete="off" placeholder="Digite uma mensagem..." aria-label="Mensagem">
+        <button id="dm-voice-action" class="dm-voice-action" type="button" aria-label="Segure para gravar áudio"></button>
+        <button id="dm-send-action" class="dm-send-action" type="submit" aria-label="Enviar mensagem"><b>ENVIAR →</b></button>
         <div id="dm-emoticon-palette" class="dm-emoticon-palette dm-emoticon-window hidden">
           <div class="dm-emoticon-window-head"><b>Emoticons</b><button id="dm-emoticon-close" type="button" aria-label="Fechar emoticons">×</button></div>
           <div class="dm-emoticon-grid">${avessoEmoticonButtons('data-emoticon')}</div>
