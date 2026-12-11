@@ -27,7 +27,35 @@ async function installTrilhaMocks(page, { autoplay = 'resolve', pref = null } = 
   const mp3Requests = [];
   await page.route('**/assets/trilha/*.mp3', async (route) => {
     mp3Requests.push(new URL(route.request().url()).pathname.split('/').pop());
-    await route.fulfill({ status: 200, contentType: 'audio/mpeg', body: SILENT_MP3 });
+    // WebKit exige Range para mídia: sem 206 ele dispara 'error' no
+    // elemento e o player (corretamente) pula a faixa. Responder
+    // Range como um servidor de verdade (GitHub Pages faz isso).
+    const range = route.request().headers()['range'];
+    const match = range && /^bytes=(\d+)-(\d*)$/.exec(range);
+    if (match) {
+      const start = Number(match[1]);
+      const end = match[2] ? Math.min(Number(match[2]), SILENT_MP3.length - 1) : SILENT_MP3.length - 1;
+      await route.fulfill({
+        status: 206,
+        contentType: 'audio/mpeg',
+        headers: {
+          'accept-ranges': 'bytes',
+          'content-range': `bytes ${start}-${end}/${SILENT_MP3.length}`,
+          'content-length': String(end - start + 1),
+        },
+        body: SILENT_MP3.subarray(start, end + 1),
+      });
+      return;
+    }
+    await route.fulfill({
+      status: 200,
+      contentType: 'audio/mpeg',
+      headers: {
+        'accept-ranges': 'bytes',
+        'content-length': String(SILENT_MP3.length),
+      },
+      body: SILENT_MP3,
+    });
   });
   await page.addInitScript(({ autoplayMode, initialPref }) => {
     if (initialPref) {

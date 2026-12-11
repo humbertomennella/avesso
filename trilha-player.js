@@ -156,6 +156,9 @@
     if (audio.dataset.trackFile !== track.file) {
       audio.dataset.trackFile = track.file;
       audio.src = src;
+      // WebKit só busca o preload quando load() é chamado após a
+      // troca de src; sem isso a próxima faixa não pré-carrega lá.
+      try { audio.load(); } catch { /* preload é best-effort */ }
     }
   }
 
