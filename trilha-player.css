@@ -27,7 +27,14 @@
   -webkit-backdrop-filter:blur(10px);
   transition:right .25s ease,bottom .25s ease,width .25s ease;
   overflow:hidden;
+  /* A barra flutua sobre o conteúdo: só os controles capturam
+     toque/clique. Nome, equalizador e o fundo do painel deixam o
+     toque atravessar para o que estiver atrás (reação, post etc.),
+     em vez de bloquear o conteúdo clicável sob a barra. */
+  pointer-events:none;
 }
+.trilha-toggle,
+.trilha-volume{pointer-events:auto}
 /* Scanlines CRT sutis por cima do painel, sem roubar toque. */
 .trilha-player::before{
   content:"";
@@ -207,8 +214,10 @@ body.avesso-trilha-on .toast{z-index:11600}
   }
   .trilha-volume-input{width:48px}
 
-  /* Recolhido: pílula flutuante só com pausar + equalizador. */
+  /* Recolhido: pílula flutuante só com pausar + equalizador.
+     A pílula inteira é o alvo de toque para expandir. */
   .trilha-player.is-collapsed{
+    pointer-events:auto;
     left:auto;
     width:auto;
     min-height:56px;
