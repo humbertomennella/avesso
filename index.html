@@ -35,6 +35,35 @@
       document.documentElement.dataset.avessoTheme='poster-rockstar';
     })();
   </script>
+  <script>
+    // Anti-flash de boot: se existe sessão salva, a primeira pintura não
+    // mostra a tela inicial — o app confirma a sessão e roda o efeito de
+    // login. Sem isso, todo reload logado pisca a landing antes do
+    // "SINTONIZANDO O AVESSO…", porque o HTML estático nasce com a
+    // marketing-view visível e o app.js (módulo via CDN) só decide
+    // depois. Presença de token (access ou refresh) é só um palpite:
+    // sessão inválida volta para a landing quando o app sobe (leaveApp
+    // remove este estilo). Se o app.js nunca subir, o temporizador
+    // remove o estilo sozinho em 10s para a página não ficar escura.
+    (function(){
+      var KEY='sb-uibhdikfgjnzljhuflxx-auth-token';
+      var has=false;
+      try{
+        var s=JSON.parse(window.localStorage.getItem(KEY)||'null');
+        has=!!(s&&(s.access_token||s.refresh_token));
+      }catch(e){has=false;}
+      if(!has)return;
+      var st=document.createElement('style');
+      st.id='avesso-boot-session';
+      st.textContent='#marketing-view,.site-header,.site-footer{display:none!important}';
+      document.head.appendChild(st);
+      setTimeout(function(){
+        if(!document.documentElement.dataset.avessoBoot){
+          document.querySelector('#avesso-boot-session')?.remove();
+        }
+      },10000);
+    })();
+  </script>
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='8' fill='%23d8ff3e'/%3E%3Cpath d='M13 16h38L32 51z' fill='%23090b0c'/%3E%3C/svg%3E" />
 </head>
 <body>
