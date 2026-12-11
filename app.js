@@ -2146,9 +2146,11 @@ supabase.auth.onAuthStateChange((_event,session)=>{
     // gotrue-js também emite SIGNED_IN ao recuperar uma sessão válida
     // do storage no boot (_recoverAndRefresh), antes do
     // INITIAL_SESSION. Um SIGNED_IN que chega antes do primeiro
-    // INITIAL_SESSION é recuperação de boot, não login novo: só
-    // construção, sem glitch. INITIAL_SESSION e TOKEN_REFRESHED
-    // também são sessão já existente (só construção).
+    // INITIAL_SESSION é recuperação de boot, não login novo — mas
+    // desde 11/12/2026 a recuperação também roda o efeito completo
+    // (glitch + construção) em toda transição, igual ao login novo.
+    // INITIAL_SESSION e TOKEN_REFRESHED também são sessão já
+    // existente; o efeito só roda quando há transição de vista.
     state.loginFxOrigin=_event==='SIGNED_IN'?(state.sawInitialSession?'fresh':'restored')
       :_event==='INITIAL_SESSION'?'restored'
       :_event==='TOKEN_REFRESHED'?'restored'
@@ -2182,10 +2184,11 @@ document.addEventListener('visibilitychange',()=>{
 //      que chegarem durante a janela (renderFeed marca esses cards).
 // Quando o efeito roda:
 //   - login recém-feito (evento SIGNED_IN): glitch + construção.
-//   - recarregar já logado (INITIAL_SESSION ou boot com sessão): só a
-//     construção, sem glitch — o glitch marca a travessia da porta, não
-//     o boot; a construção no reload mantém a sensação de "o sistema
-//     monta o mundo" sem repetir o susto.
+//   - recarregar já logado (INITIAL_SESSION ou boot com sessão): o
+//     efeito completo também — glitch + construção, igual ao login.
+//     Toda vez que a página recarrega com sessão, o mundo se abre
+//     do mesmo jeito: a porta é a mesma, não importa quantas vezes
+//     você atravessa.
 //   - enterApp pode ser chamado 2x no boot (getSession + INITIAL_SESSION):
 //     o efeito só roda na chamada que faz a transição (vista escondida
 //     -> visível); a segunda encontra a vista já visível e não re-anima.
@@ -2247,7 +2250,7 @@ async function enterApp(){
   state.loginFxOrigin=null;
   // O efeito só roda na chamada que faz a transição; se já estiver
   // rodando, a chamada concorrente segue sem efeito.
-  const fx=!isTransition||loginFxState.running?'none':fxOrigin==='fresh'?'full':fxOrigin==='restored'?'build':'none';
+  const fx=!isTransition||loginFxState.running?'none':(fxOrigin==='fresh'||fxOrigin==='restored')?'full':'none';
   if(fx!=='none')loginFxState.running=true;
   // A busca do perfil começa antes do glitch: o glitch cobre a latência.
   // O .then com rejeição mantém o caminho de erro existente (toast +

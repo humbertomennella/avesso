@@ -2,8 +2,8 @@ import { test, expect } from '@playwright/test';
 
 // Efeito de login: glitch + construção da tela.
 // O login recém-feito mostra primeiro um glitch (~1,2s) e depois a tela
-// logada se monta em sequência (~1,8s); ao recarregar já logado roda só
-// a construção, sem glitch. O estado observável vive em
+// logada se monta em sequência (~1,8s); ao recarregar já logado roda o
+// efeito completo também, igual ao login. O estado observável vive em
 // documentElement.dataset.loginFx ('glitch' | 'build' | 'done') e no
 // rastro dataset.loginFxTrail ('glitch>build>done'), para o teste esperar
 // o fim sem depender de timing de animação.
@@ -103,12 +103,12 @@ test('login: glitch e construção aparecem e o app fica utilizável', async ({ 
   await expect(page.locator('#avesso-login-glitch')).toHaveCount(0);
 });
 
-test('recarregar logado: só construção, sem glitch', async ({ page }) => {
+test('recarregar logado: glitch e construção, igual ao login', async ({ page }) => {
   await loginWithStub(page);
   await waitLoginFxDone(page);
   await page.reload({ waitUntil: 'domcontentloaded' });
   const trail = await waitLoginFxDone(page);
-  expect(trail).not.toContain('glitch');
+  expect(trail).toContain('glitch');
   expect(trail).toContain('build');
   await expect(page.locator('#app-view')).toBeVisible();
   await expect(page.locator('#nav-handle')).toHaveText('@teste');
