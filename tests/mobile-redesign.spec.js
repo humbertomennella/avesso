@@ -11,13 +11,13 @@
 //   - sheet "mais": seções LUGARES / FERRAMENTAS / CONTA, com
 //     desconectar por último (sempre, não só quando há 12 linhas);
 //   - "seu canto": seções colapsáveis (só Publicações aberta);
-//   - emblemas: de 1 coluna gigante para 2 colunas compactas;
+//   - inventário: de 1 coluna gigante para 2 colunas compactas;
 //   - praça: NPC compacto + 3 atalhos numa linha;
 //   - habitantes: de cartão vertical (retrato 210px) para linha.
 //
 // Os testes de shell rodam sem sessão (mesmo padrão do
 // theme-toggle.spec.js: unhide do #app-view). O conteúdo real
-// (posts, emblemas, habitantes, praça) só existe com sessão, então
+// (posts, inventário, habitantes, praça) só existe com sessão, então
 // os testes de CSS usam markup sintético com as MESMAS classes dos
 // templates reais de app.js — validam que as regras computam como
 // desenhado, não o dado de produção.
@@ -222,14 +222,14 @@ test.describe('repaginação mobile', () => {
     expect(m.trayMaxHeightPx).toBeLessThanOrEqual(0.52 * m.viewportHeight + 1);
   });
 
-  test('sintético: emblemas em 2 colunas compactas, habitantes em linha, praça com 3 atalhos', async ({ page }) => {
+  test('sintético: inventário em 2 colunas compactas, habitantes em linha, praça com 3 atalhos', async ({ page }) => {
     await gotoAppView(page);
     await page.evaluate(() => {
       document.querySelector('#feed-list').innerHTML = `
         <div class="profile-control">
           <section class="inventory-control"><div class="inventory-heading"><span class="section-code">INVENTÁRIO</span><h2>Seu inventário</h2></div><div class="inventory-grid">
-            <article class="inventory-card"><div class="inventory-art"><img src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7" alt=""></div><div class="inventory-copy"><span class="inventory-type">emblema · comum</span><h3>Primeira Dobra</h3><p>Estava aqui quando a casa ainda cheirava a CSS novo.</p><small>não negociável</small></div><div class="inventory-action"><span class="inventory-state">equipado</span><button class="inventory-equip">equipado</button></div></article>
-            <article class="inventory-card"><div class="inventory-art"><img src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7" alt=""></div><div class="inventory-copy"><span class="inventory-type">emblema · comum</span><h3>Segunda Dobra</h3><p>Descrição longa demais para o celular.</p><small>não negociável</small></div><div class="inventory-action"><span class="inventory-state">guardado</span><button class="inventory-equip">equipar</button></div></article>
+            <article class="inventory-card"><div class="inventory-art"><img src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7" alt=""></div><div class="inventory-copy"><span class="inventory-type">item · comum</span><h3>Item catalogado</h3><p>Descrição do item guardado no inventário.</p><small>não negociável</small></div><div class="inventory-action"><span class="inventory-state">catalogado</span><span class="inventory-soon">item catalogado</span></div></article>
+            <article class="inventory-card"><div class="inventory-art"><img src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7" alt=""></div><div class="inventory-copy"><span class="inventory-type">item · comum</span><h3>Outro item</h3><p>Descrição longa demais para o celular.</p><small>não negociável</small></div><div class="inventory-action"><span class="inventory-state">catalogado</span><span class="inventory-soon">item catalogado</span></div></article>
           </div></section>
         </div>
         <section class="inhabitants-world"><header class="inhabitants-hero"><span class="world-kicker">AVESSO.EXE</span><h2>HABITANTES DO <em>AVESSO</em></h2><p>Texto de marketing longo que não cabe no celular.</p></header><div class="inhabitants-map">

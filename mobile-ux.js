@@ -588,7 +588,7 @@
   // Ajustes/wallpaper/música/bloqueados já vivem atrás do botão
   // "editar meu Canto" — não ganham toggle aqui.
   const PROFILE_SECTIONS=[
-    '.inventory-control','.badge-gallery-control','.profile-story-section',
+    '.inventory-control','.profile-story-section',
     '.profile-posts-control','.profile-album-control','.profile-media-control',
     '.guestbook-section','.friends-control'
   ];

@@ -1080,7 +1080,6 @@
   .staff-settings-grid,
   .cms-editor,
   .asset-upload,
-  .badge-assignment-list,
   .character-form-grid,
   .character-ai-box,
   .admin-color-grid,
@@ -3104,7 +3103,6 @@
   }
   /* Descrições longas de seção somem no mobile; o título basta. */
   .profile-control .inventory-heading p,
-  .profile-control .badge-gallery-heading p,
   .profile-control .profile-story-section>div>p,
   .profile-control .profile-posts-heading p,
   .profile-control .profile-album-control>p,
@@ -3125,7 +3123,7 @@
     min-height:44px!important;
     padding:8px 12px!important;
   }
-  /* Emblemas: de 1 coluna gigante (240px) para 2 colunas compactas. */
+  /* Inventário: de 1 coluna gigante (240px) para 2 colunas compactas. */
   .profile-control .inventory-grid{
     grid-template-columns:repeat(2,minmax(0,1fr))!important;
     gap:8px!important;
@@ -3148,7 +3146,7 @@
   .profile-control .inventory-card .inventory-action{
     padding:7px 9px 9px!important;
   }
-  .profile-control .inventory-equip{
+  .profile-control .inventory-action{
     min-height:40px!important;
   }
 
