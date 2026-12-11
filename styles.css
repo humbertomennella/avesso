@@ -8732,7 +8732,7 @@ body.avesso-own-corner .profile-avatar-large img{
 
 .identity-name{display:inline-flex;align-items:center;gap:5px;min-width:0;vertical-align:middle}
 .identity-owner-crown{margin-left:2px!important;transform:scale(.86);transform-origin:center}
-.identity-badge{width:17px;height:17px;object-fit:contain;image-rendering:auto;vertical-align:middle;filter:drop-shadow(1px 1px 0 #0008)}
+.identity-badge{width:17px;height:17px;flex-shrink:0;object-fit:contain;image-rendering:auto;vertical-align:middle;filter:drop-shadow(1px 1px 0 #0008)}
 .identity-staff-role{display:inline-grid;place-items:center;min-width:22px;height:15px;padding:0 4px;border:1px solid #607177;background:#10191c;color:#b9c7c4;font:800 .36rem/1 var(--mono);letter-spacing:.04em}
 .identity-staff-role.moderator{border-color:#45a2b1;color:#6ce7f8}
 .identity-staff-role.senior_admin{border-color:#9b7cff;color:#c4b5ff}
@@ -10275,6 +10275,9 @@ dialog.dialog-fallback-open[open]{
 .identity-badge{
   width:1.35em;
   height:1.35em;
+  max-width:24px;
+  max-height:24px;
+  flex-shrink:0;
   object-fit:contain;
   vertical-align:-.18em;
   margin-left:.35rem;
@@ -10287,11 +10290,21 @@ dialog.dialog-fallback-open[open]{
   justify-content:center;
   width:1.35em;
   height:1.35em;
+  flex-shrink:0;
   margin-left:.35rem;
   border:1px solid currentColor;
   font-size:.72em;
   line-height:1;
   vertical-align:.08em;
+}
+/* O teto de 24px precisa vencer `.feed-column img{max-width:100%}` de
+   desktop-ux.css (especificidade 0,1,1 > 0,1,0): sem este seletor o
+   emblema ao lado do nome renderizava a 1.35em sem teto (43px no h2
+   de 32px do Meu Canto). Vale para o <img> e para o glifo de fallback. */
+.identity-name img.identity-badge,
+.identity-name .identity-badge-glyph{
+  max-width:24px;
+  max-height:24px;
 }
 .inventory-control{
   margin:1.25rem 0;
