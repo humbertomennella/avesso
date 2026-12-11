@@ -3,6 +3,10 @@ import { SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY } from './config.js';
 import { AVESSO_GIFS } from './gif-library.js';
 
 const supabase = createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY);
+// O script anti-flash do index.html esconde a tela inicial antes da
+// primeira pintura quando há sessão salva; esta marca diz a ele que o
+// app subiu, para o temporizador de segurança não reexibir a landing.
+document.documentElement.dataset.avessoBoot='1';
 const SITE_URL = new URL('./', import.meta.url).href;
 const $ = (s) => document.querySelector(s);
 const $$ = (s) => [...document.querySelectorAll(s)];
@@ -2272,6 +2276,7 @@ async function enterApp(){
   $('.site-header').classList.add('hidden');
   $('.site-footer').classList.add('hidden');
   appView.classList.remove('hidden');
+  clearBootSessionStyle();
   setConnectionHealth(navigator.onLine?'online':'offline');
   if(fx!=='none'){
     const runId=loginFxState.runId;
@@ -2366,7 +2371,11 @@ async function enterApp(){
     }
   },4500);
 }
+// Remove o estilo anti-flash injetado pelo index.html quando há sessão
+// salva. A partir daqui as classes .hidden mandam na visibilidade.
+function clearBootSessionStyle(){document.querySelector('#avesso-boot-session')?.remove();}
 function leaveApp(){
+  clearBootSessionStyle();
   closeCompatDialog($('#avesso-onboarding-dialog'));
   loginFxClear();
   document.body.classList.remove('avesso-onboarding-open');

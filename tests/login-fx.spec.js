@@ -107,6 +107,9 @@ test('recarregar logado: glitch e construção, igual ao login', async ({ page }
   await loginWithStub(page);
   await waitLoginFxDone(page);
   await page.reload({ waitUntil: 'domcontentloaded' });
+  // Anti-flash de boot: a tela inicial não aparece antes do efeito.
+  await expect(page.locator('#marketing-view')).toBeHidden();
+  await expect(page.locator('.site-header')).toBeHidden();
   const trail = await waitLoginFxDone(page);
   expect(trail).toContain('glitch');
   expect(trail).toContain('build');
