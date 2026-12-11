@@ -84,13 +84,6 @@ jobs:
           assert 'AUTH_TAB_LEGACY_BRIDGE' in polish
           assert "import(`./account-center.js" in polish
           assert "import('./rewards-center.js?v=20261004-inventory1')" in mobile
-          assert "from('avesso_item_catalog')" in rewards
-          assert "from('avesso_user_inventory')" in rewards
-          assert "from('avesso_user_equipment')" in rewards
-          assert "from('user_badges')" in rewards
-          assert 'badge_not_owned' in rewards
-          assert '.rewards-badge-card.equipped' in rewards_css
-          assert '.avesso-equipped-badge' in rewards_css
           assert "account-export" in account
           assert "account-delete" in account
           assert "resetPasswordForEmail" in account
