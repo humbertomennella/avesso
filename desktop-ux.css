@@ -3451,7 +3451,8 @@
     color:var(--acid);
   }
 
-  /* Desconectar no topo: é o #logout de baixo movido para a barra.
+  /* Desconectar no topo: é o #logout de baixo movido para a barra,
+     com os valores computados medidos do botão original (218x40).
      O visual original era escopado em .app-nav .nav-logout
      (styles.css) e se perdia fora da sidebar, herdando os estilos
      da barra. Aqui os valores originais são reaplicados por
