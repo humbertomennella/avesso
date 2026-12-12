@@ -300,6 +300,18 @@
 .global-search-box button{
   width:40px;height:40px;border:0;background:transparent;color:#91a09c;font-size:1rem;
 }
+.global-search-summary{
+  display:flex;
+  align-items:center;
+  gap:8px;
+  padding:8px 10px;
+  margin-bottom:10px;
+  border:1px solid #2e4146;
+  background:#0a1012;
+}
+.global-search-summary>b{color:var(--acid);font:900 1rem var(--mono)}
+.global-search-summary>span{color:#a9b5b1;font:650 .5rem var(--mono)}
+.global-search-summary>em{margin-left:auto;color:#ffcb6b;font:650 .43rem var(--mono);font-style:normal}
 .discovery-group{
   margin:12px 0 0;
   padding-top:10px;

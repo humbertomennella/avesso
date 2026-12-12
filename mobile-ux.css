@@ -1,6 +1,13 @@
 /* AVESSO Mobile UX Layer
    Loaded after mobile.css so this can refine the stable mobile base without replacing it. */
 
+/* Gatilho/cabeçalho do compositor são só do mobile: se a janela
+   crescer (ou o launcher for criado e a largura mudar), sem esta
+   regra o avatar copiado do #nav-avatar renderiza em tamanho
+   natural (~315px) sobre o feed no desktop. */
+.mobile-ux-composer-launcher,
+.mobile-ux-composer-head{display:none}
+
 @media (max-width:820px){
   :root{
     --av-ux-nav-h:72px;

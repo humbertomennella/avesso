@@ -2,12 +2,20 @@
 <html lang="pt-BR">
 <head>
   <meta charset="UTF-8" />
+  <!-- CSP (meta, GitHub Pages não manda header): segunda linha contra XSS.
+       Origens inventariadas no cliente: esm.sh (supabase-js), Supabase
+       REST/realtime (https+wss), Google Fonts, embeds YouTube-nocookie/
+       Spotify, MP3 da trilha e mídia do Storage (self/Supabase), previews
+       blob:/data: (GIFs locais, camera, voz). Exceções conscientes:
+       style 'unsafe-inline' (style= gerado em toda a UI + custom_css do
+       dono + <style> dinâmicos) e img https: (GIF/avatar/emoticon
+       externos colados pelo usuário). Script NÃO tem unsafe-inline:
+       boot virou boot.js externo. frame-ancestors/sandbox não funcionam
+       via meta; clickjacking só fecha com header (dominio/Cloudflare). -->
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://esm.sh; style-src 'self' https://fonts.googleapis.com 'unsafe-inline'; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob: https:; media-src 'self' blob: https://uibhdikfgjnzljhuflxx.supabase.co; connect-src 'self' https://uibhdikfgjnzljhuflxx.supabase.co wss://uibhdikfgjnzljhuflxx.supabase.co; frame-src https://www.youtube-nocookie.com https://open.spotify.com; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, interactive-widget=resizes-content" />
   <meta name="theme-color" content="#090b0c" />
-  <!-- Carimbo do build em execução: o release-controller compara com o
-       version.json/index.html remotos para avisar de deploy novo.
-       Bump junto com version.json a cada PR que muda o shell. -->
-  <meta name="avesso-build" content="20261211-atualizacao1" />
+  <meta name="avesso-build" content="20261212-seg1" />
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
@@ -18,57 +26,14 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600;700&family=Press+Start+2P&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="styles.css?v=20261004-economia3" />
-  <link rel="stylesheet" href="mobile.css?v=20261002-reframe1" />
-  <link rel="stylesheet" href="mobile-ux.css?v=20261211-topo2" />
-  <link rel="stylesheet" href="experience.css?v=20261002-desktop1" />
+  <link rel="stylesheet" href="styles.css?v=20261212-uibugs1" />
+  <link rel="stylesheet" href="mobile.css?v=20261212-uibugs1" />
+  <link rel="stylesheet" href="mobile-ux.css?v=20261212-uibugs1" />
+  <link rel="stylesheet" href="experience.css?v=20261212-uibugs1" />
   <link rel="stylesheet" href="desktop-ux.css?v=20261211-topo3" />
   <link rel="stylesheet" href="avesso-effects.css?v=20261211-efeito1" />
-  <link rel="stylesheet" href="trilha-player.css?v=20261211-trilha2" />
-  <script>
-    // Tema verde/roxo: aplica a escolha salva antes do primeiro quadro,
-    // para o tema certo pintar sem flash. Padrão: verde.
-    (function(){
-      var theme='verde';
-      try{theme=window.localStorage.getItem('avesso-theme')||'verde';}catch(e){}
-      if(theme!=='roxo')return;
-      var link=document.createElement('link');
-      link.rel='stylesheet';
-      link.href='poster-rockstar.css?v=20261003-rockstar1';
-      link.setAttribute('data-avesso-ui','poster-rockstar');
-      document.head.appendChild(link);
-      document.documentElement.dataset.avessoTheme='poster-rockstar';
-    })();
-  </script>
-  <script>
-    // Anti-flash de boot: se existe sessão salva, a primeira pintura não
-    // mostra a tela inicial — o app confirma a sessão e roda o efeito de
-    // login. Sem isso, todo reload logado pisca a landing antes do
-    // "SINTONIZANDO O AVESSO…", porque o HTML estático nasce com a
-    // marketing-view visível e o app.js (módulo via CDN) só decide
-    // depois. Presença de token (access ou refresh) é só um palpite:
-    // sessão inválida volta para a landing quando o app sobe (leaveApp
-    // remove este estilo). Se o app.js nunca subir, o temporizador
-    // remove o estilo sozinho em 10s para a página não ficar escura.
-    (function(){
-      var KEY='sb-uibhdikfgjnzljhuflxx-auth-token';
-      var has=false;
-      try{
-        var s=JSON.parse(window.localStorage.getItem(KEY)||'null');
-        has=!!(s&&(s.access_token||s.refresh_token));
-      }catch(e){has=false;}
-      if(!has)return;
-      var st=document.createElement('style');
-      st.id='avesso-boot-session';
-      st.textContent='#marketing-view,.site-header,.site-footer{display:none!important}';
-      document.head.appendChild(st);
-      setTimeout(function(){
-        if(!document.documentElement.dataset.avessoBoot){
-          document.querySelector('#avesso-boot-session')?.remove();
-        }
-      },10000);
-    })();
-  </script>
+  <link rel="stylesheet" href="trilha-player.css?v=20261212-uibugs1" />
+  <script src="boot.js?v=20261211-seg1"></script>
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='8' fill='%23d8ff3e'/%3E%3Cpath d='M13 16h38L32 51z' fill='%23090b0c'/%3E%3C/svg%3E" />
   <link rel="stylesheet" href="radio-avesso.css?v=20261212-radio1" />
 </head>
@@ -187,14 +152,15 @@
   <dialog id="story-create-dialog" class="story-dialog"><button class="dialog-close story-create-close" aria-label="Fechar">×</button><span class="section-code">STORY.EXE // 24H DE DECISÕES</span><h2>Postar story</h2><p>Texto, foto ou vídeo. Pode vir do arquivo ou da câmera. A tecnologia finalmente alcançou 2007.</p><label>texto<textarea id="story-body" maxlength="420" placeholder="conte algo antes que o relógio tenha bom senso..."></textarea></label><div class="story-source-grid"><label class="story-file">arquivo // imagem ou vídeo<input id="story-image" type="file" accept="image/jpeg,image/png,image/webp,image/gif,video/webm,video/mp4,video/quicktime"></label><button id="story-camera-open" class="story-camera-open" type="button">▣ abrir câmera</button></div><section id="story-camera-panel" class="story-camera-panel hidden" aria-label="Câmera do story"><div class="story-camera-screen"><video id="story-camera-preview" autoplay muted playsinline></video><span id="story-camera-status">CAMERA.SYS // pronta quando você estiver</span></div><div class="story-camera-actions"><button id="story-camera-switch" type="button">↻ alternar</button><button id="story-camera-photo" type="button">▣ tirar foto</button><button id="story-camera-record" type="button">● gravar vídeo</button><button id="story-camera-close" type="button">× fechar câmera</button></div><small>Vídeo pela câmera: até 15s. O navegador pedirá permissão de câmera e, quando disponível, microfone.</small></section><label>quem pode ver<select id="story-visibility"><option value="publico">público // qualquer humano logado</option><option value="amigos">só amigos // círculo voluntário</option></select></label><div id="story-image-preview" class="story-image-preview hidden"></div><button id="story-publish" class="btn btn-acid" type="button">publicar por 24h</button><p id="story-create-message" class="form-message"></p></dialog>
   <dialog id="story-view-dialog" class="story-view-dialog"><button class="dialog-close story-view-close" aria-label="Fechar">×</button><div id="story-view-content"></div></dialog>
   <dialog id="chaos-confirm-dialog" class="chaos-confirm-dialog"><button class="dialog-close chaos-confirm-close" aria-label="Fechar">×</button><span class="section-code">MUNDO // CAOS</span><h2>Ativar o CAOS?</h2><p>Modo CAOS autoriza o 404 a interagir pessoalmente e, quando o motor visual for liberado, fazer sabotagens cosméticas reversíveis. Seu conteúdo original continua intocável.</p><div class="chaos-confirm-actions"><button type="button" class="btn btn-acid" data-chaos-confirm>ativar caos</button><button type="button" class="btn btn-dark" data-chaos-cancel>cancelar</button></div></dialog>
+  <dialog id="avesso-confirm-dialog" class="chaos-confirm-dialog avesso-confirm-dialog" aria-labelledby="avesso-confirm-title"><button class="dialog-close avesso-confirm-close" aria-label="Fechar">×</button><span class="section-code" data-confirm-code>CONFIRMAR // SEM VOLTA</span><h2 id="avesso-confirm-title" data-confirm-title>Confirmar?</h2><p data-confirm-message></p><div class="chaos-confirm-actions"><button type="button" class="btn btn-acid" data-confirm-yes>confirmar</button><button type="button" class="btn btn-dark" data-confirm-no>cancelar</button></div></dialog>
   <div class="toast" id="toast" role="status"></div>
   <footer class="site-footer"><div class="brand"><span class="brand-mark">▼</span>AVESSO</div><p>Feito para humanos. Infelizmente, disponível na internet.</p><div><a href="privacidade.html">privacidade</a><a href="manifesto.html">manifesto</a></div></footer>
 
   <script type="module" src="release-controller.js?v=20261211-atualizacao1"></script>
-  <script type="module" src="app.js?v=20261211-atualizacao1"></script>
+  <script type="module" src="app.js?v=20261212-seg1"></script>
   <script src="mobile.js?v=20261211-mais1"></script>
   <script src="mobile-ux.js?v=20261211-topo1"></script>
-  <script src="desktop-ux.js?v=20261211-topo2"></script>
+  <script src="desktop-ux.js?v=20261212-uibugs1"></script>
   <script src="trilha-player.js?v=20261211-trilha2"></script>
   <script src="radio-avesso.js?v=20261212-radio1"></script>
 </body>

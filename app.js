@@ -87,6 +87,15 @@ function initials(name='?'){ return name.split(/\s+/).slice(0,2).map(x=>x[0]).jo
 function ago(date){ const s=Math.floor((Date.now()-new Date(date))/1000); if(s<60)return'agora'; if(s<3600)return`${Math.floor(s/60)}min`; if(s<86400)return`${Math.floor(s/3600)}h`; return`${Math.floor(s/86400)}d`; }
 function escapeHtml(value=''){ const d=document.createElement('div'); d.textContent=value; return d.innerHTML; }
 function escapeAttr(value=''){return String(value).replaceAll('&','&amp;').replaceAll('"','&quot;').replaceAll("'",'&#39;').replaceAll('<','&lt;').replaceAll('>','&gt;');}
+// Busca (PostgREST/LIKE): o termo do usuário é texto literal, nunca sintaxe.
+// escapeLikePattern neutraliza os curingas do LIKE (\, %, _) para o
+// .ilike(coluna, padrao). escapePostgrestOrLike faz o mesmo e ainda escapa
+// barra e aspas para o valor ir entre aspas duplas dentro do .or(...):
+// sem isso, ,() do termo quebram/esticam o filtro (separadores do PostgREST)
+// e %_ viram curinga. Ordem importa: primeiro o LIKE, depois dobrar as
+// barras para o parser do PostgREST devolver o padrao LIKE intacto.
+function escapeLikePattern(value=''){return String(value).replace(/[\\%_]/g,'\\$&');}
+function escapePostgrestOrLike(value=''){return escapeLikePattern(value).replace(/[\\"]/g,'\\$&');}
 
 function isRateLimitError(error){
   return Boolean(error&&(
@@ -134,6 +143,41 @@ function closeCompatDialog(dialog){
   dialog.removeAttribute('open');
   if(wasOpen)dialog.dispatchEvent(new Event('close'));
 }
+// Confirmação no diálogo do próprio AVESSO (mesmo padrão do
+// chaos-confirm-dialog): o confirm() nativo é dispensado por
+// automação e pode ser suprimido pelo navegador após repetidos —
+// aí o clique em "apagar" não mostra nada e parece morto.
+let avessoConfirmResolve=null;
+function settleAvessoConfirm(value){
+  const resolve=avessoConfirmResolve;
+  avessoConfirmResolve=null;
+  closeCompatDialog($('#avesso-confirm-dialog'));
+  if(resolve)resolve(value);
+}
+function confirmDialog({code='CONFIRMAR // SEM VOLTA',title='Confirmar?',message='',confirmLabel='confirmar'}={}){
+  const dialog=$('#avesso-confirm-dialog');
+  if(!dialog)return Promise.resolve(false);
+  if(avessoConfirmResolve)settleAvessoConfirm(false);
+  dialog.querySelector('[data-confirm-code]').textContent=code;
+  dialog.querySelector('[data-confirm-title]').textContent=title;
+  dialog.querySelector('[data-confirm-message]').textContent=message;
+  dialog.querySelector('[data-confirm-yes]').textContent=confirmLabel;
+  return new Promise(resolve=>{
+    avessoConfirmResolve=resolve;
+    openCompatDialog(dialog);
+    dialog.querySelector('[data-confirm-no]')?.focus();
+  });
+}
+(()=>{
+  const dialog=$('#avesso-confirm-dialog');
+  if(!dialog||dialog.dataset.bound)return;
+  dialog.dataset.bound='1';
+  dialog.querySelector('[data-confirm-yes]')?.addEventListener('click',()=>settleAvessoConfirm(true));
+  dialog.querySelector('[data-confirm-no]')?.addEventListener('click',()=>settleAvessoConfirm(false));
+  dialog.querySelector('.avesso-confirm-close')?.addEventListener('click',()=>settleAvessoConfirm(false));
+  dialog.addEventListener('cancel',e=>{e.preventDefault();settleAvessoConfirm(false);});
+  dialog.addEventListener('click',e=>{if(e.target===dialog)settleAvessoConfirm(false);});
+})();
 async function decodeImageForCanvas(file){
   if(typeof createImageBitmap==='function'){
     const bitmap=await createImageBitmap(file);
@@ -1247,7 +1291,7 @@ function renderOnboarding(){const h=$('#avesso-onboarding-content');if(!h)return
 function bindOnboarding(){const h=$('#avesso-onboarding-content');h.querySelector('[data-onboarding-later]')?.addEventListener('click',closeOnboardingLater);h.querySelector('[data-onboarding-skip]')?.addEventListener('click',()=>completeOnboarding(true));h.querySelector('[data-onboarding-back]')?.addEventListener('click',()=>{if(onboardingState.step){onboardingState.step--;renderOnboarding();}});h.querySelector('[data-onboarding-next]')?.addEventListener('click',onboardingNext);[...h.querySelectorAll('[data-onboarding-avatar]')].forEach(b=>b.onclick=()=>{onboardingState.draft.avatar_url=b.dataset.onboardingAvatar;[...h.querySelectorAll('[data-onboarding-avatar]')].forEach(x=>x.classList.toggle('active',x===b));});[...h.querySelectorAll('[data-onboarding-world]')].forEach(b=>b.onclick=()=>{onboardingState.draft.world_mode=b.dataset.onboardingWorld;[...h.querySelectorAll('[data-onboarding-world]')].forEach(x=>x.classList.toggle('active',x===b));});h.querySelector('[data-onboarding-notifications]')?.addEventListener('click',async e=>{e.currentTarget.disabled=true;await requestBrowserNotifications();renderOnboarding();});}
 function captureOnboardingIdentity(){const name=String($('#onboarding-name')?.value||'').replace(/[\u0000-\u001F\u007F]/g,'').trim().slice(0,80);if(!name){toast('Escolha um nome exibido.');$('#onboarding-name')?.focus();return false;}Object.assign(onboardingState.draft,{display_name:name,status_message:String($('#onboarding-status')?.value||'').slice(0,140),bio:String($('#onboarding-bio')?.value||'').slice(0,300)});return true;}
 async function onboardingNext(){if(onboardingState.step===1&&!captureOnboardingIdentity())return;if(onboardingState.step===5)return completeOnboarding(false);onboardingState.step=Math.min(5,onboardingState.step+1);renderOnboarding();}
-function openOnboarding({force=false}={}){if(!state.profile?.id)return;onboardingState.force=force;onboardingState.step=0;onboardingState.draft=onboardingDraft();onboardingState.people=null;renderOnboarding();document.body.classList.add('avesso-onboarding-open');openCompatDialog(ensureOnboardingDialog());}
+function openOnboarding({force=false}={}){if(!state.profile?.id)return;onboardingState.force=force;onboardingState.step=0;onboardingState.draft=onboardingDraft();onboardingState.people=null;const dialog=ensureOnboardingDialog();renderOnboarding();document.body.classList.add('avesso-onboarding-open');openCompatDialog(dialog);}
 function closeOnboardingLater(){closeCompatDialog($('#avesso-onboarding-dialog'));document.body.classList.remove('avesso-onboarding-open');if(!onboardingState.force)toast('Introdução pausada. Ela volta na próxima entrada.');}
 function maybeOpenOnboarding(){if(onboardingNeeded())setTimeout(()=>openOnboarding(),180);}
 
@@ -1626,7 +1670,20 @@ function warmAlbumImages(urls=[]){
   });
 }
 function guestbookImageUrl(path){return supabase.storage.from('avesso-recados').getPublicUrl(path).data.publicUrl;}
-function richText(value=''){const escaped=escapeHtml(value).replace(/\n/g,'<br>');return escaped.replace(/(https?:\/\/[^\s<]+)/g,'<a class="guestbook-link" href="$1" target="_blank" rel="noopener noreferrer">$1</a>');}
+function richText(value=''){
+  const escaped=escapeHtml(value).replace(/\n/g,'<br>');
+  // Segurança (XSS armazenado nos recados): escapeHtml não escapa aspas,
+  // então a URL capturada NUNCA pode ir crua para dentro de href="...":
+  // https://a"onmouseover="alert(1) quebrava o atributo e criava handler.
+  // Defesa dupla: a regex exclui aspas/backtick da URL e o href passa por
+  // escapeAttr. O &amp; do texto escapado volta a & antes do escapeAttr
+  // para nao duplicar a entidade em URLs com query (?a=1&b=2).
+  return escaped.replace(/(https?:\/\/[^\s<>"'`]+)/g,url=>'<a class="guestbook-link" href="'+escapeAttr(url.replaceAll('&amp;','&'))+'" target="_blank" rel="noopener noreferrer">'+url+'</a>');
+}
+// Ganchos mínimos de regressão (funções puras) para tests/security.spec.js.
+globalThis.__avessoRichText=richText;
+globalThis.__avessoEscapeLikePattern=escapeLikePattern;
+globalThis.__avessoEscapePostgrestOrLike=escapePostgrestOrLike;
 function safeFileName(name='arquivo'){return name.normalize('NFKD').replace(/[^a-zA-Z0-9._-]+/g,'-').replace(/-+/g,'-').slice(-90)||'arquivo';}
 
 async function loadBlockedPeers(){
@@ -2013,7 +2070,7 @@ async function loadWorldState(){
   const [prefsRes,settingsRes,charsRes]=await Promise.all([
     supabase.from('user_world_preferences').select('*').eq('user_id',state.profile.id).maybeSingle(),
     supabase.from('world_settings').select('*').eq('id','global').maybeSingle(),
-    supabase.from('characters').select('id,slug,name,role,bio,accent_color,image_path,avatar_url,personality,home_location,presence_state').eq('is_active',true)
+    supabase.from('characters').select('id,slug,name,role,bio,accent_color,image_path,avatar_url,home_location,presence_state').eq('is_active',true)
   ]);
   let prefs=prefsRes.data;
   if(!prefs&&!prefsRes.error){
@@ -2467,7 +2524,7 @@ function leaveApp(){
 }
 
 let searchTimer;$('#recipient-search').addEventListener('input',e=>{state.recipient=null;clearTimeout(searchTimer);const q=e.target.value.trim();if(q.length<2){$('#recipient-results').classList.add('hidden');return}searchTimer=setTimeout(()=>searchProfiles(q),250)});
-async function searchProfiles(q){const {data,error}=await supabase.from('profiles').select('id,handle,display_name').or(`handle.ilike.%${q}%,display_name.ilike.%${q}%`).neq('id',state.profile.id).limit(12);if(error)return toast('A busca tropeçou. Tente de novo.');const visible=(data||[]).filter(p=>!isPeerBlocked(p.id)).slice(0,6);const box=$('#recipient-results');box.innerHTML=visible.map(p=>`<button data-user='${p.id}' data-name='${escapeAttr(p.display_name)}' data-handle='${escapeAttr(p.handle)}'><span>${identityNameHtml(p.id,p.display_name)}</span><small>@${escapeHtml(p.handle)}</small></button>`).join('')||'<button disabled>ninguém encontrado neste pedaço da internet</button>';box.classList.remove('hidden');box.querySelectorAll('[data-user]').forEach(b=>b.onclick=()=>{state.recipient={id:b.dataset.user,name:b.dataset.name,handle:b.dataset.handle};$('#recipient-search').value=`${b.dataset.name} (@${b.dataset.handle})`;box.classList.add('hidden')});}
+async function searchProfiles(q){const term=escapePostgrestOrLike(String(q||'').slice(0,80));const {data,error}=await supabase.from('profiles').select('id,handle,display_name').or(`handle.ilike."%${term}%",display_name.ilike."%${term}%"`).neq('id',state.profile.id).limit(12);if(error)return toast('A busca tropeçou. Tente de novo.');const visible=(data||[]).filter(p=>!isPeerBlocked(p.id)).slice(0,6);const box=$('#recipient-results');box.innerHTML=visible.map(p=>`<button data-user='${p.id}' data-name='${escapeAttr(p.display_name)}' data-handle='${escapeAttr(p.handle)}'><span>${identityNameHtml(p.id,p.display_name)}</span><small>@${escapeHtml(p.handle)}</small></button>`).join('')||'<button disabled>ninguém encontrado neste pedaço da internet</button>';box.classList.remove('hidden');box.querySelectorAll('[data-user]').forEach(b=>b.onclick=()=>{state.recipient={id:b.dataset.user,name:b.dataset.name,handle:b.dataset.handle};$('#recipient-search').value=`${b.dataset.name} (@${b.dataset.handle})`;box.classList.add('hidden')});}
 
 function updateComposerTarget(){
   const directed=$('#post-target').value==='person';
@@ -3257,7 +3314,9 @@ function storagePathFromPublicUrl(raw,bucket){
   }catch{return null;}
 }
 async function deleteOwnPost(postId){
-  if(!postId||!confirm('Apagar esta postagem? Respostas e reações ligadas a ela também podem desaparecer.'))return;
+  if(!postId)return;
+  const confirmed=await confirmDialog({code:'FEED // APAGAR POST',title:'Apagar esta postagem?',message:'Respostas e reações ligadas a ela também podem desaparecer.',confirmLabel:'apagar postagem'});
+  if(!confirmed)return;
   const {data:post,error:fetchError}=await supabase.from('posts').select('id,author_id,image_url,media_url,media_kind').eq('id',postId).eq('author_id',state.profile.id).maybeSingle();
   if(fetchError||!post)return toast('Não encontrei essa postagem como sua.');
   const {error}=await supabase.from('posts').delete().eq('id',postId).eq('author_id',state.profile.id);
@@ -3481,7 +3540,7 @@ async function adminDeleteContent(kind,id){
   if(!rpc)return;
   if(!confirm('Remover este conteúdo da rede? A ação será registrada no log administrativo.'))return;
   const {error}=await supabase.rpc(rpc,{p_id:id});
-  if(error)return toast('A moderação não conseguiu remover o conteúdo.');
+  if(error)return toast(String(error.message||'').includes('protected_staff_content')?'Conteúdo de staff protegido: só o autor ou o owner pode remover.':'A moderação não conseguiu remover o conteúdo.');
   toast('Conteúdo removido pela moderação.');
   if(isFeedTab())loadFeed();
   renderAdminDashboard();
@@ -3849,7 +3908,7 @@ async function staffDeleteContent(kind,id){
   const rpc={post:'admin_delete_post',response:'admin_delete_response',photo:'admin_delete_photo',story:'admin_delete_story',plaza:'staff_delete_plaza_message'}[kind];
   if(!rpc)return;
   const {error}=await supabase.rpc(rpc,{p_id:id});
-  if(error)return toast('Conteúdo não removido.');
+  if(error)return toast(String(error.message||'').includes('protected_staff_content')?'Conteúdo de staff protegido: só o autor ou o owner pode remover.':'Conteúdo não removido.');
   toast('Conteúdo removido.');
   renderStaffContent();
 }
@@ -4698,7 +4757,11 @@ function bindGlobalSearchResults(host){
 }
 async function runGlobalSearch(term){
   const host=$('#global-search-results');if(!host)return;
-  const q=String(term||'').trim().replace(/[%,()]/g,' ').replace(/\s+/g,' ').slice(0,80);
+  const q=String(term||'').trim().replace(/\s+/g,' ').slice(0,80);
+  // Termo literal: curingas/separadores escapados, não removidos — buscar
+  // "100%" ou "a_b" acha o texto exato em vez de virar curinga/filtro.
+  const orTerm=escapePostgrestOrLike(q);
+  const likeTerm=escapeLikePattern(q);
   if(q.length<2){
     host.innerHTML='<p class="discovery-empty">Digite pelo menos 2 caracteres. Adivinhação continua fora do escopo.</p>';
     return;
@@ -4710,25 +4773,25 @@ async function runGlobalSearch(term){
   const queries=[
     supabase.from('profiles')
       .select('id,display_name,handle,avatar_url,bio,presence_mode,online_until')
-      .or(`handle.ilike.%${q}%,display_name.ilike.%${q}%,bio.ilike.%${q}%`).limit(10),
+      .or(`handle.ilike."%${orTerm}%",display_name.ilike."%${orTerm}%",bio.ilike."%${orTerm}%"`).limit(10),
     supabase.from('feed_attention')
       .select('id,author_id,author_name,author_handle,author_avatar,body,created_at,response_count,visibility')
-      .eq('visibility','publico').ilike('body',`%${q}%`).order('created_at',{ascending:false}).limit(10),
+      .eq('visibility','publico').ilike('body',`%${likeTerm}%`).order('created_at',{ascending:false}).limit(10),
     supabase.from('direct_messages')
       .select('id,sender_id,recipient_id,body,created_at,message_kind,deleted_at')
       .or(`sender_id.eq.${me},recipient_id.eq.${me}`)
-      .eq('message_kind','text').is('deleted_at',null).ilike('body',`%${q}%`)
+      .eq('message_kind','text').is('deleted_at',null).ilike('body',`%${likeTerm}%`)
       .order('created_at',{ascending:false}).limit(10),
     supabase.from('stories')
       .select('id,author_id,body,media_type,created_at,expires_at,visibility')
-      .eq('visibility','publico').gt('expires_at',nowIso).ilike('body',`%${q}%`)
+      .eq('visibility','publico').gt('expires_at',nowIso).ilike('body',`%${likeTerm}%`)
       .order('created_at',{ascending:false}).limit(8),
     supabase.from('profile_photos')
       .select('id,user_id,caption,storage_path,created_at')
-      .ilike('caption',`%${q}%`).order('created_at',{ascending:false}).limit(8),
+      .ilike('caption',`%${likeTerm}%`).order('created_at',{ascending:false}).limit(8),
     supabase.from('plaza_messages')
       .select('id,user_id,character_id,body,created_at')
-      .is('character_id',null).ilike('body',`%${q}%`)
+      .is('character_id',null).ilike('body',`%${likeTerm}%`)
       .order('created_at',{ascending:false}).limit(8)
   ];
   const settled=await Promise.allSettled(queries);
@@ -4797,7 +4860,7 @@ async function runGlobalSearch(term){
 
   const total=people.length+posts.length+messages.length+stories.length+photos.length+plaza.length;
   host.innerHTML=`
-    <div class="global-search-summary"><b>${total}</b><span>resultado${total===1?'':'s'} em até 6 áreas</span>${failures?'<em>'+failures+' fonte(s) indisponível(is)</em>':''}</div>
+    <div class="global-search-summary"><b>${total}</b> <span>resultado${total===1?'':'s'} em até 6 áreas</span>${failures?'<em>'+failures+' fonte(s) indisponível(is)</em>':''}</div>
     <div class="global-search-groups">
       <section class="discovery-group"><h3>PESSOAS <b>${people.length}</b></h3><div class="discovery-people">${peopleHtml}</div></section>
       <section class="discovery-group"><h3>PUBLICAÇÕES <b>${posts.length}</b></h3><div class="discovery-posts">${postsHtml}</div></section>
@@ -7162,7 +7225,7 @@ async function renderProfile(){
     <section class="corner-music-control"><span class="section-code">TRILHA // ENTRADA DO CANTO</span><h2>Uma música entra antes da conversa</h2><p>O visitante não vê player nenhum. Cole YouTube ou Spotify e escolha se a trilha tenta tocar automaticamente quando alguém entra.</p><div class="corner-music-form"><label>LINK DA MÚSICA<input id="corner-music-url" type="url" inputmode="url" autocomplete="off" value="${escapeAttr(state.profile.corner_music_url||'')}" placeholder="YouTube ou Spotify"></label><label class="corner-music-switch"><input id="corner-music-enabled" type="checkbox" ${state.profile.corner_music_enabled?'checked':''}><span><b>tocar automaticamente</b><small>você pode desligar e ligar novamente sem perder o link</small></span></label><div class="corner-music-actions"><button id="save-corner-music">salvar trilha</button><button id="clear-corner-music" type="button">remover</button></div><small id="corner-music-status">${state.profile.corner_music_url?(state.profile.corner_music_enabled?'ATIVA // visitantes recebem a trilha ao entrar':'DESLIGADA // link guardado'):'SEM FITA // escolha um link quando quiser'}</small><em>Nota técnica: Firefox, Chrome e Brave podem bloquear áudio automático até a primeira interação do visitante. O AVESSO tenta de novo nesse primeiro clique, sem mostrar o player.</em></div></section>
     <section class="profile-album-control"><span class="section-code">ÁLBUM // FOTOS QUE VOCÊ DECIDIU NÃO APAGAR</span><h2>Seu álbum</h2><p>Poste imagens no seu Canto. Reações existem, mas continuam sem virar olimpíada social.</p><div class="album-upload-row"><input id="album-file" type="file" accept="image/jpeg,image/png,image/webp,image/gif"><input id="album-caption" maxlength="180" placeholder="legenda opcional. autocontrole também."><button id="album-upload">adicionar foto</button></div><div id="profile-album" class="profile-album-grid"><p>carregando memórias...</p></div></section>
     <section class="profile-media-control"><span class="section-code">MÍDIA // SOM & MOVIMENTO</span><h2>Sua fita, seu clipe, seu problema</h2><p>Cole um link do YouTube ou Spotify. Sem upload de arquivo e sem autoplay, porque ainda resta alguma civilização.</p><div class="profile-media-upload link-only"><input id="profile-media-link" type="url" inputmode="url" placeholder="cole um link do YouTube ou Spotify"><input id="profile-media-caption" maxlength="420" placeholder="legenda opcional. contexto não machuca."><button id="profile-media-upload">publicar no Canto</button></div><div id="profile-media-list" class="profile-media-grid"><p>rebobinando...</p></div></section>
-    <section class="guestbook-section guestbook-own"><span class="section-code">RECADOS // DEIXARAM ISSO AQUI</span><h2>Recados no seu Canto</h2><p>Amigos podem deixar texto, links, emojis e imagens. Você continua com a sofisticada tecnologia chamada “apagar”.</p><div id="profile-guestbook" class="guestbook-list"><p>procurando bilhetes na porta...</p></div></section>
+    <section class="guestbook-section guestbook-own"><span class="section-code">RECADOS // DEIXARAM ISSO AQUI</span><h2>Recados no seu Canto</h2><p>Amigos podem deixar texto, links, emojis e imagens — e você também pode deixar um recado na própria parede. Você continua com a sofisticada tecnologia chamada “apagar”.</p><div class="guestbook-composer"><textarea id="guestbook-body" maxlength="1200" placeholder="deixe um recado na sua própria parede..."></textarea><div><label class="guestbook-file">＋ imagem<input id="guestbook-image" type="file" accept="image/jpeg,image/png,image/webp,image/gif"></label><button id="guestbook-submit" type="button">deixar recado</button></div></div><div id="profile-guestbook" class="guestbook-list"><p>procurando bilhetes na porta...</p></div></section>
     <section class="friends-control"><span class="section-code">PESSOAS // AMIGOS</span><h2>Lista de pessoas que você aceitou voluntariamente</h2><div id="friends-panel"><p>carregando relações humanas...</p></div></section>
     <section class="blocked-control"><span class="section-code">CONTROLE // BLOQUEADOS</span><h2>Porta fechada também é interface</h2><p>Bloquear encerra amizade e impede novas mensagens. Desbloquear não cria amizade de volta, porque nem botão deveria ter esse poder.</p><div id="blocked-panel"><p>consultando bloqueios...</p></div></section>
   </section>
@@ -7210,6 +7273,7 @@ async function renderProfile(){
   $('[data-profile-go-feed]')?.addEventListener('click',()=>document.querySelector('[data-app-tab="feed"]')?.click());
   loadAlbum(state.profile.id,true);
   loadProfileMedia(state.profile.id,true,'#profile-media-list');
+  $('#guestbook-submit')?.addEventListener('click',()=>sendGuestbookEntry(state.profile.id));
   loadGuestbook(state.profile.id,'#profile-guestbook');
   if(state.profile.corner_music_url&&!state.profile.corner_music_title){
     resolveMediaMetadata(state.profile.corner_music_url).then(async metadata=>{
@@ -7290,7 +7354,8 @@ async function loadGuestbook(profileId,selector='#public-guestbook-list'){
   $$('[data-recado-delete]').forEach(b=>b.onclick=()=>deleteGuestbookEntry(b.dataset.recadoDelete,b.dataset.recadoImage,profileId,selector));
 }
 async function sendGuestbookEntry(profileId){
-  if(!profileId||profileId===state.profile.id)return;
+  if(!profileId)return;
+  const ownWall=profileId===state.profile.id;
   const body=String($('#guestbook-body')?.value||'').trim().slice(0,1200);
   const file=$('#guestbook-image')?.files?.[0]||null;
   if(!body&&!file)return toast('Escreva alguma coisa ou escolha uma imagem. Telepatia segue fora do plano grátis.');
@@ -7307,15 +7372,15 @@ async function sendGuestbookEntry(profileId){
   if(error){
     if(imagePath)await supabase.storage.from('avesso-recados').remove([imagePath]);
     if(btn){btn.disabled=false;btn.textContent='deixar recado';}
-    return rateLimitToast(error,'O recado não foi deixado. Confirme se vocês ainda são amigos.');
+    return rateLimitToast(error,ownWall?'O recado não foi deixado na sua parede.':'O recado não foi deixado. Confirme se vocês ainda são amigos.');
   }
   if($('#guestbook-body'))$('#guestbook-body').value='';
   if($('#guestbook-image'))$('#guestbook-image').value='';
   if(btn){btn.disabled=false;btn.textContent='deixar recado';}
-  dispatchPush('guestbook',guestbookRow?.id);
+  if(!ownWall)dispatchPush('guestbook',guestbookRow?.id);
   toast('Recado deixado. A parede agora tem testemunhas.');
-  trackAction('guestbook_post','public_profile',{profile_id:profileId,has_image:Boolean(file)});
-  loadGuestbook(profileId,'#public-guestbook-list');
+  trackAction('guestbook_post',ownWall?'profile':'public_profile',{profile_id:profileId,has_image:Boolean(file)});
+  loadGuestbook(profileId,ownWall?'#profile-guestbook':'#public-guestbook-list');
 }
 async function deleteGuestbookEntry(id,imagePath,profileId,selector){
   if(!id||!confirm('Apagar este recado? Sem cerimônia de encerramento.'))return;

@@ -9080,7 +9080,10 @@ img[src*="assets/avatars/robo-avesso.webp"]{
 .connection-status-banner{
   position:fixed;
   z-index:20050;
-  top:max(10px,env(safe-area-inset-top));
+  pointer-events:none;
+  /* Abaixo da barra de comando fixa do topo (busca/notificações/
+     desconectar): o aviso não pode cobrir nem bloquear o topo. */
+  top:calc(max(10px,env(safe-area-inset-top)) + 66px);
   left:50%;
   width:min(620px,calc(100vw - 24px));
   transform:translateX(-50%);
