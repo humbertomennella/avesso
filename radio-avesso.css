@@ -1,0 +1,61 @@
+/* Rádio do Mundo — aparelho antigo dentro da Praça */
+.radio-avesso {
+  box-sizing: border-box;
+  margin: 0 0 16px;
+  padding: 18px;
+  border: 2px solid #5a3d1e;
+  border-radius: 18px;
+  background: #14100b;
+  color: #f3e5c3;
+}
+.radio-avesso .radio-topo {
+  font-size: 12px;
+  letter-spacing: .2em;
+  color: #ffb347;
+}
+.radio-avesso .radio-dial {
+  display: flex;
+  justify-content: space-between;
+  margin-top: 14px;
+  padding: 10px 12px 0;
+  border: 1px solid #5a3d1e;
+  border-bottom: 0;
+  border-radius: 12px 12px 0 0;
+  background: #0d0a06;
+  font-size: 11px;
+  color: #c9a86a;
+}
+.radio-avesso .radio-dial .on { color: #ffb347; font-weight: 700; }
+.radio-avesso .radio-dial-bar {
+  padding: 0 12px 12px;
+  border: 1px solid #5a3d1e;
+  border-top: 0;
+  border-radius: 0 0 12px 12px;
+  background: #0d0a06;
+}
+.radio-avesso .radio-dial-bar i {
+  display: block;
+  width: 72%;
+  height: 4px;
+  margin-top: 8px;
+  border-radius: 2px;
+  background: #ffb347;
+}
+.radio-avesso h3 { margin: 14px 0 2px; font-size: 20px; }
+.radio-avesso p { margin: 0; font-size: 14px; color: #c9a86a; }
+.radio-avesso .radio-play {
+  margin-top: 14px;
+  padding: 10px 18px;
+  border: 0;
+  border-radius: 999px;
+  background: #ffb347;
+  color: #14100b;
+  font-weight: 700;
+  font-size: 15px;
+  cursor: pointer;
+  min-height: 44px;
+}
+.radio-avesso .radio-play:disabled { opacity: .75; cursor: default; }
+.radio-avesso .radio-palco { margin-top: 14px; }
+.radio-avesso .radio-palco iframe { border: 0; border-radius: 12px; max-width: 100%; }
+.radio-avesso small { display: block; margin-top: 12px; font-size: 12px; color: #8a734f; }
