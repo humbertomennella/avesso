@@ -12,7 +12,7 @@
   /* Abaixo da DM flutuante (11500) e da prateleira de chats (11280):
      quem manda no canto é a conversa; o player desvia dela abaixo. */
   z-index:11270;
-  width:312px;
+  width:364px;
   max-width:calc(100vw - 24px);
   display:flex;
   align-items:center;
@@ -135,11 +135,15 @@
   flex:0 0 auto;
   display:flex;
   align-items:center;
-  gap:5px;
+  gap:8px;
+  padding:4px 6px 4px 8px;
+  border:1px solid #2c421e;
+  border-radius:999px;
+  background:rgba(216,255,62,.05);
 }
 .trilha-volume-icon{
-  width:16px;
-  height:16px;
+  width:21px;
+  height:21px;
   flex:0 0 auto;
   fill:#9db38f;
 }
@@ -147,35 +151,37 @@
 .trilha-volume-input{
   -webkit-appearance:none;
   appearance:none;
-  width:50px;
+  width:104px;
   height:44px;
   margin:0;
   background:transparent;
   cursor:pointer;
 }
 .trilha-volume-input::-webkit-slider-runnable-track{
-  height:3px;
-  border-radius:2px;
+  height:7px;
+  border-radius:4px;
   background:#2c421e;
 }
 .trilha-volume-input::-webkit-slider-thumb{
   -webkit-appearance:none;
   appearance:none;
-  width:15px;
-  height:15px;
-  margin-top:-6px;
+  width:24px;
+  height:24px;
+  margin-top:-8.5px;
+  box-shadow:0 0 0 3px rgba(216,255,62,.22),0 2px 8px rgba(0,0,0,.5);
   border:0;
   border-radius:50%;
   background:#d8ff3e;
 }
 .trilha-volume-input::-moz-range-track{
-  height:3px;
-  border-radius:2px;
+  height:7px;
+  border-radius:4px;
   background:#2c421e;
 }
 .trilha-volume-input::-moz-range-thumb{
-  width:15px;
-  height:15px;
+  width:24px;
+  height:24px;
+  box-shadow:0 0 0 3px rgba(216,255,62,.22),0 2px 8px rgba(0,0,0,.5);
   border:0;
   border-radius:50%;
   background:#d8ff3e;
@@ -212,7 +218,7 @@ body.avesso-trilha-on .toast{z-index:11600}
     min-height:64px;
     padding:8px 10px;
   }
-  .trilha-volume-input{width:48px}
+  .trilha-volume-input{width:88px}
 
   /* Recolhido: pílula flutuante só com pausar + equalizador.
      A pílula inteira é o alvo de toque para expandir. */

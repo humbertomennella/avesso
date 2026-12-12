@@ -963,6 +963,7 @@
     const map={
       '#para-cuidar':'feed','#feed':'feed',
       '#praca':'plaza','#praca-central':'plaza',
+      '#radio':'radio','#radio-avesso':'radio',
       '#amigos':'messages','#mensagens':'messages',
       '#seu-canto':'profile','#canto':'profile'
     };

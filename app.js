@@ -4055,7 +4055,7 @@ async function handleAvessoDeepLink(){
   if(type==='profile'){
     if(id===state.profile.id)document.querySelector('[data-app-tab="profile"]')?.click();
     else await openPublicProfile(id);
-  }else if(type==='tab'&&['feed','quiet','sent','plaza','residents','tower','messages','profile','market','admin'].includes(id)){
+  }else if(type==='tab'&&['feed','quiet','sent','plaza','radio','residents','tower','messages','profile','market','admin'].includes(id)){
     document.querySelector(`[data-app-tab="${CSS.escape(id)}"]`)?.click();
   }else if(type==='photo'){
     await openAlbumPhotoViewer(id);
@@ -4071,7 +4071,7 @@ async function handleAvessoDeepLink(){
 }
 
 function applyAppTabLayout(){
-  const worldOpen=['residents','plaza','tower','profile','public_profile','messages','market','admin'].includes(state.tab);
+  const worldOpen=['residents','plaza','radio','tower','profile','public_profile','messages','market','admin'].includes(state.tab);
   document.body.classList.toggle('avesso-feed-home',state.tab==='feed');
   document.body.classList.toggle('avesso-own-corner',state.tab==='profile');
   document.body.classList.toggle('avesso-public-corner',state.tab==='public_profile');
@@ -4087,20 +4087,22 @@ document.querySelectorAll('[data-app-tab]').forEach(b=>b.onclick=async()=>{
   const nextTab=b.dataset.appTab;
   if(nextTab==='admin'&&!state.isAdmin){toast('Painel administrativo restrito. O porteiro digital finalmente tem uma função.');return;}
   if(previousTab==='plaza'&&nextTab!=='plaza')stopPlazaRealtime();
+  if(previousTab==='radio'&&nextTab!=='radio')window.AvessoRadio?.parar();
   if(previousTab==='public_profile'&&nextTab!=='public_profile')stopCornerMusic();
   if(nextTab!=='messages')autoMinimizeChat();
   state.tab=nextTab;
   applyAppWallpaper();
   bumpView();
   document.querySelectorAll('[data-app-tab]').forEach(x=>x.classList.toggle('active',x===b));
-  const headings={feed:'Quem precisa ser visto?',quiet:'Quem ficou falando sozinho?',sent:'O que você entregou',profile:'Seu canto, sem palco',residents:'Mundo deles',plaza:'Praça Central',tower:'Torre do Engajamento',messages:'Amigos & cúmplices',market:'Mercado & trocas',admin:'Dashboard'};
+  const headings={feed:'Quem precisa ser visto?',quiet:'Quem ficou falando sozinho?',sent:'O que você entregou',profile:'Seu canto, sem palco',residents:'Mundo deles',plaza:'Praça Central',radio:'Rádio AVESSO',tower:'Torre do Engajamento',messages:'Amigos & cúmplices',market:'Mercado & trocas',admin:'Dashboard'};
   $('#feed-heading').textContent=headings[state.tab]||'AVESSO';
   applyAppTabLayout();
   trackAction('tab_view',state.tab,{tab:state.tab});
-  if(!['plaza','tower'].includes(state.tab))maybeWorldCharacter('tab_view',{action_type:'tab_view',surface:state.tab,metadata:{tab:state.tab}},.14,180000);
+  if(!['plaza','radio','tower'].includes(state.tab))maybeWorldCharacter('tab_view',{action_type:'tab_view',surface:state.tab,metadata:{tab:state.tab}},.14,180000);
   if(state.tab==='profile')renderProfile();
   else if(state.tab==='residents')await renderInhabitantsPage();
   else if(state.tab==='plaza')await renderPlaza();
+  else if(state.tab==='radio')window.AvessoRadio?.render();
   else if(state.tab==='tower')await renderTowerPage();
   else if(state.tab==='messages')await renderMessagesPage();
   else if(state.tab==='market')await renderMarketPage();
