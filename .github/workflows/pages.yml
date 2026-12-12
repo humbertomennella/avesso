@@ -115,9 +115,9 @@ jobs:
           assert '--avesso-desktop-nav:252px!important' in release_css
           assert '#avesso-release-indicator' not in release_css
           assert '.avesso-release-indicator' in release_css
-          assert "UPDATE_CHECK_MS=60_000" in release
-          assert "AUTO_RESTART_SECONDS=5" in release
-          assert "window.addEventListener('avesso:update-ready',handleUpdateReady)" in release
+          assert "UPDATE_CHECK_MS=5*60_000" in release
+          assert "AUTO_RESTART_SECONDS" not in release
+          assert "window.addEventListener('avesso:update-ready',()=>{" in release
           assert 'hasUnsavedWork()' in release
           assert 'location.reload()' in release
           assert 'navigator.vibrate' in release
@@ -202,6 +202,10 @@ jobs:
       - uses: actions/configure-pages@v5
         with:
           enablement: true
+      - name: Carimbar build
+        run: |
+          printf '{"build":"%s"}' "$GITHUB_SHA" > version.json
+          sed -i "s/name=\"avesso-build\" content=\"[^\"]*\"/name=\"avesso-build\" content=\"$GITHUB_SHA\"/" index.html
       - uses: actions/upload-pages-artifact@v3
         with:
           path: .
