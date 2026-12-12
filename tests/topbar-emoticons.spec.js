@@ -132,6 +132,37 @@ test.describe('PR D desktop: barra sem AGORA, tema-ícone, desconectar no topo',
     expect(await page.evaluate(() => window.__logoutClicks)).toBe(1);
   });
 
+  test('desconectar no topo tem o visual idêntico ao original da sidebar', async ({ page }) => {
+    await gotoAppView(page);
+    // Mede o MESMO elemento nos dois lugares: na barra do topo e,
+    // temporariamente, de volta na sidebar (onde o visual original
+    // é definido). Estilos computados e largura têm que ser iguais.
+    const { top, sidebar } = await page.evaluate(() => {
+      const el = document.querySelector('#logout');
+      const bar = document.querySelector('#desktop-command-bar');
+      const nav = document.querySelector('.app-nav');
+      const props = ['backgroundColor', 'borderTopWidth', 'borderTopStyle',
+        'borderTopColor', 'borderRadius', 'color', 'fontFamily', 'fontSize',
+        'fontWeight', 'lineHeight', 'letterSpacing', 'paddingTop',
+        'paddingRight', 'paddingBottom', 'paddingLeft', 'boxShadow',
+        'textAlign', 'minHeight'];
+      const measure = () => {
+        const cs = getComputedStyle(el);
+        const out = {};
+        for (const p of props) out[p] = cs[p];
+        out.width = Math.round(el.getBoundingClientRect().width);
+        out.height = Math.round(el.getBoundingClientRect().height);
+        return out;
+      };
+      const topStyles = measure();
+      nav.appendChild(el);
+      const sidebarStyles = measure();
+      bar.appendChild(el);
+      return { top: topStyles, sidebar: sidebarStyles };
+    });
+    expect(top).toEqual(sidebar);
+  });
+
   test('coluna direita sem painel inventado, como era', async ({ page }) => {
     await page.setViewportSize({ width: 1600, height: 1050 });
     await gotoAppView(page);
