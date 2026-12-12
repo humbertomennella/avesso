@@ -1,61 +1,124 @@
-/* Rádio do Mundo — aparelho antigo dentro da Praça */
-.radio-avesso {
-  box-sizing: border-box;
-  margin: 0 0 16px;
-  padding: 18px;
-  border: 2px solid #5a3d1e;
-  border-radius: 18px;
-  background: #14100b;
-  color: #f3e5c3;
+/* RÁDIO AVESSO — página própria (12 dez 2026).
+   Identidade do mundo: fundo escuro, verde-limão #d8ff3e como ação,
+   ciano #22d9ee como sinal, âmbar #ffb347 só no dial do aparelho
+   antigo, mono nos rótulos, scanlines CRT. A página é o aparelho:
+   nada aqui flutua para outras telas. */
+
+.radio-pagina{
+  position:relative;
+  box-sizing:border-box;
+  overflow:hidden;
+  padding:28px 24px 22px;
+  border:1px solid #2c421e;
+  border-radius:18px;
+  background:
+    radial-gradient(120% 90% at 50% -10%,rgba(216,255,62,.09),transparent 55%),
+    radial-gradient(90% 70% at 90% 110%,rgba(34,217,238,.07),transparent 55%),
+    #070b06;
+  color:#e8f0e2;
+  box-shadow:0 0 24px rgba(216,255,62,.07),0 18px 44px rgba(0,0,0,.5);
 }
-.radio-avesso .radio-topo {
-  font-size: 12px;
-  letter-spacing: .2em;
-  color: #ffb347;
+.radio-pagina .radio-scan{
+  position:absolute;inset:0;pointer-events:none;
+  background:repeating-linear-gradient(transparent 0 2px,rgba(255,255,255,.028) 2px 3px);
 }
-.radio-avesso .radio-dial {
-  display: flex;
-  justify-content: space-between;
-  margin-top: 14px;
-  padding: 10px 12px 0;
-  border: 1px solid #5a3d1e;
-  border-bottom: 0;
-  border-radius: 12px 12px 0 0;
-  background: #0d0a06;
-  font-size: 11px;
-  color: #c9a86a;
+.radio-pagina>*{position:relative}
+
+.radio-cabecalho{max-width:640px}
+.radio-kicker{
+  font:700 11px/1.4 var(--mono,monospace);
+  letter-spacing:.22em;color:#22d9ee;
 }
-.radio-avesso .radio-dial .on { color: #ffb347; font-weight: 700; }
-.radio-avesso .radio-dial-bar {
-  padding: 0 12px 12px;
-  border: 1px solid #5a3d1e;
-  border-top: 0;
-  border-radius: 0 0 12px 12px;
-  background: #0d0a06;
+.radio-titulo{
+  margin:10px 0 8px;
+  font-size:clamp(38px,7vw,64px);
+  line-height:.98;letter-spacing:-.01em;font-weight:900;
+  color:#f4f8ec;
+  text-shadow:2px 0 rgba(34,217,238,.45),-2px 0 rgba(216,255,62,.4);
 }
-.radio-avesso .radio-dial-bar i {
-  display: block;
-  width: 72%;
-  height: 4px;
-  margin-top: 8px;
-  border-radius: 2px;
-  background: #ffb347;
+.radio-titulo em{font-style:normal;color:#d8ff3e}
+.radio-lema{margin:0;font-size:15px;line-height:1.55;color:#b9c9a8}
+
+.radio-aparelho{
+  margin-top:24px;
+  padding:20px;
+  border:2px solid #5a3d1e;
+  border-radius:16px;
+  background:linear-gradient(180deg,#171208,#100c06);
+  color:#f3e5c3;
+  box-shadow:inset 0 1px 0 rgba(255,179,71,.18),0 14px 34px rgba(0,0,0,.45);
 }
-.radio-avesso h3 { margin: 14px 0 2px; font-size: 20px; }
-.radio-avesso p { margin: 0; font-size: 14px; color: #c9a86a; }
-.radio-avesso .radio-play {
-  margin-top: 14px;
-  padding: 10px 18px;
-  border: 0;
-  border-radius: 999px;
-  background: #ffb347;
-  color: #14100b;
-  font-weight: 700;
-  font-size: 15px;
-  cursor: pointer;
-  min-height: 44px;
+.radio-topo{
+  display:flex;justify-content:space-between;align-items:center;gap:12px;
+  font:700 12px/1.4 var(--mono,monospace);
+  letter-spacing:.2em;color:#ffb347;
 }
-.radio-avesso .radio-play:disabled { opacity: .75; cursor: default; }
-.radio-avesso .radio-palco { margin-top: 14px; }
-.radio-avesso .radio-palco iframe { border: 0; border-radius: 12px; max-width: 100%; }
-.radio-avesso small { display: block; margin-top: 12px; font-size: 12px; color: #8a734f; }
+.radio-noar{color:#d8ff3e;letter-spacing:.14em;animation:radio-pisca 1.6s steps(2,start) infinite}
+@keyframes radio-pisca{50%{opacity:.25}}
+@media (prefers-reduced-motion:reduce){.radio-noar{animation:none}}
+
+.radio-dial{
+  position:relative;
+  display:flex;justify-content:space-between;align-items:flex-start;
+  margin-top:16px;padding:14px 14px 22px;
+  border:1px solid #5a3d1e;border-radius:12px;
+  background:#0d0a06;
+  font:600 12px/1 var(--mono,monospace);color:#c9a86a;
+}
+.radio-dial .on{color:#ffb347;font-weight:800}
+.radio-agulha{
+  position:absolute;left:72%;bottom:8px;
+  width:3px;height:16px;border-radius:2px;background:#ffb347;
+  box-shadow:0 0 10px rgba(255,179,71,.8);
+}
+.radio-pagina.tocando .radio-agulha{animation:radio-treme .5s ease-in-out infinite alternate}
+@keyframes radio-treme{from{transform:translateX(-1px)}to{transform:translateX(1px)}}
+@media (prefers-reduced-motion:reduce){.radio-pagina.tocando .radio-agulha{animation:none}}
+
+.radio-agora{margin-top:18px}
+.radio-agora small{
+  font:700 11px/1.4 var(--mono,monospace);
+  letter-spacing:.2em;color:#22d9ee;
+}
+.radio-agora h3{margin:6px 0 2px;font-size:clamp(26px,4.5vw,38px);line-height:1.05;color:#f7ecd2}
+.radio-agora p{margin:0;font-size:15px;color:#c9a86a}
+
+.radio-controles{
+  display:flex;align-items:center;gap:16px;flex-wrap:wrap;
+  margin-top:20px;
+}
+.radio-play{
+  min-height:52px;padding:12px 28px;
+  border:1px solid #d8ff3e;border-radius:999px;
+  background:#d8ff3e;color:#101307;
+  font:800 16px/1 var(--sans,system-ui,sans-serif);
+  cursor:pointer;
+  box-shadow:0 0 18px rgba(216,255,62,.25);
+}
+.radio-play[aria-pressed="true"]{background:transparent;color:#d8ff3e;box-shadow:none}
+.radio-play:focus-visible{outline:2px solid #22d9ee;outline-offset:3px}
+.radio-aviso{font-size:13px;color:#8a9a76}
+
+.radio-palco{margin-top:20px}
+.radio-palco iframe{
+  display:block;width:100%;max-width:100%;
+  border:1px solid #2c421e;border-radius:12px;background:#000;
+}
+
+.radio-rodape{
+  display:flex;justify-content:space-between;gap:14px;flex-wrap:wrap;
+  margin-top:24px;padding-top:16px;
+  border-top:1px dashed #2c421e;
+  font:600 11px/1.5 var(--mono,monospace);
+  letter-spacing:.12em;color:#7d8f6a;
+}
+.radio-rodape b{color:#d8ff3e}
+
+@media (max-width:640px){
+  .radio-pagina{padding:20px 14px 16px;border-radius:14px}
+  .radio-aparelho{padding:16px 14px}
+  .radio-dial{padding:12px 8px 20px;font-size:11px}
+  .radio-play{width:100%;min-height:56px}
+  .radio-palco iframe{height:220px}
+  .radio-rodape{flex-direction:column;gap:4px}
+}
