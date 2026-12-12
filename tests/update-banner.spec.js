@@ -7,8 +7,11 @@
 // página em execução (meta avesso-build + carimbos ?v=).
 //
 // Mesmo padrão dos specs mobile/topbar: sem sessão, gotoAppView igual.
-// A "troca de versão" é simulada com route stub do fetch de
-// verificação; o clique em atualizar é observado pelo evento
+// A "troca de versão" é simulada com stub de window.fetch via
+// addInitScript (page.route não intercepta no WebKit o fetch que
+// passa pelo service worker — mesma limitação do spec de auth; o
+// banner em si funciona no Safari, quem falhava era o stub). O
+// clique em atualizar é observado pelo evento
 // cancelável avesso:update-reload (preventDefault evita o reload de
 // verdade e o loop de recarregar na mesma página de teste).
 
@@ -35,18 +38,35 @@ async function gotoAppView(page) {
 const banner = (page) => page.locator('#avesso-release-indicator');
 const isMobileViewport = (page) => (page.viewportSize()?.width ?? 0) < 821;
 
-// Stub do version.json remoto: `remote.build` é mutável para simular
-// deploy novo no meio do teste. O index.html da verificação vai para
-// o servidor real (mesmos carimbos da página) salvo no teste do
-// fingerprint, que registra o próprio stub depois.
-async function stubVersionJson(page, remote) {
-  await page.route('**/version.json*', async (route) => {
-    await route.fulfill({
-      status: 200,
-      contentType: 'application/json',
-      body: JSON.stringify({ build: remote.build }),
-    });
-  });
+// Stub do remoto (version.json + index.html) no window.fetch, antes
+// de qualquer script da página: `remote` é mutável via evaluate para
+// simular deploy novo no meio do teste. O index.html real é buscado
+// com o fetch original e só o carimbo do build é trocado.
+async function stubRemote(page, remote) {
+  await page.addInitScript(({ current, initial }) => {
+    window.__avessoTestRemote = { build: initial.build, indexBuild: initial.indexBuild };
+    const originalFetch = window.fetch.bind(window);
+    window.fetch = async (input, init) => {
+      const url = typeof input === 'string' ? input : input?.url || '';
+      if (url.includes('version.json')) {
+        return new Response(
+          JSON.stringify({ build: window.__avessoTestRemote.build }),
+          { status: 200, headers: { 'content-type': 'application/json' } }
+        );
+      }
+      if (url.includes('index.html')) {
+        const response = await originalFetch(input, init);
+        const html = (await response.text())
+          .replaceAll(current, window.__avessoTestRemote.indexBuild);
+        return new Response(html, { status: response.status, headers: response.headers });
+      }
+      return originalFetch(input, init);
+    };
+  }, { current: CURRENT_BUILD, initial: remote });
+}
+
+async function setRemote(page, patch) {
+  await page.evaluate((values) => Object.assign(window.__avessoTestRemote, values), patch);
 }
 
 async function checkNow(page) {
@@ -54,8 +74,8 @@ async function checkNow(page) {
 }
 
 test('sem deploy novo não há banner; troca de versão faz o banner aparecer', async ({ page }) => {
-  const remote = { build: CURRENT_BUILD };
-  await stubVersionJson(page, remote);
+  const remote = { build: CURRENT_BUILD, indexBuild: CURRENT_BUILD };
+  await stubRemote(page, remote);
   await gotoAppView(page);
 
   // Verificação inicial (load) + forçada: remoto == página, sem banner.
@@ -64,7 +84,7 @@ test('sem deploy novo não há banner; troca de versão faz o banner aparecer', 
   await expect(page.locator('html')).toHaveAttribute('data-avesso-update', 'current');
 
   // Deploy novo: version.json passa a anunciar outro build.
-  remote.build = '20990101-teste2';
+  await setRemote(page, { build: '20990101-teste2' });
   await checkNow(page);
   await expect(banner(page)).toBeVisible();
   await expect(banner(page)).toContainText('NOVA VERSÃO');
@@ -94,8 +114,8 @@ test('sem deploy novo não há banner; troca de versão faz o banner aparecer', 
 });
 
 test('atualizar agora aciona o caminho de reload sem recarregar em loop', async ({ page }) => {
-  const remote = { build: '20990101-teste2' };
-  await stubVersionJson(page, remote);
+  const remote = { build: '20990101-teste2', indexBuild: CURRENT_BUILD };
+  await stubRemote(page, remote);
   await gotoAppView(page);
   await checkNow(page);
   await expect(banner(page)).toBeVisible();
@@ -121,8 +141,8 @@ test('atualizar agora aciona o caminho de reload sem recarregar em loop', async 
 });
 
 test('dispensar some para esta versão e volta na versão seguinte', async ({ page }) => {
-  const remote = { build: '20990101-teste2' };
-  await stubVersionJson(page, remote);
+  const remote = { build: '20990101-teste2', indexBuild: CURRENT_BUILD };
+  await stubRemote(page, remote);
   await gotoAppView(page);
   await checkNow(page);
   await expect(banner(page)).toBeVisible();
@@ -138,7 +158,7 @@ test('dispensar some para esta versão e volta na versão seguinte', async ({ pa
   await expect(banner(page)).toBeHidden();
 
   // Versão seguinte: o aviso volta.
-  remote.build = '20990102-teste3';
+  await setRemote(page, { build: '20990102-teste3' });
   await checkNow(page);
   await expect(banner(page)).toBeVisible();
   await expect(page.locator('html')).toHaveAttribute('data-avesso-update', 'ready');
@@ -147,20 +167,13 @@ test('dispensar some para esta versão e volta na versão seguinte', async ({ pa
 test('index.html remoto com carimbo novo dispara mesmo sem version.json novo', async ({ page }) => {
   // Caminho sem CI: version.json igual ao da página, mas o index.html
   // remoto traz meta avesso-build (e ?v= do app.js) de outro deploy.
-  const remote = { build: CURRENT_BUILD };
-  await stubVersionJson(page, remote);
-  let remoteIndexBuild = CURRENT_BUILD;
-  await page.route('**/index.html*', async (route) => {
-    const response = await route.fetch();
-    const html = (await response.text())
-      .replaceAll(CURRENT_BUILD, remoteIndexBuild);
-    await route.fulfill({ response, body: html });
-  });
+  const remote = { build: CURRENT_BUILD, indexBuild: CURRENT_BUILD };
+  await stubRemote(page, remote);
   await gotoAppView(page);
   await checkNow(page);
   await expect(banner(page)).toBeHidden();
 
-  remoteIndexBuild = '20990103-teste4';
+  await setRemote(page, { indexBuild: '20990103-teste4' });
   await checkNow(page);
   await expect(banner(page)).toBeVisible();
   await expect(banner(page)).toContainText('NOVA VERSÃO');
