@@ -4232,8 +4232,10 @@ async function renderPlaza(){
         <span class="plaza-npc-chip" aria-hidden="true">falar com o NPC</span>
         ${characterVisual(npc,'plaza-npc-hq')}
         <span>NPC // FIGURANTE EM PROMOÇÃO</span>
+        <div class="plaza-npc-speech">“Oi! Você chegou. A praça estava te esperando — eu sempre espero.”</div>
         <h2>A praça fica aberta. O roteiro, nem sempre.</h2>
         <p>Fale <b>@npc</b> no chat ou use um dos atalhos. Ele responde quando lembra que ganhou falas.</p>
+        <div class="plaza-npc-meta"><span><b>ONDE:</b> PRAÇA CENTRAL</span><span><b>MISSÃO ATUAL:</b> DESCOBRIR SE EXISTE MISSÃO PRINCIPAL</span><span><b>RARIDADE:</b> 08 // COMUM, COM ORGULHO</span></div>
         <div class="plaza-actions"><button data-npc-prompt="Me dê uma missão secundária.">pedir missão</button><button data-npc-prompt="Qual é o rumor de hoje na Praça?">perguntar rumor</button><button data-npc-prompt="NPC, conversa comigo um pouco.">conversar</button></div>
       </aside>
       <section class="plaza-chat-room">
