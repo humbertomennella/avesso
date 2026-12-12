@@ -27,24 +27,31 @@
 .radio-pagina .radio-ruido{
   position:absolute;inset:0;pointer-events:none;z-index:4;opacity:0;
   background:
-    repeating-linear-gradient(0deg,rgba(34,217,238,.14) 0 2px,transparent 2px 5px),
-    repeating-linear-gradient(90deg,rgba(216,255,62,.10) 0 3px,transparent 3px 7px);
+    repeating-linear-gradient(0deg,rgba(34,217,238,.22) 0 2px,transparent 2px 5px),
+    repeating-linear-gradient(90deg,rgba(216,255,62,.16) 0 3px,transparent 3px 7px),
+    repeating-linear-gradient(0deg,transparent 0 46px,rgba(255,92,77,.12) 46px 49px,transparent 49px 92px);
   mix-blend-mode:screen;
 }
-.radio-pagina.interferencia .radio-ruido{animation:radio-interferencia .65s steps(6) 1}
-.radio-pagina.interferencia .radio-aparelho{animation:radio-sacode .65s steps(8) 1}
+/* Interferência perceptível: entra no clique, pisca em degraus
+   secos de CRT e some em ~0,65s. Nada de fade tímido. */
+.radio-pagina.interferencia .radio-ruido{animation:radio-interferencia .65s steps(1,end) 1}
+.radio-pagina.interferencia .radio-aparelho{animation:radio-sacode .65s steps(1,end) 1}
 @keyframes radio-interferencia{
-  0%{opacity:0;transform:translateY(0)}
-  20%{opacity:1;transform:translateY(-3px)}
-  45%{opacity:.55;transform:translateY(2px)}
-  70%{opacity:.9;transform:translateY(-1px)}
+  0%{opacity:.95;transform:translateY(-2px)}
+  18%{opacity:.35;transform:translateY(2px)}
+  36%{opacity:1;transform:translateY(-1px)}
+  54%{opacity:.5;transform:translateY(1px)}
+  72%{opacity:.9;transform:translateY(-2px)}
+  88%{opacity:.3;transform:translateY(0)}
   100%{opacity:0;transform:translateY(0)}
 }
 @keyframes radio-sacode{
-  0%,100%{transform:translate(0,0)}
-  25%{transform:translate(1px,-1px)}
-  50%{transform:translate(-2px,1px)}
-  75%{transform:translate(1px,0)}
+  0%{transform:translate(2px,-1px)}
+  20%{transform:translate(-2px,1px)}
+  40%{transform:translate(1px,1px)}
+  60%{transform:translate(-1px,-1px)}
+  80%{transform:translate(2px,0)}
+  100%{transform:translate(0,0)}
 }
 .radio-pagina>*{position:relative;z-index:1}
 
@@ -117,13 +124,16 @@
   font:600 12px/1 var(--mono,monospace);color:#c9a86a;
 }
 .radio-dial .on{color:#ffb347;font-weight:800;text-shadow:0 0 10px rgba(255,179,71,.55)}
+/* A agulha é ancorada nos dígitos 101.7, não numa porcentagem do
+   dial: repousa exatamente sobre o centro da frequência em
+   qualquer largura, sem tremer para fora do ponto. */
+.radio-freq{position:relative}
 .radio-agulha{
-  position:absolute;left:72%;bottom:8px;
+  position:absolute;left:50%;top:calc(100% + 3px);
   width:3px;height:16px;border-radius:2px;background:#ffb347;
   box-shadow:0 0 10px rgba(255,179,71,.8);
+  transform:translateX(-50%);
 }
-.radio-pagina.tocando .radio-agulha{animation:radio-treme .5s ease-in-out infinite alternate}
-@keyframes radio-treme{from{transform:translateX(-1px)}to{transform:translateX(1px)}}
 
 .radio-sinal{
   display:flex;align-items:flex-end;gap:4px;
@@ -244,7 +254,7 @@
   .radio-rodape{flex-direction:column;gap:4px}
 }
 @media (prefers-reduced-motion:reduce){
-  .radio-noar,.radio-pagina.tocando .radio-agulha,
+  .radio-noar,
   .radio-pagina.tocando .radio-sinal i:nth-of-type(5),
   .radio-titulo::before,.radio-titulo::after,
   .radio-pagina.interferencia .radio-ruido,

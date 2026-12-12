@@ -27,6 +27,7 @@
   function parar() {
     var pagina = document.querySelector('.radio-pagina');
     if (!pagina) return;
+    if (pagina._radioTimer) { clearTimeout(pagina._radioTimer); pagina._radioTimer = null; }
     var palco = pagina.querySelector('.radio-palco');
     if (palco) palco.innerHTML = ''; // remover o iframe para o áudio na hora
     pagina.remove();
@@ -81,8 +82,8 @@
           '<span class="radio-selo"><span class="radio-foradoar">FORA DO AR</span><span class="radio-noar" hidden>● NO AR</span></span></div>' +
           '<div class="radio-dial" aria-hidden="true">' +
             '<span>88</span><span>92</span><span>96</span><span>100</span>' +
-            '<span class="on">● 101.7</span><span>104</span><span>108</span>' +
-            '<i class="radio-agulha"></i>' +
+            '<span class="on">● <span class="radio-freq">101.7<i class="radio-agulha"></i></span></span>' +
+            '<span>104</span><span>108</span>' +
           '</div>' +
           '<div class="radio-sinal" aria-hidden="true"><span>SINAL</span>' +
             '<i></i><i></i><i></i><i></i><i></i><b class="radio-sinal-txt">procurando…</b></div>' +
@@ -125,9 +126,12 @@
     var noAr = pagina.querySelector('.radio-noar');
     var foraDoAr = pagina.querySelector('.radio-foradoar');
     var sinalTxt = pagina.querySelector('.radio-sinal-txt');
+    var sintonizado = false;
     btn.addEventListener('click', function () {
       interferir(pagina);
-      if (palco.querySelector('iframe')) {
+      if (sintonizado) {
+        sintonizado = false;
+        if (pagina._radioTimer) { clearTimeout(pagina._radioTimer); pagina._radioTimer = null; }
         palco.innerHTML = '';
         palco.hidden = true;
         noAr.hidden = true;
@@ -139,11 +143,8 @@
         registrar(pagina, '> transmissão encerrada pelo morador. a estação continua aqui.');
         return;
       }
+      sintonizado = true;
       palco.hidden = false;
-      palco.innerHTML =
-        '<iframe width="100%" height="315" loading="lazy" ' +
-        'src="https://www.youtube-nocookie.com/embed/' + VIDEO_ID + '?autoplay=1&rel=0" ' +
-        'title="American Pie — Don McLean" allow="autoplay; encrypted-media" allowfullscreen></iframe>';
       noAr.hidden = false;
       foraDoAr.hidden = true;
       sinalTxt.textContent = '101.7 travado';
@@ -151,6 +152,21 @@
       btn.setAttribute('aria-pressed', 'true');
       pagina.classList.add('tocando');
       registrar(pagina, '> morador sintonizou 101.7. 404 registrou e fingiu não ligar.');
+      // A interferência vem primeiro: o player só entra depois do
+      // chiado, para sintonizar parecer sintonizar (e o clique não
+      // travar a animação carregando o iframe no mesmo instante).
+      var semMovimento = window.matchMedia &&
+        window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      var entrar = function () {
+        pagina._radioTimer = null;
+        if (!sintonizado || !document.contains(pagina)) return;
+        palco.innerHTML =
+          '<iframe width="100%" height="315" loading="lazy" ' +
+          'src="https://www.youtube-nocookie.com/embed/' + VIDEO_ID + '?autoplay=1&rel=0" ' +
+          'title="American Pie — Don McLean" allow="autoplay; encrypted-media" allowfullscreen></iframe>';
+      };
+      if (semMovimento) entrar();
+      else pagina._radioTimer = setTimeout(entrar, 350);
     });
   }
 
