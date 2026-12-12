@@ -259,3 +259,20 @@ body.avesso-trilha-on .toast{z-index:11600}
     display:none;
   }
 }
+
+/* Praça x player: o campo de mensagem não fica atrás da barra.
+   Desktop: respiro depois da Praça para rolar o formulário para
+   cima do card fixo do canto. Mobile: a Praça (altura útil fixa)
+   encolhe a faixa do player, então o formulário termina acima
+   dele em vez de embaixo dele. */
+@media (min-width:821px){
+  body.avesso-trilha-on .plaza-world{margin-bottom:104px}
+}
+@media (max-width:820px){
+  body.avesso-trilha-on .plaza-world{
+    height:calc(var(--avesso-visual-height,100dvh) - var(--av-chat-nav-clear,calc(var(--av-mobile-nav-h,70px) + env(safe-area-inset-bottom,0px))) - 90px)!important;
+  }
+  html.avesso-keyboard-open body.avesso-trilha-on .plaza-world{
+    height:calc(var(--avesso-visual-height,100dvh) - 86px)!important;
+  }
+}

@@ -1142,6 +1142,12 @@
 
   function bindKeyboard(){
     document.addEventListener('keydown',e=>{
+      // Ctrl/Cmd+K vale em qualquer largura e aba (inclusive
+      // Habitantes): antes o gate isDesktop() matava o atalho
+      // fora do desktop e ele parecia morto na tela.
+      if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='k'){
+        e.preventDefault();window.dispatchEvent(new CustomEvent('avesso:open-search'));return;
+      }
       if(!isDesktop())return;
       const typing=/^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement?.tagName||'');
       const notificationDrawer=q('#desktop-notification-drawer');
@@ -1153,9 +1159,6 @@
           if(e.shiftKey&&document.activeElement===first){e.preventDefault();last.focus();}
           else if(!e.shiftKey&&document.activeElement===last){e.preventDefault();first.focus();}
         }
-      }
-      if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='k'){
-        e.preventDefault();window.dispatchEvent(new CustomEvent('avesso:open-search'));return;
       }
       if((e.ctrlKey||e.metaKey)&&e.shiftKey&&e.key.toLowerCase()==='a'){
         e.preventDefault();window.dispatchEvent(new CustomEvent('avesso:open-now'));return;

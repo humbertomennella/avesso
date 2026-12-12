@@ -1,10 +1,11 @@
 const PUBLIC_IMAGE_CACHE='avesso-public-images-v2';
-const SHELL_CACHE='avesso-shell-v32';
+const SHELL_CACHE='avesso-shell-v33';
 // Só o código do player entra no shell offline; os MP3 de
 // assets/trilha/ (~30 MB) ficam fora e chegam pela rede, faixa a faixa.
 const SHELL_ASSETS=[
   './',
   './index.html',
+  './boot.js',
   './styles.css',
   './mobile.css',
   './mobile-ux.css',
@@ -66,6 +67,17 @@ self.addEventListener('activate',event=>event.waitUntil((async()=>{
   await self.clients.claim();
 })()));
 
+// Push: a URL do payload só pode navegar dentro da própria origem/escopo.
+// Payload comprometido/forjado não vira open-redirect nem phishing com a
+// cara do AVESSO; fora do escopo, cai para a raiz do app.
+function safeNotificationTarget(raw){
+  try{
+    const target=new URL(String(raw||''),self.registration.scope);
+    if(target.origin===self.location.origin&&target.href.startsWith(self.registration.scope))return target.href;
+  }catch{}
+  return self.registration.scope;
+}
+
 self.addEventListener('push',event=>{
   event.waitUntil((async()=>{
     let payload={};
@@ -79,7 +91,7 @@ self.addEventListener('push',event=>{
       return;
     }
     const title=payload.title||'AVESSO';
-    let targetUrl=payload.url||self.registration.scope;
+    let targetUrl=payload.url?safeNotificationTarget(payload.url):self.registration.scope;
     if(!payload.url&&payload.target?.type&&payload.target?.id){
       try{
         const target=new URL(self.registration.scope);
@@ -104,7 +116,7 @@ self.addEventListener('push',event=>{
 
 self.addEventListener('notificationclick',event=>{
   event.notification.close();
-  const target=event.notification?.data?.url||self.registration.scope;
+  const target=safeNotificationTarget(event.notification?.data?.url);
   event.waitUntil((async()=>{
     const windows=await self.clients.matchAll({type:'window',includeUncontrolled:true});
     const existing=windows.find(client=>client.url.startsWith(self.registration.scope));
@@ -158,9 +170,7 @@ self.addEventListener('fetch',event=>{
   })());
 });
 
-/* O banner NOVA VERSÃO (release-controller.js) pede a troca imediata
-   ao clicar em "atualizar agora" se houver worker waiting. O install
-   já faz skipWaiting, isto é o caminho explícito/manual. */
+/* Banner NOVA VERSÃO: troca imediata ao clicar em "atualizar agora". */
 self.addEventListener('message',event=>{
   if(event.data?.type==='SKIP_WAITING')self.skipWaiting();
 });
