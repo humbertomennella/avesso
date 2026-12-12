@@ -2839,16 +2839,16 @@
     font-size:1.2rem!important;
   }
 
-  /* --- F2. Ordem: publicar primeiro, stories depois, feed por
-     último. Uma ação principal por tela. --- */
+  /* --- F2. Ordem (pedido de Humberto, 12/12): stories primeiro,
+     publicar depois, feed por último. --- */
   .feed-column{
     display:flex!important;
     flex-direction:column!important;
   }
   .feed-column>.feed-header{order:0!important}
-  #mobile-ux-composer-launcher{order:1!important}
-  .feed-column>.composer{order:1!important}
-  #stories-zone{order:2!important}
+  #stories-zone{order:1!important}
+  #mobile-ux-composer-launcher{order:2!important}
+  .feed-column>.composer{order:2!important}
   .feed-column>.feed-status{order:3!important}
   #feed-list{order:4!important}
 
