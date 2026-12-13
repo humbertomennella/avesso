@@ -2394,7 +2394,7 @@ document.addEventListener('visibilitychange',()=>{
 //     timing de animação. leaveApp cancela tudo (timers, overlay, classe).
 const LOGIN_GLITCH_MS=1200;
 const LOGIN_BUILD_MS=1800;
-const loginFxState={timers:[],running:false,runId:0};
+const loginFxState={timers:[],running:false,runId:0,shown:false};
 function loginFxReducedMotion(){
   try{return window.matchMedia('(prefers-reduced-motion: reduce)').matches;}
   catch{return false;}
@@ -2425,14 +2425,26 @@ function loginFxClear(){
   delete document.documentElement.dataset.loginFxTrail;
 }
 function loginFxShowGlitch(){
-  if(document.querySelector('#avesso-login-glitch'))return;
+  // Uma vez por carregamento: ciclo de auth (leaveApp -> enterApp por
+  // lock disputado entre abas, refresh de token) nunca recria o splash.
+  if(loginFxState.shown||document.querySelector('#avesso-login-glitch'))return;
+  loginFxState.shown=true;
   const overlay=document.createElement('div');
   overlay.id='avesso-login-glitch';
   overlay.setAttribute('aria-hidden','true');
   overlay.innerHTML='<div><div class="avesso-login-glitch-word">AVESSO</div><div class="avesso-login-glitch-status">SINTONIZANDO O AVESSO…</div></div>';
   document.body.appendChild(overlay);
-  // Teto duro: o splash nunca fica preso na tela, mesmo se um timer
-  // for estrangulado pelo navegador mobile.
+  // Toque/clique em qualquer lugar dispensa na hora (overlay é
+  // pointer-events:none, então quem ouve é o documento).
+  const dismiss=()=>{overlay.remove();document.removeEventListener('pointerdown',dismiss,true);};
+  document.addEventListener('pointerdown',dismiss,true);
+  // Watchdog por relógio de parede, não um timer único: se o timer de
+  // 2,5s for estrangulado, o intervalo confere a idade real e remove.
+  const born=Date.now();
+  const watchdog=setInterval(()=>{
+    if(!overlay.isConnected){clearInterval(watchdog);return;}
+    if(Date.now()-born>=2500){clearInterval(watchdog);dismiss();}
+  },250);
   setTimeout(()=>overlay.remove(),2500);
 }
 
@@ -2443,7 +2455,7 @@ async function enterApp(){
   state.loginFxOrigin=null;
   // O efeito só roda na chamada que faz a transição; se já estiver
   // rodando, a chamada concorrente segue sem efeito.
-  const fx=!isTransition||loginFxState.running?'none':(fxOrigin==='fresh'||fxOrigin==='restored')?'full':'none';
+  const fx=!isTransition||loginFxState.running||loginFxState.shown?'none':(fxOrigin==='fresh'||fxOrigin==='restored')?'full':'none';
   if(fx!=='none')loginFxState.running=true;
   // A busca do perfil começa antes do glitch: o glitch cobre a latência.
   // O .then com rejeição mantém o caminho de erro existente (toast +
