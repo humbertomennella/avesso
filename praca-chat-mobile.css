@@ -1,0 +1,133 @@
+/* PRAÇA / CHAT MOBILE — repaginação 12 dez 2026 (pedido de Humberto)
+   Carregado por último: só mobile (<=820px), desktop intacto.
+
+   Correção principal: a altura da Praça ignorava a barra do topo,
+   então o fundo dela descia ~70px além do previsto e o campo de
+   escrever caía atrás do mini player da trilha (print 21:46).
+   Agora a altura reserva topo + nav + faixa do player, e o
+   compositor termina sempre acima do player, visível e clicável.
+
+   Conforto: alvos de toque >=52px nos atalhos do NPC, campo e
+   enviar; leitura maior; interações com feedback claro. */
+
+@media (max-width:820px){
+  /* Altura útil real: visual - nav inferior - barra do topo.
+     Com player presente, reserva também a faixa dele (64px + 8px
+     de respiro + margem), para o campo nunca ficar atrás dele. */
+  .plaza-world{
+    height:calc(var(--avesso-visual-height,100dvh) - var(--av-chat-nav-clear,calc(var(--av-mobile-nav-h,70px) + env(safe-area-inset-bottom,0px))) - 84px)!important;
+  }
+  body.avesso-trilha-on .plaza-world{
+    height:calc(var(--avesso-visual-height,100dvh) - var(--av-chat-nav-clear,calc(var(--av-mobile-nav-h,70px) + env(safe-area-inset-bottom,0px))) - 184px)!important;
+  }
+  html.avesso-keyboard-open .plaza-world{
+    height:calc(var(--avesso-visual-height,100dvh) - 84px)!important;
+  }
+  html.avesso-keyboard-open body.avesso-trilha-on .plaza-world{
+    height:calc(var(--avesso-visual-height,100dvh) - 184px)!important;
+  }
+
+  /* Cabeçalho: nome maior, realtime como pílula legível. */
+  .plaza-chat-room>header{padding:12px 14px!important}
+  .plaza-chat-room h3{font-size:1.25rem!important}
+  .plaza-chat-room .live-dot{
+    padding:5px 10px!important;
+    border:1px solid color-mix(in srgb,var(--acid) 45%,transparent)!important;
+    border-radius:999px!important;
+    background:color-mix(in srgb,var(--acid) 10%,transparent)!important;
+  }
+
+  /* NPC: chip legível e atalhos confortáveis de tocar. */
+  .plaza-npc-live{gap:9px!important;padding:11px 12px!important}
+  .plaza-npc-live>.plaza-npc-chip{
+    font-size:.875rem!important;
+    letter-spacing:.08em!important;
+  }
+  .plaza-actions{gap:9px!important}
+  .plaza-actions button,
+  #app-view .plaza-actions button{
+    min-height:52px!important;
+    padding:9px 8px!important;
+    font-size:.875rem!important;
+    touch-action:manipulation!important;
+    -webkit-tap-highlight-color:transparent!important;
+    transition:border-color .15s ease,color .15s ease,transform .1s ease!important;
+  }
+  .plaza-actions button:active{
+    border-color:var(--acid)!important;
+    color:var(--acid)!important;
+    transform:scale(.97)!important;
+  }
+  .plaza-actions button:focus-visible{
+    outline:2px solid var(--acid)!important;
+    outline-offset:2px!important;
+  }
+
+  /* Leitura: texto maior, balões respirando, avatar um pouco maior. */
+  .plaza-chat-log{padding:10px 12px 16px!important}
+  .plaza-message{
+    grid-template-columns:42px minmax(0,1fr)!important;
+    gap:11px!important;
+    padding:11px 0!important;
+  }
+  .plaza-message .plaza-avatar{
+    width:42px!important;
+    height:42px!important;
+    min-height:42px!important;
+  }
+  .plaza-message>div{
+    padding:11px 14px!important;
+    border-radius:16px!important;
+  }
+  .plaza-message p{
+    font-size:1rem!important;
+    line-height:1.55!important;
+  }
+  .plaza-message header strong,
+  .plaza-message header .user-link{font-size:1rem!important}
+
+  /* Compositor: última faixa da Praça, sempre visível acima do
+     player; campo e enviar com 52px, foco claro, enviar óbvio. */
+  .plaza-chat-form{
+    grid-template-columns:minmax(0,1fr) 104px!important;
+    gap:10px!important;
+    padding:11px 12px calc(11px + env(safe-area-inset-bottom,0px))!important;
+    box-shadow:0 -10px 24px rgba(0,0,0,.35)!important;
+  }
+  .plaza-chat-form input{
+    min-height:52px!important;
+    padding:12px 14px!important;
+    border-radius:14px!important;
+    font-size:16px!important;
+    touch-action:manipulation!important;
+  }
+  .plaza-chat-form input:focus{
+    border-color:var(--acid)!important;
+    outline:2px solid color-mix(in srgb,var(--acid) 55%,transparent)!important;
+    outline-offset:0!important;
+  }
+  .plaza-chat-form button{
+    min-width:104px!important;
+    min-height:52px!important;
+    border-radius:14px!important;
+    font-size:.9375rem!important;
+    touch-action:manipulation!important;
+    -webkit-tap-highlight-color:transparent!important;
+    transition:transform .1s ease,filter .15s ease!important;
+  }
+  .plaza-chat-form button:active{
+    transform:scale(.97)!important;
+    filter:brightness(1.12)!important;
+  }
+  .plaza-chat-form button:focus-visible{
+    outline:2px solid var(--acid)!important;
+    outline-offset:2px!important;
+  }
+}
+
+@media (max-width:820px) and (prefers-reduced-motion:reduce){
+  .plaza-actions button,
+  .plaza-chat-form button{transition:none!important}
+  .plaza-actions button:active,
+  .plaza-chat-form button:active{transform:none!important}
+}

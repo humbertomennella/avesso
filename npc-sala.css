@@ -1,0 +1,32 @@
+/* SALA DO NPC — repaginação 12 dez 2026
+   A Praça Central é a sala do NPC: figurante que cansou de ser figurante.
+   Verde #D8FF3E, terminal, scanlines CRT, glitch contido. */
+.plaza-live{--npc:#d8ff3e;border-color:#3d5222;background:linear-gradient(#0a1a10 0 30%,#0d1410 30% 62%,#070b08 62%)}
+.plaza-live::after{content:"";position:absolute;inset:0;pointer-events:none;z-index:4;background:repeating-linear-gradient(0deg,transparent 0 3px,rgba(0,0,0,.14) 3px 4px);mix-blend-mode:multiply}
+.plaza-sign{border-color:var(--npc);color:var(--npc);box-shadow:8px 8px 0 #060a05,0 0 22px #d8ff3e33;letter-spacing:.06em}
+.plaza-sign small{color:#a8c98a}
+.plaza-npc-live{position:relative;background:linear-gradient(180deg,#0c1608f2,#080f06f5);border:1px solid var(--npc);box-shadow:10px 10px 0 #050805,0 0 28px #d8ff3e26;padding:18px 16px}
+.plaza-npc-live::before{content:"SALA DO NPC";position:absolute;top:-11px;left:14px;background:#0c1608;color:var(--npc);border:1px solid var(--npc);padding:2px 10px;font:900 .58rem var(--mono);letter-spacing:.22em}
+.plaza-npc-chip{display:inline-block;background:var(--npc);color:#0b0e0e!important;padding:3px 9px;font:900 .55rem var(--mono);letter-spacing:.14em;text-transform:uppercase}
+.plaza-npc-live .character-hq{filter:drop-shadow(0 0 14px #d8ff3e40)}
+.plaza-npc-speech{position:relative;margin:12px 0;padding:12px 14px;background:#101d08;border:1px solid #47632a;color:#e6f5c8;font:italic 700 .82rem/1.5 var(--mono)}
+.plaza-npc-speech::before{content:"";position:absolute;top:-7px;left:26px;width:12px;height:12px;background:#101d08;border-left:1px solid #47632a;border-top:1px solid #47632a;transform:rotate(45deg)}
+.plaza-npc-meta{display:grid;gap:5px;margin:12px 0;font:700 .58rem var(--mono);letter-spacing:.08em;color:#9dbb7d}
+.plaza-npc-meta b{color:var(--npc);font-weight:900}
+.plaza-npc-live h2{text-shadow:2px 2px 0 #000}
+.plaza-actions button{border-color:#47632a;background:#0a1206}
+.plaza-actions button:hover,.plaza-actions button:focus-visible{border-color:var(--npc);color:var(--npc);box-shadow:4px 4px 0 #050805}
+.plaza-chat-room{border-color:#47632a;box-shadow:10px 10px 0 #050805;background:#070d06ee}
+.plaza-chat-room>header{border-bottom:1px solid #2c4420;background:linear-gradient(90deg,#0e1a08,transparent)}
+.plaza-chat-room .section-code{color:var(--npc)}
+.npc-message{background:#d8ff3e0d;border-left:3px solid var(--npc)}
+.plaza-chat-form{border-top:1px solid #2c4420}
+.plaza-chat-form input{background:#0a1206;border:1px solid #47632a;color:#e6f5c8}
+.plaza-chat-form input:focus{outline:2px solid var(--npc);outline-offset:-1px}
+@media (prefers-reduced-motion:no-preference){
+  .plaza-sign{animation:npc-sign-flicker 7s steps(1) infinite}
+  @keyframes npc-sign-flicker{0%,93%,96%,100%{opacity:1}94%,95%{opacity:.55}}
+}
+@media (max-width:820px){
+  .plaza-npc-speech,.plaza-npc-meta{display:none!important}
+}
