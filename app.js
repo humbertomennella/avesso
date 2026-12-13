@@ -416,9 +416,10 @@ function syncEmoticonToggle(button,palette){
 function closeFeedEmoticonPalettes(except=null){
   $$('.feed-emoticon-palette').forEach(palette=>{
     if(palette===except)return;
+    if(palette.classList.contains('hidden'))return;
     palette.classList.add('hidden');
     const button=palette.id?document.querySelector('[aria-controls="'+palette.id+'"]'):null;
-    if(button)button.setAttribute('aria-expanded','false');
+    if(button&&button.getAttribute('aria-expanded')!=='false')button.setAttribute('aria-expanded','false');
   });
 }
 function toggleFeedEmoticonPalette(button,palette){
@@ -1961,8 +1962,13 @@ function characterVisual(character,extra=''){
   const src=characterImage(character);
   return `<img class="character-hq ${extra}" src="${escapeAttr(src)}" alt="${escapeAttr(character?.name||'Habitante')}" loading="lazy">`;
 }
+let lastTrackAt=0,lastTrackKey='';
 async function trackAction(action_type,surface=state.tab,metadata={}){
   if(!state.profile?.id)return;
+  const key=action_type+'|'+surface+'|'+(metadata?.control||'');
+  const now=Date.now();
+  if(key===lastTrackKey&&now-lastTrackAt<4000)return;
+  lastTrackKey=key;lastTrackAt=now;
   const clean={};
   Object.entries(metadata||{}).slice(0,8).forEach(([k,v])=>clean[String(k).slice(0,40)]=String(v).slice(0,100));
   supabase.from('user_actions').insert({user_id:state.profile.id,action_type:String(action_type).slice(0,80),surface:String(surface||'app').slice(0,40),metadata:clean}).then(()=>{});
@@ -3413,7 +3419,8 @@ function renderFeedInner(posts,threadData={responses:{},characters:{},reactions:
     const closeReactionSheets=()=>{
       document.querySelectorAll('.reaction-shell.open').forEach(shell=>{
         shell.classList.remove('open');
-        shell.querySelector('[data-reaction-toggle]')?.setAttribute('aria-expanded','false');
+        const t=shell.querySelector('[data-reaction-toggle]');
+        if(t&&t.getAttribute('aria-expanded')!=='false')t.setAttribute('aria-expanded','false');
       });
     };
     document.addEventListener('click',e=>{

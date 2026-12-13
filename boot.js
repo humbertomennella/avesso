@@ -143,3 +143,28 @@
     }
   },1000);
 })();
+
+// Diagnóstico visível (2026-12-13): junto ao carimbo de build, mostra
+// nº de long tasks (>50ms), a pior delas e o último toque. O próximo
+// print do aparelho diz onde trava, sem chute.
+(function(){
+  var lt=0,worst=0,last='-',dirty=true;
+  try{
+    new PerformanceObserver(function(list){
+      list.getEntries().forEach(function(e){lt++;if(e.duration>worst)worst=Math.round(e.duration);});
+      dirty=true;
+    }).observe({entryTypes:['longtask']});
+  }catch(e){}
+  document.addEventListener('pointerdown',function(e){
+    var t=e.target;
+    var el=t&&t.closest?t.closest('button,a,[data-app-tab],input,textarea'):null;
+    last=el?((el.dataset&&el.dataset.appTab)||el.id||(el.textContent||'').trim().slice(0,18)||el.tagName):(t&&t.tagName)||'?';
+    dirty=true;
+  },{passive:true,capture:true});
+  setInterval(function(){
+    if(!dirty)return;dirty=false;
+    var stamp=document.querySelector('#avesso-build-stamp');
+    var txt='build 20261213-pintura1 · lt '+lt+' pior '+worst+'ms · toque: '+last;
+    if(stamp&&stamp.textContent!==txt)stamp.textContent=txt;
+  },700);
+})();
