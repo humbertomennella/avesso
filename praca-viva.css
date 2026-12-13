@@ -491,3 +491,45 @@ html[data-avesso-theme="neon"] .plaza-conceito .plaza-presence{border:0!importan
 .social-notification-avatar{background:transparent!important;border:0!important;overflow:visible!important}
 .social-notification-avatar img{object-fit:contain!important;object-position:center!important}
 @media(max-width:760px){.inhabitant-card{grid-template-columns:1fr!important}.inhabitant-portrait{min-height:316px!important}.inhabitant-portrait .character-hq.habitante-corpo{height:304px!important;max-height:304px!important}.encounter-image{width:76px!important;height:76px!important;flex-basis:76px!important}.encounter-image .character-hq.habitante-rosto{width:76px!important;height:76px!important}}
+
+/* Cantos dos habitantes (13 dez 2026): cada um com a cor e o clima dele. */
+.inhabitant-portrait-link{background:transparent!important;border:0!important;cursor:pointer;padding:0!important;font:inherit}
+.inhabitant-portrait-link:hover .character-hq{filter:drop-shadow(0 0 14px var(--accent,#d8ff3e))}
+.inhabitant-canto-btn{margin-top:10px;background:transparent;border:1px solid var(--accent,#d8ff3e);color:var(--accent,#d8ff3e);padding:8px 14px;font:inherit;font-weight:700;cursor:pointer}
+.inhabitant-canto-btn:hover{background:var(--accent,#d8ff3e);color:#0a0f0a}
+.habitante-canto{--accent:#d8ff3e;padding:18px clamp(12px,3vw,36px) 60px;color:#e8f5e0}
+.habitante-canto .back-button{margin-bottom:14px}
+.canto-hero{display:grid;grid-template-columns:300px minmax(0,1fr);gap:28px;align-items:center;border:1px solid var(--accent);padding:26px;background:linear-gradient(135deg,rgba(0,0,0,.55),transparent 60%);box-shadow:0 0 24px -8px var(--accent)}
+.canto-corpo{display:grid;place-items:center}
+.canto-corpo .character-hq.habitante-corpo{height:380px!important;max-height:380px!important;width:auto!important;filter:drop-shadow(0 10px 18px rgba(0,0,0,.6))}
+.canto-identidade h1{font-size:clamp(2rem,5vw,3.4rem);margin:.1em 0;color:var(--accent);text-shadow:0 0 18px var(--accent)}
+.canto-humor{opacity:.75;font-style:italic}
+.canto-bio{font-size:1.05rem;line-height:1.65;max-width:62ch}
+.canto-frase{border-left:4px solid var(--accent);margin:18px 0;padding:6px 16px;font-size:1.15rem;font-style:italic}
+.canto-acoes{display:flex;gap:14px;align-items:center;flex-wrap:wrap}
+.canto-acoes button{background:var(--accent);border:0;color:#0a0f0a;font:inherit;font-weight:800;padding:10px 18px;cursor:pointer}
+.canto-acoes small{opacity:.7}
+.canto-bloco{margin-top:26px;border:1px solid color-mix(in srgb,var(--accent) 55%,transparent);padding:22px 26px;background:rgba(0,0,0,.35)}
+.canto-bloco h2{color:var(--accent);margin:.2em 0 .6em}
+.canto-musica audio{width:min(520px,100%)}
+.canto-album-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px}
+.canto-album-grid figure{margin:0;text-align:center;border:1px dashed color-mix(in srgb,var(--accent) 60%,transparent);padding:16px 10px 10px}
+.canto-album-grid figcaption{margin-top:10px;opacity:.8;font-style:italic}
+.canto-album-grid .character-hq{display:block;margin:auto}.canto-album-grid .character-hq.habitante-corpo{height:240px!important;max-height:240px!important;width:auto!important}
+.canto-album-rosto{width:180px!important;height:180px!important;margin:auto}
+.canto-album-arte{width:190px!important;height:190px!important;max-height:190px!important;margin:auto;background-size:contain!important;background-position:center!important;background-repeat:no-repeat!important}
+.canto-nota{opacity:.75;max-width:70ch}
+.canto-recados-lista{display:grid;gap:14px;margin-top:14px}
+.canto-recado{display:flex;gap:16px;align-items:center;border:1px solid color-mix(in srgb,var(--accent) 40%,transparent);padding:12px 16px;background:rgba(0,0,0,.3)}
+.canto-recado-rosto{display:block;width:72px!important;height:72px!important;flex:0 0 72px}
+.canto-recado p{margin:.25em 0 0;line-height:1.5}
+/* clima de cada um */
+.canto-404 .canto-hero{transform:rotate(-.4deg)}
+.canto-404 .canto-frase{transform:rotate(.6deg)}
+.canto-rei_engajamento .canto-hero{background:linear-gradient(135deg,rgba(241,184,45,.16),transparent 65%)}
+.canto-aquele_le_tudo .canto-bio{font-family:Georgia,serif}
+.canto-alem .canto-hero{background:radial-gradient(ellipse at 30% 40%,rgba(215,200,255,.18),transparent 65%)}
+.canto-alem .canto-identidade h1{letter-spacing:.08em}
+.canto-npc .canto-hero{background:linear-gradient(135deg,rgba(216,255,62,.12),transparent 65%)}
+.canto-algo .canto-hero{background:linear-gradient(135deg,rgba(34,217,238,.12),transparent 65%)}
+@media(max-width:760px){.canto-hero{grid-template-columns:1fr}.canto-corpo .character-hq.habitante-corpo{height:300px!important;max-height:300px!important}.canto-album-grid{grid-template-columns:1fr}}

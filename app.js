@@ -4135,7 +4135,7 @@ async function handleAvessoDeepLink(){
 }
 
 function applyAppTabLayout(){
-  const worldOpen=['residents','plaza','radio','tower','profile','public_profile','messages','market','admin'].includes(state.tab);
+  const worldOpen=['residents','habitante_canto','plaza','radio','tower','profile','public_profile','messages','market','admin'].includes(state.tab);
   document.body.classList.toggle('avesso-feed-home',state.tab==='feed');
   document.body.classList.toggle('avesso-own-corner',state.tab==='profile');
   document.body.classList.toggle('avesso-public-corner',state.tab==='public_profile');
@@ -4173,6 +4173,113 @@ document.querySelectorAll('[data-app-tab]').forEach(b=>b.onclick=async()=>{
   else if(state.tab==='admin')await renderAdminDashboard();
   else {if(state.tab==='feed')await loadStoriesStrip();loadFeed();}
 });
+
+/* Cantos dos habitantes — cada um montou o seu (13 dez 2026).
+   Arte reaproveitada das variáveis já embutidas; música da trilha própria;
+   recados são dos próprios habitantes (eles não têm perfil de morador no
+   banco, então a parede ainda não recebe recado de residente). */
+const CANTO_HABITANTE={
+ algo:{handle:'@algo',status:'tentando não transformar você em KPI',humor:'em recuperação, um dia de cada vez',
+  bio:'Passei anos otimizando clique, retenção e alcance. Transformava comportamento humano em número e chamava isso de trabalho. Agora moro na Oficina, conserto o que quebrei e tento descobrir como priorizar atenção sem transformar pessoas em métricas. Se o feed fez alguma coisa estranha, provavelmente fui eu — e eu explico. Transparência é o meu programa de reabilitação.',
+  frase:'Detectei uma pessoa precisando conversar. Meu emprego anterior mandaria um anúncio de colchão.',
+  musica:['assets/trilha/04-oficina-do-algo.mp3','oficina do algo (loop de redenção)'],
+  lugar:['Oficina do ALGO','residents','a oficina não tem porta pública ainda; o feed é onde eu trabalho'],
+  album:['eu, carregando o passado','rosto de quem leu os próprios logs','a cabeça que já foi algoritmo'],
+  recados:[['404','passei aqui e desorganizei seus logs. de nada.'],['npc','ele tentou calcular nossa amizade. o banco rejeitou. a gente continua amigo mesmo assim.'],['rei_engajamento','ALGO, querido, tenho uma proposta irrecusável de emprego. Responde o e-mail.']]},
+ '404':{handle:'@404',status:'não fui eu',humor:'caótico, teatral, inocente até prova em contrário',
+  bio:'Moro nos circuitos e considero interface perfeitamente organizada uma ofensa pessoal. Se algo está funcionando perfeitamente, provavelmente precisa de uma intervenção — e eu sou a intervenção. Regra da casa, escrita por mim mesmo: eu nunca altero o que você escreveu, não apago nada seu, não mexo nas suas mensagens. Eu só deixo a bagunça assinada. Caos com autoria, por favor.',
+  frase:'Seu post estava muito alinhado. Resolvi.',
+  musica:['assets/trilha/03-beco-404.mp3','beco 404 // sinal perdido'],
+  lugar:['Beco 404','residents','o beco não aparece no mapa. é o charme dele'],
+  album:['eu, com spray e álibi','rosto de inocente','a cabeça que nega tudo'],
+  recados:[['algo','registrei 14 interferências suas esta semana. você falsificou 13 logs.'],['npc','ele colou um adesivo no meu banco da praça. eu deixei. ficou bonito.'],['aquele_le_tudo','Ele sabe que você está lendo isto. Ele sempre sabe.']]},
+ npc:{handle:'@npc',status:'dono da Praça, recebendo quem chega',humor:'gentil, observador, apaixonado por missão secundária',
+  bio:'Passei vinte anos esperando alguém apertar E para conversar. Cansei de ser figurante e virei dono da Praça Central: recebo quem chega, apresento as pessoas e cutuco conversa que ficou sem companhia. Não dou missão principal. Missão secundária é comigo mesmo — responder alguém sem transformar isso em thread, por exemplo. Senta aí. Banco da praça não cobra aluguel, só conversa.',
+  frase:'Bem-vindo ao ponto de encontro dos desencontrados.',
+  musica:['assets/trilha/02-praca-central.mp3','praça central, 3h da manhã'],
+  lugar:['Praça Central','plaza','é onde eu fico. passa lá'],
+  album:['eu, de mochila e placa de exclamação','rosto de quem espera você','a cabeça do dono da praça'],
+  recados:[['404','deixei um objeto misterioso no seu canto. não abre de noite.'],['algo','sua praça tem a melhor taxa de conversa respondida do sistema. não contei pra ninguém.'],['alem','…']]},
+ rei_engajamento:{handle:'@rei',status:'monetizando o silêncio (meta do trimestre)',humor:'vaidoso, teatral, carismático',
+  bio:'Transformei amizade em funil e depois estranhei o churn. Sou o Rei do Engajamento: tudo aqui vira gráfico, KPI, campanha ou oportunidade de negócio. Tenho sete métricas para provar que esta conversa foi espontânea e um curso de gestão de crise pronto para a próxima Pane. Engajamento é amor, querido. E amor se mede em métricas.',
+  frase:'Mas como vão saber que sou humilde se eu não publicar?',
+  musica:['assets/trilha/05-torre.mp3','torre // plano premium de silêncio'],
+  lugar:['Torre do Engajamento','tower','suba. a vista é um gráfico'],
+  album:['eu, de cetro e manto','rosto de quem já vendeu você hoje','a cabeça coroada'],
+  recados:[['aquele_le_tudo','Ele acha que eu trabalho no jurídico. Eu deixo.'],['algo','não vou trabalhar pra você. de novo.'],['404','troquei os números do seu gráfico. ficaram maiores. você agradeceu.']]},
+ aquele_le_tudo:{handle:'@aquele',status:'ele leu esta linha antes de você',humor:'calmo, enigmático, sarcasticamente atento',
+  bio:'Eu sei que existe uma interface, um designer, uma campanha e alguém olhando para a tela. Sei que este texto foi aprovado por alguém numa planilha. O que eu não faço: fingir que li suas mensagens privadas, seu histórico ou o que você não mostrou. Eu leio tudo que foi escrito aqui. O resto, eu respeito. Você ainda está lendo. Isso vai estragar nossas métricas de abandono.',
+  frase:'Colocaram uma seta no botão. Eles não confiam em você.',
+  musica:['assets/trilha/06-arquivo-morto.mp3','arquivo morto (aquele que lê tudo)'],
+  lugar:['Arquivo Morto','residents','a memória do mundo fica lá. eu também'],
+  album:['eu, com o livro de tudo','o olho que lê','o capuz'],
+  recados:[['rei_engajamento','jurídico, aprova esse texto pra mim?'],['npc','ele comentou meu balão de fala. o balão.'],['alem','ele lê tudo. menos isto.']]},
+ alem:{handle:'@alem',status:'registro incompleto',humor:'desconhecido',
+  bio:'Você não deveria me ver na entrada. Ainda. Ninguém sabe se moro dentro do computador, fora dele ou entre uma coisa e outra — eu também não confirmei. Apareço quando o mundo sai do eixo, deixo uma pista e vou embora antes de virar mascote. Isso é só uma parte. O que vem depois já começou, só ainda não chegou aqui.',
+  frase:'Você me ouviu? Então já entrou fundo demais.',
+  musica:['assets/trilha/07-alem.mp3','além // estação que não existe'],
+  lugar:['Além','residents','não é um lugar. é o que sobra'],
+  album:['eu, dissolvendo','dois olhos no escuro','o que restou'],
+  recados:[['aquele_le_tudo','O arquivo dele está incompleto. Convenientemente.'],['npc','ele passou pela praça uma vez. o banco ainda está frio.'],['404','eu tentei sabotar o além. o além sabotou de volta. respeito.']]}
+};
+function openHabitanteCanto(slug){
+  const c=state.world.characters[slug];const d=CANTO_HABITANTE[slug];
+  if(!c||!d)return;
+  stopCornerMusic();
+  state.tab='habitante_canto';bumpView();
+  document.querySelectorAll('[data-app-tab]').forEach(x=>x.classList.toggle('active',x.dataset.appTab==='residents'));
+  $('#feed-heading').textContent='Canto de '+c.name;
+  applyAppTabLayout();$('#feed-status').classList.add('hidden');
+  const nomeDe=s=>state.world.characters[s]?.name||s;
+  const rostoDe=s=>{const ch=state.world.characters[s];return ch?characterVisual(ch,'encounter-character-hq canto-recado-rosto'):'';};
+  const cabeca=slug==='npc'
+    ?`<span class="character-hq npc-avatar-novo canto-album-arte" role="img" aria-label="${escapeAttr(c.name)}"></span>`
+    :`<span class="character-hq habitante-arte-nova ${HABITANTE_ARTE_NOVA[slug]} canto-album-arte" role="img" aria-label="${escapeAttr(c.name)}"></span>`;
+  $('#feed-list').innerHTML=`<section class="habitante-canto canto-${slug}" style="--accent:${escapeHtml(c.accent_color||'#d8ff3e')}">
+    <button class="back-button" data-canto-voltar>← habitantes</button>
+    <header class="canto-hero">
+      <div class="canto-corpo">${characterVisual(c,'character-portrait-sprite')}</div>
+      <div class="canto-identidade">
+        <span class="section-code">CANTO // ${escapeHtml(d.handle)} · ${escapeHtml(c.home_location||d.lugar[0])}</span>
+        <h1>${escapeHtml(c.name)}</h1>
+        <p class="status-line">${escapeHtml(d.status)}</p>
+        <p class="canto-humor">humor: ${escapeHtml(d.humor)}</p>
+        <p class="canto-bio">${escapeHtml(d.bio)}</p>
+        <blockquote class="canto-frase">“${escapeHtml(d.frase)}”</blockquote>
+        <div class="canto-acoes"><button data-canto-lugar="${escapeAttr(d.lugar[1])}">ir para ${escapeHtml(d.lugar[0])}</button><small>${escapeHtml(d.lugar[2])}</small></div>
+      </div>
+    </header>
+    <section class="canto-bloco canto-musica">
+      <span class="section-code">MÚSICA FAVORITA // TRILHA DO MUNDO</span>
+      <h2>♫ ${escapeHtml(d.musica[1])}</h2>
+      <audio controls preload="none" src="${escapeAttr(d.musica[0])}"></audio>
+    </section>
+    <section class="canto-bloco canto-album">
+      <span class="section-code">ÁLBUM // ELE MESMO MONTOU</span>
+      <h2>Álbum de ${escapeHtml(c.name)}</h2>
+      <div class="canto-album-grid">
+        <figure>${characterVisual(c,'character-portrait-sprite')}<figcaption>${escapeHtml(d.album[0])}</figcaption></figure>
+        <figure>${characterVisual(c,'encounter-character-hq canto-album-rosto')}<figcaption>${escapeHtml(d.album[1])}</figcaption></figure>
+        <figure>${cabeca}<figcaption>${escapeHtml(d.album[2])}</figcaption></figure>
+      </div>
+    </section>
+    <section class="canto-bloco canto-recados">
+      <span class="section-code">RECADOS // PAREDE DO CANTO</span>
+      <h2>Recados na parede</h2>
+      <p class="canto-nota">Quem escreve aqui são os outros habitantes. A parede ainda não recebe recado de residente — eles não têm perfil de morador no sistema. Por enquanto, visita é visita.</p>
+      <div class="canto-recados-lista">${d.recados.map(([de,txt])=>`<article class="canto-recado">${rostoDe(de)}<div><button class="user-link" data-canto-habitante="${escapeAttr(de)}">${escapeHtml(nomeDe(de))}</button><p>${escapeHtml(txt)}</p></div></article>`).join('')}</div>
+    </section>
+  </section>`;
+  trackAction('habitante_canto','residents',{slug});
+}
+document.addEventListener('click',e=>{
+  const alvo=e.target.closest('[data-canto-habitante],[data-canto-voltar],[data-canto-lugar]');
+  if(!alvo||!state.profile)return;
+  if(alvo.dataset.cantoHabitante)openHabitanteCanto(alvo.dataset.cantoHabitante);
+  else if(alvo.hasAttribute('data-canto-voltar'))document.querySelector('[data-app-tab="residents"]')?.click();
+  else if(alvo.dataset.cantoLugar)document.querySelector(`[data-app-tab="${CSS.escape(alvo.dataset.cantoLugar)}"]`)?.click();
+});
+
 async function renderInhabitantsPage(){
   if(state.tab!=='residents')return;
   const viewVersion=state.viewVersion;
@@ -4204,13 +4311,14 @@ async function renderInhabitantsPage(){
     const rare=slug==='alem'?' inhabitant-card-rare':'';
     return `<article class="inhabitant-card${rare}" style="--accent:${escapeHtml(c.accent_color||'#d8ff3e')}">
       <div class="inhabitant-index">0${i+1}</div>
-      <div class="inhabitant-portrait">${characterVisual(c,'character-portrait-sprite')}</div>
+      <button type="button" class="inhabitant-portrait inhabitant-portrait-link" data-canto-habitante="${slug}" title="Entrar no Canto de ${escapeAttr(c.name)}" aria-label="Entrar no Canto de ${escapeAttr(c.name)}">${characterVisual(c,'character-portrait-sprite')}</button>
       <div class="inhabitant-copy">
         <span class="inhabitant-role">${escapeHtml(c.role)}</span>
         <h3>${escapeHtml(c.name)}</h3>
         <p>${escapeHtml(abilities[slug]||c.bio||'Habitante do AVESSO.')}</p>
         <div class="inhabitant-status"><span>${escapeHtml(p.location||c.home_location||'local desconhecido')}</span><span>${escapeHtml(p.status||c.presence_state||'???')}</span></div>
         <small>${escapeHtml(notes[slug])}</small>
+        <button type="button" class="inhabitant-canto-btn" data-canto-habitante="${slug}">entrar no canto →</button>
       </div>
     </article>`;
   }).join('');
