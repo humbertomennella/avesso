@@ -1918,7 +1918,9 @@ function characterSpriteClass(character){ return ''; }
    avatar_url do banco em notificações, interações, mensagens e retratos.
    Arte única embutida como variável CSS em praca-viva.css. */
 const HABITANTE_ARTE_NOVA={algo:'arte-algo','404':'arte-404',rei_engajamento:'arte-rei',aquele_le_tudo:'arte-aquele',alem:'arte-alem'};
-const HABITANTE_ARTE_VAR={npc:'--npc-arte-nova',algo:'--arte-algo','404':'--arte-404',rei_engajamento:'--arte-rei',aquele_le_tudo:'--arte-aquele',alem:'--arte-alem'};
+const HABITANTE_ARTE_VAR={npc:'--rosto-npc',algo:'--rosto-algo','404':'--rosto-404',rei_engajamento:'--rosto-rei',aquele_le_tudo:'--rosto-aquele',alem:'--rosto-alem'};
+const HABITANTE_CORPO={npc:'corpo-npc',algo:'corpo-algo','404':'corpo-404',rei_engajamento:'corpo-rei',aquele_le_tudo:'corpo-aquele',alem:'corpo-alem'};
+const HABITANTE_ROSTO={npc:'rosto-npc',algo:'rosto-algo','404':'rosto-404',rei_engajamento:'rosto-rei',aquele_le_tudo:'rosto-aquele',alem:'rosto-alem'};
 function characterArtAvatar(slug){
   const varName=HABITANTE_ARTE_VAR[slug];
   if(!varName)return '';
@@ -1927,6 +1929,9 @@ function characterArtAvatar(slug){
   return match?match[1]:'';
 }
 function characterVisual(character,extra=''){
+  const slug=character?.slug;
+  if(extra.includes('character-portrait-sprite')&&HABITANTE_CORPO[slug])return `<span class="character-hq habitante-corpo ${HABITANTE_CORPO[slug]} ${extra}" role="img" aria-label="${escapeAttr(character?.name||'Habitante')}"></span>`;
+  if(extra.includes('encounter-character-hq')&&HABITANTE_ROSTO[slug])return `<span class="character-hq habitante-rosto ${HABITANTE_ROSTO[slug]} ${extra}" role="img" aria-label="${escapeAttr(character?.name||'Habitante')}"></span>`;
   if(character?.slug==='npc')return `<span class="character-hq npc-avatar-novo ${extra}" role="img" aria-label="${escapeAttr(character?.name||'NPC')}"></span>`;
   const arte=HABITANTE_ARTE_NOVA[character?.slug];
   if(arte)return `<span class="character-hq habitante-arte-nova ${arte} ${extra}" role="img" aria-label="${escapeAttr(character?.name||'Habitante')}"></span>`;
