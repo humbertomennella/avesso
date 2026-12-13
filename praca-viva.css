@@ -390,7 +390,7 @@ html[data-avesso-theme="neon"] .pc-subbar{border-color:#a855f7;border-radius:0}
 /* Largura total real + paleta visível (13 dez 2026) */
 /* Teto era .feed-column{max-width:1080px!important} do polish.css + grade com aside 280px */
 @media (min-width:821px){
-  body #app-view.app-shell:has(.plaza-conceito){width:calc(100vw - 24px)!important;max-width:none!important;margin-inline:auto!important;grid-template-columns:var(--avesso-desktop-nav,220px) minmax(0,1fr)!important;column-gap:20px!important}
+  body #app-view.app-shell:has(.plaza-conceito){width:100%!important;max-width:none!important;margin:0!important;grid-template-columns:var(--avesso-desktop-nav,252px) minmax(0,1fr)!important;column-gap:20px!important}
   body.desktop-nav-collapsed #app-view.app-shell:has(.plaza-conceito){grid-template-columns:92px minmax(0,1fr)!important}
   body #app-view.app-shell:has(.plaza-conceito) .feed-column{grid-column:2!important;width:100%!important;max-width:none!important;min-width:0!important;justify-self:stretch!important}
   body #app-view.app-shell:has(.plaza-conceito) .app-aside{display:none!important}
