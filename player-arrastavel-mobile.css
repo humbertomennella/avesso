@@ -1,0 +1,41 @@
+/* AVESSO Player arrastável (mobile) — 12 dez 2026.
+   Alça de arrasto visível, toque capturado nas áreas de arrasto
+   (alça, nome, equalizador) sem roubar pause/volume. */
+@media (max-width:820px){
+  .trilha-drag-grip{
+    flex:0 0 auto;
+    display:grid;
+    place-items:center;
+    width:26px;
+    min-height:44px;
+    font-size:17px;
+    line-height:1;
+    color:#9db38f;
+    cursor:grab;
+    pointer-events:auto;
+    touch-action:none;
+    user-select:none;
+    -webkit-user-select:none;
+    -webkit-tap-highlight-color:transparent;
+  }
+  .trilha-player.is-collapsed .trilha-drag-grip{min-height:40px}
+  .trilha-player .trilha-meta,
+  .trilha-player .trilha-eq{
+    pointer-events:auto;
+    touch-action:none;
+    cursor:grab;
+  }
+  .trilha-player.is-dragging{
+    cursor:grabbing;
+    transition:none!important;
+    box-shadow:0 0 0 1px rgba(216,255,62,.45),0 18px 40px rgba(0,0,0,.55);
+    opacity:.96;
+  }
+  .trilha-player.is-dragging .trilha-drag-grip{color:#d8ff3e;cursor:grabbing}
+  /* Posição escolhida pelo usuário manda sobre os desvios automáticos. */
+  .trilha-player.has-user-pos{transition:left .18s ease,top .18s ease,width .18s ease}
+  .trilha-player.has-user-pos.is-dragging{transition:none!important}
+}
+@media (min-width:821px){
+  .trilha-drag-grip{display:none}
+}
