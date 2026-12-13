@@ -532,4 +532,20 @@ html[data-avesso-theme="neon"] .plaza-conceito .plaza-presence{border:0!importan
 .canto-alem .canto-identidade h1{letter-spacing:.08em}
 .canto-npc .canto-hero{background:linear-gradient(135deg,rgba(216,255,62,.12),transparent 65%)}
 .canto-algo .canto-hero{background:linear-gradient(135deg,rgba(34,217,238,.12),transparent 65%)}
-@media(max-width:760px){.canto-hero{grid-template-columns:1fr}.canto-corpo .character-hq.habitante-corpo{height:300px!important;max-height:300px!important}.canto-album-grid{grid-template-columns:1fr}}
+@media(max-width:760px){
+.habitante-canto{padding:12px 12px 130px}
+.canto-hero{grid-template-columns:1fr;padding:18px 16px;gap:14px}
+.canto-corpo .character-hq.habitante-corpo{height:290px!important;max-height:290px!important}
+.canto-identidade h1{font-size:2.1rem}
+.canto-bio{font-size:1rem}
+.canto-acoes button{min-height:52px;width:100%}
+.canto-bloco{padding:16px}
+.canto-musica audio{width:100%}
+.canto-album-grid{grid-template-columns:1fr 1fr;gap:12px}
+.canto-album-grid figure:last-child{grid-column:1/-1}
+.canto-album-grid .character-hq.habitante-corpo{height:190px!important;max-height:190px!important}
+.canto-album-rosto,.canto-album-arte{width:140px!important;height:140px!important;max-height:140px!important}
+.canto-recado{padding:10px 12px;gap:12px}
+.canto-recado-rosto{width:56px!important;height:56px!important;flex-basis:56px}
+.inhabitant-canto-btn{min-height:52px;width:100%}
+}
