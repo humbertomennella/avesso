@@ -3375,3 +3375,25 @@
     max-height:30px;
   }
 }
+
+/* Saturação do feed no celular (13/12): cards fora da tela não
+   pagam layout/paint; título do feed cabe sem truncar mesmo
+   antes da classe avesso-feed-home entrar. */
+@media (max-width:820px){
+  .post-card{content-visibility:auto;contain-intrinsic-size:auto 420px}
+  .feed-column>.feed-header{flex-wrap:wrap;gap:8px}
+  .feed-column>.feed-header h1{
+    font-size:clamp(1.15rem,6vw,1.6rem)!important;
+    line-height:1.15!important;
+    white-space:normal!important;
+    overflow:visible!important;
+    text-overflow:clip!important;
+    max-width:100%;
+  }
+  .embed-facade{
+    width:100%;min-height:160px;display:grid;place-items:center;
+    background:rgba(10,15,17,.92);color:var(--acid);
+    border:1px solid #2c3a3e;border-radius:10px;
+    font:700 .9rem var(--mono);cursor:pointer;
+  }
+}

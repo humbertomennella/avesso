@@ -424,6 +424,13 @@ function closeFeedEmoticonPalettes(except=null){
 function toggleFeedEmoticonPalette(button,palette){
   if(!palette)return;
   const opening=palette.classList.contains('hidden');
+  // Paleta preguiçosa: 119 botões por post no render do feed eram
+  // ~2.400 nós extras (20 posts) recriados a cada refresh — custo
+  // de layout/paint que saturava o celular. Preenche só ao abrir.
+  if(opening&&!palette.children.length){
+    const attr=palette.hasAttribute('data-reply-emoticon-palette')?'data-reply-emoticon':palette.id==='story-comment-palette'?'data-story-comment-emoticon':'data-post-emoticon';
+    palette.innerHTML=avessoEmoticonButtons(attr);
+  }
   closeFeedEmoticonPalettes(opening?palette:null);
   palette.classList.toggle('hidden',!opening);
   syncEmoticonToggle(button,palette);
@@ -1075,7 +1082,7 @@ async function openStory(storyId,options={}){
     <div class="story-stage ${image_url?'has-image':''} ${storyIsVideo?'has-video':''}" style="${image_url&&!storyIsVideo?`--story-image:url('${escapeAttr(image_url)}')`:''}">${image_url?(storyIsVideo?`<video class="story-video" src="${escapeAttr(image_url)}" controls playsinline preload="metadata"></video>`:`<img src="${escapeAttr(image_url)}" alt="Story de ${escapeAttr(a.display_name||'usuário')}" decoding="async" fetchpriority="high">`):''}${story.body?`<p>${escapeHtml(story.body)}</p>`:''}<button type="button" class="story-nav story-nav-prev" aria-label="Story anterior">‹</button><button type="button" class="story-nav story-nav-next" aria-label="Próximo story">›</button></div>
     ${viewsHtml}
     <div class="story-reactions">${reactionHtml}</div>
-    <section class="story-comments"><h3>respostas // sem plateia</h3><div class="story-comment-list">${commentsHtml}</div><div class="story-comment-compose"><textarea id="story-comment-body" maxlength="420" placeholder="responda antes que isso desapareça..."></textarea><div><button id="story-comment-emoticons" type="button" aria-haspopup="true" aria-expanded="false" aria-controls="story-comment-palette">☻ avessícones</button><button id="story-comment-send" type="button">responder</button></div><div id="story-comment-palette" class="feed-emoticon-palette hidden">${avessoEmoticonButtons('data-story-comment-emoticon')}</div></div></section>
+    <section class="story-comments"><h3>respostas // sem plateia</h3><div class="story-comment-list">${commentsHtml}</div><div class="story-comment-compose"><textarea id="story-comment-body" maxlength="420" placeholder="responda antes que isso desapareça..."></textarea><div><button id="story-comment-emoticons" type="button" aria-haspopup="true" aria-expanded="false" aria-controls="story-comment-palette">☻ avessícones</button><button id="story-comment-send" type="button">responder</button></div><div id="story-comment-palette" class="feed-emoticon-palette hidden"></div></div></section>
   </article>`;
   const dialog=$('#story-view-dialog');if(!dialog.open)openCompatDialog(dialog);
   ensureStoryDesktopKeyboard();
@@ -2981,8 +2988,11 @@ function feedMediaHtml(url,kind,{compact=false}={}){
   if(kind==='video')return `<figure class="${cls} post-video"><div class="post-media-label">▶ VÍDEO // movimento detectado</div><video controls playsinline preload="metadata" src="${escapeAttr(url)}"></video></figure>`;
   const external=parseExternalMediaLink(url);
   if(!external||external.kind!==kind)return'';
-  if(kind==='youtube')return `<figure class="${cls} post-embed post-youtube"><div class="post-media-label">▶ YOUTUBE // janela para outro pedaço da internet</div><div class="embed-frame"><iframe src="${escapeAttr(external.url)}" title="Vídeo do YouTube" loading="lazy" referrerpolicy="strict-origin-when-cross-origin" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" allowfullscreen></iframe></div></figure>`;
-  return `<figure class="${cls} post-embed post-spotify"><div class="post-media-label">♫ SPOTIFY // aperte play conscientemente</div><iframe src="${escapeAttr(external.url)}" title="Conteúdo do Spotify" loading="lazy" allow="autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture"></iframe></figure>`;
+  // Fachada: iframe do YouTube/Spotify só nasce no toque. Vários
+  // embeds no feed carregavam players inteiros durante o boot e
+  // disputavam a thread principal do celular com o render.
+  if(kind==='youtube')return `<figure class="${cls} post-embed post-youtube"><div class="post-media-label">▶ YOUTUBE // janela para outro pedaço da internet</div><div class="embed-frame"><button type="button" class="embed-facade" data-embed-load="${escapeAttr(external.url)}" data-embed-kind="youtube" aria-label="Carregar vídeo do YouTube">▶ tocar vídeo</button></div></figure>`;
+  return `<figure class="${cls} post-embed post-spotify"><div class="post-media-label">♫ SPOTIFY // aperte play conscientemente</div><button type="button" class="embed-facade" data-embed-load="${escapeAttr(external.url)}" data-embed-kind="spotify" aria-label="Carregar player do Spotify">♫ carregar player</button></figure>`;
 }
 async function uploadPostMedia(){
   const file=state.postMediaFile;if(!file)return{url:null,kind:null};
@@ -3354,12 +3364,12 @@ function renderFeedInner(posts,threadData={responses:{},characters:{},reactions:
       ${turnedBadge}
       <p class="post-body" data-post-body="${p.id}">${renderEmoticonText(p.body)}</p>
       ${p.author_id===state.profile.id?`<div class="post-edit-panel hidden" data-post-edit-panel="${p.id}"><textarea maxlength="420">${escapeHtml(p.body)}</textarea>${['youtube','spotify'].includes(p.media_kind)?`<input type="url" data-post-media-link-edit="${p.id}" value="${escapeAttr(externalMediaShareUrl(p.media_url))}" placeholder="link do YouTube ou Spotify">`:''}<div><button data-post-save="${p.id}">salvar edição</button><button data-post-cancel="${p.id}">cancelar</button></div></div>`:''}
-      ${effectiveImage?`<figure class="post-image ${effectiveGif?'post-gif':''}"><img class="post-image-open" ${p.reshare_photo_id?`data-photo-open="${p.reshare_photo_id}"`:`data-feed-image-open="${p.id}"`} src="${escapeAttr(effectiveImage)}" alt="${effectiveGif?'GIF':'Imagem'} publicado por ${escapeAttr(p.author_name)}" loading="${postIndex<8?'eager':'lazy'}" decoding="async" fetchpriority="${postIndex<4?'high':'auto'}"></figure>`:''}
+      ${effectiveImage?`<figure class="post-image ${effectiveGif?'post-gif':''}"><img class="post-image-open" ${p.reshare_photo_id?`data-photo-open="${p.reshare_photo_id}"`:`data-feed-image-open="${p.id}"`} src="${escapeAttr(effectiveImage)}" alt="${effectiveGif?'GIF':'Imagem'} publicado por ${escapeAttr(p.author_name)}" loading="${postIndex<2?'eager':'lazy'}" decoding="async" fetchpriority="${postIndex<1?'high':'auto'}"></figure>`:''}
       ${feedMediaHtml(p.media_url,p.media_kind)}
       ${reactionTray}
       ${conversationHtml}
       <div class="post-actions"><button data-reply-toggle="${p.id}">↳ entrar na conversa</button><button class="turn-feed-button" data-turn-post="${p.id}">↻ virar no feed</button>${p.response_count===0&&state.siteSettings?.feed_settings?.show_attention_tag!==false?'<span class="need-tag">PRECISA DE ATENÇÃO</span>':''}</div>
-      <div class="inline-reply hidden" data-reply-box="${p.id}"><label>RESPOSTA // fale com a pessoa, não com a métrica</label><textarea maxlength="420" placeholder="Escreva algo que valha o espaço que ocupa."></textarea><div class="reply-emoticon-row"><button type="button" data-reply-emoticons="${p.id}" aria-haspopup="true" aria-expanded="false" aria-controls="reply-emoticon-palette-${p.id}">☻ avessícones</button><div class="feed-emoticon-palette hidden" id="reply-emoticon-palette-${p.id}" data-reply-emoticon-palette="${p.id}">${avessoEmoticonButtons('data-reply-emoticon')}</div></div><div><button data-reply-send="${p.id}">publicar resposta</button><button data-reply-cancel="${p.id}">cancelar</button></div></div>
+      <div class="inline-reply hidden" data-reply-box="${p.id}"><label>RESPOSTA // fale com a pessoa, não com a métrica</label><textarea maxlength="420" placeholder="Escreva algo que valha o espaço que ocupa."></textarea><div class="reply-emoticon-row"><button type="button" data-reply-emoticons="${p.id}" aria-haspopup="true" aria-expanded="false" aria-controls="reply-emoticon-palette-${p.id}">☻ avessícones</button><div class="feed-emoticon-palette hidden" id="reply-emoticon-palette-${p.id}" data-reply-emoticon-palette="${p.id}"></div></div><div><button data-reply-send="${p.id}">publicar resposta</button><button data-reply-cancel="${p.id}">cancelar</button></div></div>
     </article>`;
   }).join('');
   $$('[data-reply-toggle]').forEach(b=>b.onclick=()=>{
@@ -3412,6 +3422,16 @@ function renderFeedInner(posts,threadData={responses:{},characters:{},reactions:
   $$('[data-turn-post]').forEach(b=>b.onclick=()=>turnPostToFeed(b.dataset.turnPost));
   $$('[data-photo-open]').forEach(img=>img.onclick=()=>openAlbumPhotoViewer(img.dataset.photoOpen));
   $$('[data-feed-image-open]').forEach(img=>img.onclick=()=>openFeedImageViewer(img.dataset.feedImageOpen));
+  $$('[data-embed-load]').forEach(btn=>btn.onclick=()=>{
+    const iframe=document.createElement('iframe');
+    iframe.src=btn.dataset.embedLoad;
+    iframe.title=btn.dataset.embedKind==='youtube'?'Vídeo do YouTube':'Conteúdo do Spotify';
+    iframe.loading='lazy';
+    iframe.allow='accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share';
+    iframe.allowFullscreen=true;
+    if(btn.dataset.embedKind==='youtube')iframe.referrerPolicy='strict-origin-when-cross-origin';
+    btn.replaceWith(iframe);
+  });
   if(state.feedHasMore){
     const more=document.createElement('button');
     more.id='feed-load-more';
