@@ -15,30 +15,34 @@
   const player = () => document.querySelector('.trilha-player');
   const inChat = () => Boolean(document.querySelector('.plaza-world'));
 
+  // Guardas só-se-mudou: o sync roda a cada 1s e escrever classe/
+  // dataset sem mudança gera mutação que dispara o syncAll do
+  // mobile-ux (observer de classe do body) em ciclo.
+  const setClass=(el,name,on)=>{if(el&&el.classList.contains(name)!==Boolean(on))el.classList.toggle(name,Boolean(on));};
   function minimize() {
     const p = player();
     if (!p) return;
-    p.classList.add('is-collapsed');
-    p.dataset.collapsed = 'true';
-    document.body.classList.add('avesso-chat-min');
+    setClass(p,'is-collapsed',true);
+    if (p.dataset.collapsed !== 'true') p.dataset.collapsed = 'true';
+    setClass(document.body,'avesso-chat-min',true);
     minimizedByUs = true;
   }
 
   function expand() {
     const p = player();
     if (!p) return;
-    p.classList.remove('is-collapsed');
-    p.dataset.collapsed = 'false';
-    document.body.classList.remove('avesso-chat-min');
+    setClass(p,'is-collapsed',false);
+    if (p.dataset.collapsed !== 'false') p.dataset.collapsed = 'false';
+    setClass(document.body,'avesso-chat-min',false);
     minimizedByUs = false;
     expandedUntil = Date.now() + 8000;
   }
 
   function release() {
-    if (document.body.classList.contains('avesso-chat-min')) document.body.classList.remove('avesso-chat-min');
+    setClass(document.body,'avesso-chat-min',false);
     if (minimizedByUs) {
       const p = player();
-      if (p) { p.classList.remove('is-collapsed'); p.dataset.collapsed = 'false'; }
+      if (p) { setClass(p,'is-collapsed',false); if (p.dataset.collapsed !== 'false') p.dataset.collapsed = 'false'; }
       minimizedByUs = false;
     }
   }

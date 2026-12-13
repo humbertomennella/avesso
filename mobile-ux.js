@@ -9,6 +9,9 @@
   const q=(s,r=document)=>r.querySelector(s);
   const qa=(s,r=document)=>[...r.querySelectorAll(s)];
   const vibrate=(p=8)=>{try{navigator.vibrate?.(p);}catch{}};
+  // Escrita de classe sem mudança gera mutação e realimenta os
+  // observers do syncAll: toda escrita de sync é só-se-mudou.
+  const setClass=(el,name,on)=>{if(el&&el.classList.contains(name)!==Boolean(on))el.classList.toggle(name,Boolean(on));};
 
   let installPrompt=null;
   let composerBound=false;
@@ -267,19 +270,19 @@
   function renderNotificationBadge(){
     const count=unreadCount();
     const more=q('.mobile-nav-more');
-    if(more)more.classList.toggle('has-notice',count>0);
+    setClass(more,'has-notice',count>0);
     const row=q('[data-mobile-ux-notifications]');
     const badge=row?.querySelector('b');
     if(badge){
       const badgeText=count>99?'99+':String(count);
       if(badge.textContent!==badgeText)badge.textContent=badgeText;
-      badge.classList.toggle('hidden',count===0);
+      setClass(badge,'hidden',count===0);
     }
     const topBadge=q('[data-mobile-topbar-badge]');
     if(topBadge){
       const topText=count>99?'99+':String(count);
       if(topBadge.textContent!==topText)topBadge.textContent=topText;
-      topBadge.classList.toggle('hidden',count===0);
+      setClass(topBadge,'hidden',count===0);
     }
     const bell=q('[data-mobile-topbar-notifications]');
     if(bell){
@@ -417,7 +420,7 @@
       health.onclick=()=>{dismissBaseMoreSheet();window.dispatchEvent(new CustomEvent('avesso:open-health'));};
       q('[data-mobile-notifications]',sheet)?.before(health);
     }else if(health){
-      health.classList.toggle('hidden',!adminVisible);
+      setClass(health,'hidden',!adminVisible);
     }
     // A linha de tema pode ter sido criada antes do avesso-ui.js carregar
     // (o módulo roda antes do DOMContentLoaded; o menu é montado depois):
@@ -431,7 +434,7 @@
     const button=q('[data-mobile-ux-install]');
     if(!button)return;
     const standalone=window.matchMedia?.('(display-mode: standalone)').matches||navigator.standalone===true;
-    button.classList.toggle('hidden',standalone||!installPrompt);
+    setClass(button,'hidden',standalone||!installPrompt);
   }
 
   function draftKey(){
@@ -474,9 +477,10 @@
       document.body.appendChild(el);
     }
     const offline=navigator.onLine===false;
-    el.classList.toggle('hidden',!offline);
-    el.textContent=offline?'SEM REDE // usando o que ficou salvo neste aparelho':'';
-    document.body.classList.toggle('avesso-offline',offline);
+    setClass(el,'hidden',!offline);
+    const netText=offline?'SEM REDE // usando o que ficou salvo neste aparelho':'';
+    if(el.textContent!==netText)el.textContent=netText;
+    setClass(document.body,'avesso-offline',offline);
   }
 
   // Topbar compacto mobile (PR D, 11/12; conceito aprovado:
@@ -528,7 +532,7 @@
     const stories=q('#stories-zone');
     if(!composer||!stories)return;
 
-    composer.classList.add('mobile-ux-composer');
+    setClass(composer,'mobile-ux-composer',true);
 
     if(!q('.mobile-ux-composer-head',composer)){
       const head=document.createElement('header');
@@ -590,7 +594,7 @@
     const composer=q('.mobile-ux-composer');
     if(!launcher||!composer)return;
     const visible=onFeed();
-    launcher.classList.toggle('hidden',!visible);
+    setClass(launcher,'hidden',!visible);
     if(!visible)closeComposer();
   }
 
@@ -599,16 +603,18 @@
     if(!composer||!onFeed())return;
     closeNotificationCenter();
     q('#avesso-mobile-more-sheet')?.classList.remove('open');
-    composer.classList.add('mobile-ux-open');
-    document.body.classList.add('mobile-ux-composer-open','mobile-ux-sheet-open');
+    setClass(composer,'mobile-ux-open',true);
+    setClass(document.body,'mobile-ux-composer-open',true);
+    setClass(document.body,'mobile-ux-sheet-open',true);
     vibrate(9);
     setTimeout(()=>q('#post-body')?.focus(),110);
   }
 
   function closeComposer(){
     const composer=q('.mobile-ux-composer');
-    composer?.classList.remove('mobile-ux-open');
-    document.body.classList.remove('mobile-ux-composer-open','mobile-ux-sheet-open');
+    setClass(composer,'mobile-ux-open',false);
+    setClass(document.body,'mobile-ux-composer-open',false);
+    setClass(document.body,'mobile-ux-sheet-open',false);
   }
 
   // =========================================================
@@ -664,7 +670,7 @@
     if(remember)remember(key);
     qa('[data-mobile-profile-tab]',root).forEach(button=>{
       const active=button.dataset.mobileProfileTab===key;
-      button.classList.toggle('active',active);
+      setClass(button,'active',active);
       setAttrIfChanged(button,'aria-selected',String(active));
       const tabIndex=active?0:-1;
       if(button.tabIndex!==tabIndex)button.tabIndex=tabIndex;
@@ -672,8 +678,8 @@
     profileTabPanels(root,tabs).forEach(({key:panelKey,el})=>{
       const active=panelKey===key;
       if(el.dataset.mobileProfilePanel!==panelKey)el.dataset.mobileProfilePanel=panelKey;
-      el.classList.toggle('mobile-ux-panel-active',active);
-      el.classList.remove('mobile-ux-collapsed');
+      setClass(el,'mobile-ux-panel-active',active);
+      setClass(el,'mobile-ux-collapsed',false);
       if(el.hidden===active)el.hidden=!active;
       if(active)el.removeAttribute('aria-hidden');
       else setAttrIfChanged(el,'aria-hidden','true');
@@ -740,7 +746,7 @@
     const corner=q(cornerSelector,root);
     const hasNow=Boolean(now?.querySelector('.now-playing-status'));
     const hasCorner=Boolean(corner?.querySelector('.corner-music-badge'));
-    root.classList.toggle('mobile-ux-sound-dup',hasNow&&hasCorner);
+    setClass(root,'mobile-ux-sound-dup',hasNow&&hasCorner);
   }
 
   function syncOwnProfile(){
@@ -776,10 +782,10 @@
 
   function syncOwnProfileEditState(profile,key){
     const open=key==='ajustes';
-    document.body.classList.toggle('mobile-ux-profile-edit-open',open);
+    setClass(document.body,'mobile-ux-profile-edit-open',open);
     const edit=q('.mobile-ux-profile-edit',profile);
     if(!edit)return;
-    edit.classList.toggle('active',open);
+    setClass(edit,'active',open);
     setAttrIfChanged(edit,'aria-expanded',String(open));
     const label=q('b',edit);
     const text=open?'fechar edição':'editar meu Canto';
@@ -1013,7 +1019,8 @@
       closeComposer();
       closeNotificationCenter();
       clearProfileTabsForDesktop();
-      document.body.classList.remove('mobile-ux-profile-edit-open','mobile-ux-feed-loading');
+      setClass(document.body,'mobile-ux-profile-edit-open',false);
+      setClass(document.body,'mobile-ux-feed-loading',false);
       return;
     }
     loadNotifications();
