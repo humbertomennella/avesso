@@ -190,7 +190,7 @@
   setInterval(function(){
     if(!dirty)return;dirty=false;
     var stamp=document.querySelector('#avesso-build-stamp');
-    var txt='build 20261213-mobileleve1 · lt '+lt+' pior '+worst+'ms · toque: '+last;
+    var txt='build 20261213-feedimediato1 · lt '+lt+' pior '+worst+'ms · toque: '+last;
     if(stamp&&stamp.textContent!==txt)stamp.textContent=txt;
   },700);
 })();
