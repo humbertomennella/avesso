@@ -2424,6 +2424,9 @@ function loginFxShowGlitch(){
   overlay.setAttribute('aria-hidden','true');
   overlay.innerHTML='<div><div class="avesso-login-glitch-word">AVESSO</div><div class="avesso-login-glitch-status">SINTONIZANDO O AVESSO…</div></div>';
   document.body.appendChild(overlay);
+  // Teto duro: o splash nunca fica preso na tela, mesmo se um timer
+  // for estrangulado pelo navegador mobile.
+  setTimeout(()=>overlay.remove(),2500);
 }
 
 async function enterApp(){
@@ -2442,7 +2445,10 @@ async function enterApp(){
   // postgrest-js é um thenable SEM .catch — um .catch aqui lançaria
   // TypeError síncrono e o login morreria antes mesmo de trocar a vista
   // (regressão que o CI #446/#448 pegou).
-  const profilePromise=supabase.from('profiles').select('*').eq('id',state.session.user.id).single().then(result=>result,error=>({data:null,error}));
+  const profilePromise=Promise.race([
+    supabase.from('profiles').select('*').eq('id',state.session.user.id).single().then(result=>result,error=>({data:null,error})),
+    new Promise(resolve=>setTimeout(()=>resolve({data:null,error:new Error('profile_timeout')}),10000))
+  ]);
   if(fx==='full'&&!loginFxReducedMotion()){
     loginFxNote('glitch');
     loginFxShowGlitch();
@@ -2480,7 +2486,8 @@ async function enterApp(){
     const status=$('#feed-status');
     if(status){
       status.classList.remove('hidden');
-      status.textContent='Não consegui carregar seu perfil. Toque em atualizar para tentar de novo.';
+      status.innerHTML='Não consegui carregar seu perfil. <button type="button" data-profile-retry>tentar de novo</button>';
+      status.querySelector('[data-profile-retry]')?.addEventListener('click',()=>location.reload());
     }
     toast('Seu perfil não carregou. A interface ficou de pé em vez de fingir que está tudo bem.');
     return;
@@ -3068,7 +3075,7 @@ async function liteProfilesByIds(ids=[]){
   }
   if(missing.length){
     let data=null;
-    try{({data}=await withFeedTimeout(supabase.from('profiles').select('id,display_name,handle,avatar_url').in('id',missing)));}catch(err){console.warn('AVESSO feed profiles',err);}
+    try{({data}=await withFeedTimeout(supabase.from('profiles').select('id,display_name,handle,avatar_url').in('id',missing),4000));}catch(err){console.warn('AVESSO feed profiles',err);}
     for(const profile of data||[]){
       cacheProfileLite(profile);
       out[profile.id]=profile;
@@ -3077,16 +3084,16 @@ async function liteProfilesByIds(ids=[]){
   return out;
 }
 
-function withFeedTimeout(promise,ms=15000){
+function withFeedTimeout(promise,ms=8000){
   return Promise.race([promise,new Promise((_,reject)=>setTimeout(()=>reject(new Error('feed_timeout')),ms))]);
 }
 async function loadThreadData(posts){
   const ids=posts.map(p=>p.id);
   if(!ids.length)return{responses:{},characters:{},reactions:{}};
   const settled=await Promise.allSettled([
-    withFeedTimeout(supabase.from('responses').select('id,post_id,author_id,body,created_at').in('post_id',ids).order('created_at',{ascending:true})),
-    withFeedTimeout(supabase.from('post_reactions').select('post_id,user_id,reaction,created_at').in('post_id',ids)),
-    withFeedTimeout(supabase.from('character_interactions').select('id,post_id,character_id,body,created_at,source,visibility,metadata,expires_at').in('post_id',ids).or(`expires_at.is.null,expires_at.gt.${new Date().toISOString()}`).order('created_at',{ascending:true}))
+    withFeedTimeout(supabase.from('responses').select('id,post_id,author_id,body,created_at').in('post_id',ids).order('created_at',{ascending:true}),4000),
+    withFeedTimeout(supabase.from('post_reactions').select('post_id,user_id,reaction,created_at').in('post_id',ids),4000),
+    withFeedTimeout(supabase.from('character_interactions').select('id,post_id,character_id,body,created_at,source,visibility,metadata,expires_at').in('post_id',ids).or(`expires_at.is.null,expires_at.gt.${new Date().toISOString()}`).order('created_at',{ascending:true}),4000)
   ]);
   const [responsesRes,reactionsRes,characterRes]=settled.map(r=>r.status==='fulfilled'?r.value:{data:null,error:r.reason});
   for(const r of settled)if(r.status==='rejected')console.warn('AVESSO feed thread',r.reason);
@@ -3182,13 +3189,25 @@ async function loadFeed({append=false}={}){
   const merged=append?[...state.feedLoadedPosts,...newPage]:page;
   state.feedLoadedPosts=merged;
 
+  // Render progressivo: os posts aparecem assim que a consulta
+  // principal volta. Perfis/respostas/reações enriquecem depois, em
+  // paralelo e com timeout curto — no celular, esperar tudo em série
+  // deixava o skeleton preto por até ~60s (15s por etapa).
+  if(viewVersion===state.viewVersion&&state.tab===requestedTab&&isFeedTab()){
+    status.classList.add('hidden');
+    renderFeed(merged,append?feedThreadSnapshot:{responses:{},characters:{},reactions:{}});
+  }
   const profileIds=[...new Set(merged.flatMap(p=>[p.author_id,p.recipient_id]).filter(Boolean))];
-  let feedProfiles={};
-  try{feedProfiles=await liteProfilesByIds(profileIds);}catch(err){console.warn('AVESSO feed profiles',err);}
+  const [profilesResult,threadResult]=await Promise.allSettled([
+    liteProfilesByIds(profileIds),
+    loadThreadData(append?newPage:merged)
+  ]);
+  const feedProfiles=profilesResult.status==='fulfilled'?profilesResult.value:{};
+  if(profilesResult.status==='rejected')console.warn('AVESSO feed profiles',profilesResult.reason);
   merged.forEach(p=>{p.author_avatar_url=feedProfiles[p.author_id]?.avatar_url||null;p.recipient_avatar_url=feedProfiles[p.recipient_id]?.avatar_url||null;});
-
   let freshThreadData={responses:{},characters:{},reactions:{}};
-  try{freshThreadData=await loadThreadData(append?newPage:merged);}catch(err){console.warn('AVESSO feed thread',err);}
+  if(threadResult.status==='fulfilled')freshThreadData=threadResult.value;
+  else console.warn('AVESSO feed thread',threadResult.reason);
   if(append){
     feedThreadSnapshot={
       responses:{...feedThreadSnapshot.responses,...freshThreadData.responses},
@@ -7863,6 +7882,10 @@ function showAuthLinkError(){
   if(!$('#auth-dialog').open)openCompatDialog($('#auth-dialog'));
 }
 
-await Promise.all([loadSiteSettings(),loadIdentityRegistry()]);
-await loadSiteOverrides();
-const {data:{session}}=await supabase.auth.getSession();state.session=session;if(session){state.loginFxOrigin=state.loginFxOrigin||'restored';enterApp();}else showAuthLinkError();
+// Boot não bloqueia em rede lenta: settings/identity/overrides têm
+// teto de 5s e a sessão entra mesmo se algum deles travar.
+const bootCap=(promise,ms=5000)=>Promise.race([Promise.resolve(promise).catch(()=>null),new Promise(resolve=>setTimeout(()=>resolve(null),ms))]);
+await Promise.allSettled([bootCap(loadSiteSettings()),bootCap(loadIdentityRegistry())]);
+await bootCap(loadSiteOverrides());
+const sessionResult=await bootCap(supabase.auth.getSession(),8000);
+const session=sessionResult?.data?.session||state.session||null;state.session=session;if(session){state.loginFxOrigin=state.loginFxOrigin||'restored';enterApp();}else showAuthLinkError();

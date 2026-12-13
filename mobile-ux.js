@@ -940,7 +940,7 @@
     const loading=onFeed()&&status&&!status.classList.contains('hidden')&&/carregando|conectando/i.test(status.textContent||'')&&!list?.children?.length;
     document.body.classList.toggle('mobile-ux-feed-loading',Boolean(loading));
     // Watchdog: skeleton nunca fica permanente. Se o loading passar de
-    // 18s, os blocos somem e o status vira aviso (o app.js também tem
+    // 8s, os blocos somem e o status vira aviso (o app.js também tem
     // timeout/fallback próprios; isto é a última linha de defesa).
     if(loading&&!feedLoadingSince){
       feedLoadingSince=Date.now();
@@ -950,8 +950,9 @@
         document.body.classList.remove('mobile-ux-feed-loading');
         const st=q('#feed-status'),ls=q('#feed-list');
         if(st&&!st.classList.contains('hidden')&&/carregando|conectando/i.test(st.textContent||'')&&!ls?.children?.length)
-          st.textContent='o feed demorou demais. puxe para atualizar ou toque em outra aba e volte.';
-      },18000);
+          st.innerHTML='o feed demorou demais. <button type="button" data-feed-mobile-retry>tentar de novo</button>';
+          st.querySelector('[data-feed-mobile-retry]')?.addEventListener('click',()=>q('#refresh-feed')?.click());
+      },8000);
     }else if(!loading){
       feedLoadingSince=0;
       clearTimeout(feedLoadingWatchdog);
