@@ -4239,16 +4239,19 @@ async function handleAvessoDeepLink(){
   }
 }
 
+function setClassIfChanged(el,name,on){if(el&&el.classList.contains(name)!==Boolean(on))el.classList.toggle(name,Boolean(on));}
 function applyAppTabLayout(){
   const worldOpen=['residents','habitante_canto','plaza','radio','tower','profile','public_profile','messages','market','admin'].includes(state.tab);
-  document.body.classList.toggle('avesso-feed-home',state.tab==='feed');
-  document.body.classList.toggle('avesso-own-corner',state.tab==='profile');
-  document.body.classList.toggle('avesso-public-corner',state.tab==='public_profile');
-  $('#app-view')?.classList.toggle('inhabitants-open',worldOpen);
-  $('.composer')?.classList.toggle('hidden',worldOpen||state.tab==='profile');
-  $('#stories-zone')?.classList.toggle('hidden',state.tab!=='feed');
-  $('.feed-header')?.classList.toggle('hidden',worldOpen);
-  $('#refresh-feed')?.classList.toggle('hidden',worldOpen||state.tab==='profile');
+  // Só-se-mudou: toggle incondicional gera mutação de classe no
+  // body/composer e dispara os observers mobile a cada chamada.
+  setClassIfChanged(document.body,'avesso-feed-home',state.tab==='feed');
+  setClassIfChanged(document.body,'avesso-own-corner',state.tab==='profile');
+  setClassIfChanged(document.body,'avesso-public-corner',state.tab==='public_profile');
+  setClassIfChanged($('#app-view'),'inhabitants-open',worldOpen);
+  setClassIfChanged($('.composer'),'hidden',worldOpen||state.tab==='profile');
+  setClassIfChanged($('#stories-zone'),'hidden',state.tab!=='feed');
+  setClassIfChanged($('.feed-header'),'hidden',worldOpen);
+  setClassIfChanged($('#refresh-feed'),'hidden',worldOpen||state.tab==='profile');
   applyAppWallpaper();
 }
 document.querySelectorAll('[data-app-tab]').forEach(b=>b.onclick=async()=>{
@@ -4262,7 +4265,7 @@ document.querySelectorAll('[data-app-tab]').forEach(b=>b.onclick=async()=>{
   state.tab=nextTab;
   applyAppWallpaper();
   bumpView();
-  document.querySelectorAll('[data-app-tab]').forEach(x=>x.classList.toggle('active',x===b));
+  document.querySelectorAll('[data-app-tab]').forEach(x=>setClassIfChanged(x,'active',x===b));
   const headings={feed:'Quem precisa ser visto?',quiet:'Quem ficou falando sozinho?',sent:'O que você entregou',profile:'Seu canto, sem palco',residents:'Mundo deles',plaza:'Praça Central',radio:'Rádio AVESSO',tower:'Torre do Engajamento',messages:'Amigos & cúmplices',market:'Mercado & trocas',admin:'Dashboard'};
   $('#feed-heading').textContent=headings[state.tab]||'AVESSO';
   applyAppTabLayout();

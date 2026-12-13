@@ -12,6 +12,11 @@
   let appObserver = null;
   let moreButton = null;
   let moreSheet = null;
+  let moreSignature = '';
+  // Escrever classe/atributo sem mudança gera mutação no Chrome e
+  // realimenta os observers (clique -> sync -> mutação -> sync...).
+  // Toda escrita de sync passa por guarda só-se-mudou.
+  const setClass=(el,name,on)=>{if(el&&el.classList.contains(name)!==Boolean(on))el.classList.toggle(name,Boolean(on));};
   const unread = {messages:0,profile:0};
 
   function vibrate(ms=8){
@@ -21,17 +26,17 @@
   function syncVisualViewport(){
     const vv = window.visualViewport;
     const height = vv?.height || window.innerHeight;
-    root.style.setProperty('--avesso-visual-height', height + 'px');
+    const vh=height + 'px'; if(root.style.getPropertyValue('--avesso-visual-height')!==vh)root.style.setProperty('--avesso-visual-height', vh);
 
     if(!isMobile()){
-      root.classList.remove('avesso-keyboard-open');
+      setClass(root,'avesso-keyboard-open',false);
       return;
     }
 
     const active = document.activeElement;
     const editing = !!active && /^(INPUT|TEXTAREA|SELECT)$/.test(active.tagName);
     const viewportShrunk = vv ? vv.height < window.innerHeight * 0.78 : false;
-    root.classList.toggle('avesso-keyboard-open', editing && viewportShrunk);
+    setClass(root,'avesso-keyboard-open', editing && viewportShrunk);
   }
 
   function ensureBadge(button,type){
@@ -53,11 +58,11 @@
     const profileBadge=ensureBadge(profileButton,'profile');
     if(messageBadge){
       const mt=unread.messages>9?'9+':String(unread.messages||''); if(messageBadge.textContent!==mt)messageBadge.textContent=mt;
-      messageBadge.classList.toggle('hidden',!unread.messages);
+      setClass(messageBadge,'hidden',!unread.messages);
     }
     if(profileBadge){
       const pt=unread.profile>9?'9+':String(unread.profile||''); if(profileBadge.textContent!==pt)profileBadge.textContent=pt;
-      profileBadge.classList.toggle('hidden',!unread.profile);
+      setClass(profileBadge,'hidden',!unread.profile);
     }
   }
 
@@ -65,7 +70,7 @@
     if(tab==='messages') unread.messages=0;
     if(tab==='profile'){
       unread.profile=0;
-      moreButton?.classList.remove('has-notice');
+      setClass(moreButton,'has-notice',false);
     }
     renderBadges();
   }
@@ -79,8 +84,8 @@
         :Notification.permission==='denied'?'notificações bloqueadas pelo navegador'
         :'ativar notificações no celular';
     }
-    button.querySelector('span').textContent=label;
-    button.classList.toggle('active','Notification' in window&&Notification.permission==='granted');
+    const span=button.querySelector('span'); if(span&&span.textContent!==label)span.textContent=label;
+    setClass(button,'active','Notification' in window&&Notification.permission==='granted');
   }
 
   function ensureMoreUi(){
@@ -122,13 +127,23 @@
 
   function rebuildMoreSheet(){
     if(!appNav||!moreSheet)return;
+    // Só reconstrói se algo visível mudou. Antes, cada mutação de
+    // classe na nav (ex.: trocar de aba num toque) disparava o
+    // observer -> rebuild -> toggles de classe -> observer, em
+    // ciclo, reconstruindo a folha dezenas de vezes por minuto e
+    // saturando o celular a cada clique.
+    const signature=[...appNav.querySelectorAll('[data-app-tab]')].map(b=>
+      b.dataset.appTab+':'+(b.classList.contains('active')?'a':'')+(b.classList.contains('hidden')?'h':'')+':'+(b.textContent||'').trim()
+    ).join('|');
+    if(signature===moreSignature)return;
+    moreSignature=signature;
     const grid=moreSheet.querySelector('.mobile-more-grid');
     grid.innerHTML='';
 
     [...appNav.querySelectorAll('[data-app-tab]')].forEach(original=>{
       const tab=original.dataset.appTab;
-      original.classList.toggle('mobile-primary-tab',PRIMARY_TABS.has(tab));
-      original.classList.toggle('mobile-extra-tab',!PRIMARY_TABS.has(tab));
+      setClass(original,'mobile-primary-tab',PRIMARY_TABS.has(tab));
+      setClass(original,'mobile-extra-tab',!PRIMARY_TABS.has(tab));
       if(PRIMARY_TABS.has(tab) || original.classList.contains('hidden'))return;
 
       const proxy=document.createElement('button');
@@ -136,7 +151,7 @@
       proxy.className='mobile-more-item';
       proxy.dataset.mobileProxy=tab;
       proxy.innerHTML='<span>'+original.innerHTML+'</span><i>›</i>';
-      proxy.classList.toggle('active',original.classList.contains('active'));
+      setClass(proxy,'active',original.classList.contains('active'));
       proxy.addEventListener('click',()=>{
         vibrate(10);
         original.click();
@@ -146,16 +161,17 @@
     });
 
     const activeExtra=[...appNav.querySelectorAll('.mobile-extra-tab.active')].find(x=>!x.classList.contains('hidden'));
-    moreButton?.classList.toggle('active',Boolean(activeExtra));
+    setClass(moreButton,'active',Boolean(activeExtra));
     if(moreButton){
       const label=moreButton.querySelector('b');
-      if(label)label.textContent=activeExtra?(activeExtra.textContent||'mais').replace(/^\S+\s*/,'').trim().slice(0,18)||'mais':'mais';
+      const labelText=activeExtra?(activeExtra.textContent||'mais').replace(/^\S+\s*/,'').trim().slice(0,18)||'mais':'mais';
+      if(label&&label.textContent!==labelText)label.textContent=labelText;
     }
   }
 
   function openMoreSheet(){
     if(!moreSheet)return;
-    moreButton?.classList.remove('has-notice');
+    setClass(moreButton,'has-notice',false);
     rebuildMoreSheet();
     syncNotificationLabel();
     moreSheet.classList.remove('hidden');
@@ -182,7 +198,7 @@
     if(!appNav) return;
     const app = document.querySelector('#app-view');
     const hidden=!!app?.classList.contains('hidden');
-    appNav.classList.toggle('mobile-nav-suppressed', hidden);
+    setClass(appNav,'mobile-nav-suppressed', hidden);
     if(hidden)closeMoreSheet();
   }
 
@@ -198,7 +214,7 @@
 
     if(isMobile()){
       if(appNav.parentNode !== document.body) document.body.appendChild(appNav);
-      appNav.classList.add('avesso-mobile-nav');
+      setClass(appNav,'avesso-mobile-nav',true);
       ensureMoreUi();
       renderBadges();
       syncAppVisibility();
