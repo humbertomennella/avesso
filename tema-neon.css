@@ -312,3 +312,75 @@ h3{font-size:.8rem!important}
   .app-nav nav button.active{color:#fff!important;background:var(--neon-pink)!important}
   .plaza-chat-form button{border-radius:0!important}
 }
+
+/* ===== RESÍDUOS DA RE-VERIFICAÇÃO 13/12/2026 =====
+   Só camada neon: fundo lateral de verdade, Canto, Rádio e selo do NPC. */
+
+/* Fundo: o grafite Cidade 56K vive em body.avesso-app-active::before
+   (e nas zonas de stories/onboarding/auth) — a camada anterior só
+   cobriu #app-view:before, que nem pinta com o app ativo. Agora o
+   vão entre colunas é cinza-escuro com brilho rosa/roxo, sem arte. */
+body.avesso-app-active::before{
+  background-image:
+    radial-gradient(circle at 12% 8%,rgba(255,46,158,.20),transparent 28rem),
+    radial-gradient(circle at 88% 14%,rgba(168,85,247,.22),transparent 32rem),
+    repeating-linear-gradient(to bottom,transparent 0,transparent 3px,rgba(0,0,0,.12) 4px),
+    linear-gradient(#232329,#232329)!important;
+  background-size:auto!important;background-position:center!important;
+  filter:none!important;opacity:1!important;
+}
+.stories-zone,.onboarding-shell,.auth-intro{
+  background-image:
+    radial-gradient(circle at 15% 0%,rgba(255,46,158,.16),transparent 22rem),
+    linear-gradient(#2b2b31,#232329)!important;
+}
+.online-friends-dock{
+  background:linear-gradient(180deg,#2b2b31f2,#232329f6)!important;
+  border-color:var(--neon-purple)!important;
+}
+
+/* Canto: títulos e botões sem verde-menta/amarelo residual */
+.profile-control h1,.profile-control h2,.profile-control h3,
+.public-profile h1,.public-profile h2,.public-profile h3,
+.profile-posts-heading,.guestbook h2,.guestbook h3,
+.profile-album-control h2,.profile-media-card h2,.profile-media-card h3{
+  color:#fff!important;
+}
+.profile-control .section-code,.profile-control .eyebrow,
+.public-profile .section-code,.guestbook .section-code{
+  color:var(--neon-pink-soft)!important;
+}
+.profile-control button,.public-profile button,.guestbook button{
+  border-color:var(--neon-purple)!important;
+}
+.profile-control button:hover,.profile-control button:focus-visible,
+.public-profile button:hover,.guestbook button:hover{
+  border-color:var(--neon-pink)!important;color:#fff!important;
+  background:rgba(255,46,158,.16)!important;
+}
+.profile-tabs button.active,.profile-control .active{
+  background:var(--neon-pink)!important;color:#fff!important;
+  border-color:#1c1c22!important;
+}
+
+/* Rádio: seções e Sintonizar em rosa/roxo (sem ciano/verde-limão) */
+.radio-kicker,.radio-bloco-titulo,.radio-log-titulo,.radio-topo{
+  color:var(--neon-pink-soft)!important;
+}
+.radio-titulo::before{color:var(--neon-pink)!important}
+.radio-play{
+  background:var(--neon-pink)!important;color:#fff!important;
+  border:3px solid #1c1c22!important;border-radius:0!important;
+  box-shadow:5px 5px 0 rgba(0,0,0,.55)!important;
+}
+.radio-play[aria-pressed="true"]{
+  background:transparent!important;color:var(--neon-pink-soft)!important;
+  border-color:var(--neon-pink)!important;box-shadow:none!important;
+}
+.radio-play:focus-visible{outline:2px solid var(--neon-purple)!important;outline-offset:3px}
+.radio-aviso{color:#d8c8f2!important}
+.radio-selo,.radio-freq,.radio-sinal-txt{color:var(--neon-pink-soft)!important}
+
+/* Selo do NPC na Praça sem verde-limão */
+.plaza-npc-live>span{color:var(--neon-pink-soft)!important}
+.plaza-npc-live .plaza-npc-chip{color:#fff!important}

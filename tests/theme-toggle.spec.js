@@ -32,7 +32,7 @@ async function gotoHome(page) {
   await page.goto('/', { waitUntil: 'domcontentloaded' });
   await page.waitForSelector('[data-open-auth]', { state: 'visible' });
   await page.waitForFunction(() => document.documentElement.dataset.avessoPolish === '20261003-polish8');
-  await page.waitForFunction(() => document.documentElement.dataset.avessoUi === '20261003-ui2');
+  await page.waitForFunction(() => document.documentElement.dataset.avessoUi === '20261213-ilha1');
 }
 
 function isMobileViewport(page) {
@@ -58,9 +58,16 @@ async function waitForAcid(page, acid) {
   await page.waitForFunction((expected) => getComputedStyle(document.documentElement).getPropertyValue('--acid').trim() === expected, acid);
 }
 
+const THEME_BY_ACID = { [GREEN]: 'verde', [PURPLE]: 'roxo', [NEON]: 'neon' };
+async function pickThemeFromIsland(page, acid) {
+  // A ilha abre no botão e a escolha é pelo nome do tema.
+  await expect(page.locator('.avesso-theme-island')).toBeVisible();
+  await page.locator(`[data-avesso-theme-option="${THEME_BY_ACID[acid]}"]`).click();
+  await waitForAcid(page, acid);
+}
 async function clickHeaderToggleAndWaitFor(page, acid) {
   await page.locator('.site-header [data-avesso-theme-toggle]').click();
-  await waitForAcid(page, acid);
+  await pickThemeFromIsland(page, acid);
 }
 
 async function waitForMobileThemeRow(page) {
@@ -104,7 +111,7 @@ test('a escolha roxa persiste após recarregar', async ({ page }) => {
   await clickHeaderToggleAndWaitFor(page, PURPLE);
   await page.reload({ waitUntil: 'domcontentloaded' });
   await page.waitForSelector('[data-open-auth]', { state: 'visible' });
-  await page.waitForFunction(() => document.documentElement.dataset.avessoUi === '20261003-ui2');
+  await page.waitForFunction(() => document.documentElement.dataset.avessoUi === '20261213-ilha1');
   // A folha do roxo é injetada pelo <head> de forma síncrona, mas o
   // arquivo carrega de forma assíncrona: esperar a aplicação real antes
   // de ler o estado, senão a leitura pode pegar o verde da base.
@@ -156,7 +163,7 @@ test('o botão do header logado (desktop) ou a linha do menu (mobile) também al
     await expect(themeRow).toBeVisible();
     // A linha não fecha o menu ao clicar: o tema muda na hora, visível.
     await themeRow.click();
-    await waitForAcid(page, PURPLE);
+    await pickThemeFromIsland(page, PURPLE);
     const state = await readThemeState(page);
     expect(state.datasetTheme).toBe('poster-rockstar');
     expect(state.stored).toBe('roxo');
@@ -196,10 +203,24 @@ test('o botão do header logado (desktop) ou a linha do menu (mobile) também al
   expect(boxes.overlap).toBe(false);
   expect(boxes.hitIsToggle).toBe(true);
   await barToggle.click();
-  await waitForAcid(page, PURPLE);
+  await pickThemeFromIsland(page, PURPLE);
   const state = await readThemeState(page);
   expect(state.datasetTheme).toBe('poster-rockstar');
   expect(state.stored).toBe('roxo');
   expect(state.headerLabel).toBe('tema: roxo');
   expect(state.barLabel).toBe('tema: roxo');
+});
+
+
+test('a ilha mostra os nomes do mundo e fecha com Esc', async ({ page }) => {
+  await gotoHome(page);
+  await page.locator('.site-header [data-avesso-theme-toggle]').click();
+  const island = page.locator('.avesso-theme-island');
+  await expect(island).toBeVisible();
+  await expect(island).toContainText('SISTEMA VIVO');
+  await expect(island).toContainText('ARQUIVO MORTO');
+  await expect(island).toContainText('ESTAÇÃO PIRATA');
+  await expect(page.locator('[data-avesso-theme-option="verde"]')).toHaveAttribute('aria-checked', 'true');
+  await page.keyboard.press('Escape');
+  await expect(island).toHaveCount(0);
 });
