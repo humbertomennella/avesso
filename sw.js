@@ -1,5 +1,5 @@
 const PUBLIC_IMAGE_CACHE='avesso-public-images-v2';
-const SHELL_CACHE='avesso-shell-v40';
+const SHELL_CACHE='avesso-shell-v41';
 // Só o código do player entra no shell offline; os MP3 de
 // assets/trilha/ (~30 MB) ficam fora e chegam pela rede, faixa a faixa.
 const SHELL_ASSETS=[
@@ -64,11 +64,20 @@ self.addEventListener('activate',event=>event.waitUntil((async()=>{
   const keys=await caches.keys();
   // Limpeza total dos shells antigos: aparelho com JS velho preso em
   // cache volta a receber só arquivos novos (network-first + purge).
-  await Promise.all(keys.filter(key=>
+  const stale=keys.filter(key=>
     (key.startsWith('avesso-public-images-')&&key!==PUBLIC_IMAGE_CACHE)||
     (key.startsWith('avesso-shell-')&&key!==SHELL_CACHE)
-  ).map(key=>caches.delete(key)));
+  );
+  await Promise.all(stale.map(key=>caches.delete(key)));
   await self.clients.claim();
+  // Havia shell antigo: força cada aba aberta a recarregar uma vez já
+  // com o código novo — aba presa no splash/loop não se conserta sozinha.
+  if(stale.length){
+    const windows=await self.clients.matchAll({type:'window',includeUncontrolled:true});
+    await Promise.all(windows.map(client=>{
+      try{return client.navigate(client.url);}catch{return null;}
+    }));
+  }
 })()));
 
 // Push: a URL do payload só pode navegar dentro da própria origem/escopo.

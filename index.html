@@ -15,7 +15,7 @@
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://esm.sh; style-src 'self' https://fonts.googleapis.com 'unsafe-inline'; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob: https:; media-src 'self' blob: https://uibhdikfgjnzljhuflxx.supabase.co; connect-src 'self' https://uibhdikfgjnzljhuflxx.supabase.co wss://uibhdikfgjnzljhuflxx.supabase.co; frame-src https://www.youtube-nocookie.com https://open.spotify.com; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, interactive-widget=resizes-content" />
   <meta name="theme-color" content="#090b0c" />
-  <meta name="avesso-build" content="20261213-perf1" />
+  <meta name="avesso-build" content="20261213-cache1" />
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
@@ -33,7 +33,14 @@
   <link rel="stylesheet" href="desktop-ux.css?v=20261213-largura1" />
   <link rel="stylesheet" href="avesso-effects.css?v=20261211-efeito1" />
   <link rel="stylesheet" href="trilha-player.css?v=20261213-toasttopo1" />
-  <script src="boot.js?v=20261213-splash1"></script>
+  <style id="avesso-splash-css-kill">
+    /* Splash some por CSS puro, sem depender de JS: mesmo com a thread
+       principal saturada ou JS velho em cache, o overlay some em 3s. */
+    @keyframes avessoSplashCssKill{to{opacity:0;visibility:hidden;pointer-events:none}}
+    #avesso-login-glitch{display:none!important;animation:avessoSplashCssKill .01s linear 3s forwards}
+    #avesso-build-stamp{position:fixed;left:6px;bottom:4px;z-index:2147483000;font:9px/1 monospace;color:#8a8a8a;opacity:.55;pointer-events:none}
+  </style>
+  <script src="boot.js?v=20261213-cache1"></script>
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='8' fill='%23d8ff3e'/%3E%3Cpath d='M13 16h38L32 51z' fill='%23090b0c'/%3E%3C/svg%3E" />
   <link rel="stylesheet" href="radio-avesso.css?v=20261212-radio4" />
   <link rel="stylesheet" href="npc-sala.css?v=20261212-npcsala1" />
@@ -171,5 +178,6 @@
   <script src="praca-player-mobile.js?v=20261213-perf1"></script>
   <script src="player-arrastavel-mobile.js?v=20261212-arrasta2"></script>
   <script src="praca-viva.js?v=20261213-praca2"></script>
+<div id="avesso-build-stamp" aria-hidden="true">build 20261213-cache1</div>
 </body>
 </html>
