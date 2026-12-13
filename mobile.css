@@ -3275,3 +3275,28 @@
     gap:4px!important;
   }
 }
+
+/* NOTIFICAÇÕES NO TOPO 2026-12-13 (mobile): abaixo da barra superior,
+   longe do player e da nav inferior, sem cobrir o compositor. */
+@media (max-width:900px){
+  .world-encounter-float,
+  .social-notifications{
+    top:calc(76px + env(safe-area-inset-top))!important;
+    bottom:auto!important;
+    left:8px!important;
+    right:8px!important;
+    width:auto!important;
+    max-width:none!important;
+  }
+  .toast{
+    top:calc(76px + env(safe-area-inset-top))!important;
+    bottom:auto!important;
+    left:10px!important;
+    right:10px!important;
+    width:auto!important;
+    max-width:none!important;
+    transform:translateY(-180px)!important;
+    text-align:center!important;
+  }
+  .toast.show{transform:translateY(0)!important}
+}
