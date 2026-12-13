@@ -89,3 +89,57 @@
         navigator.serviceWorker.getRegistration().then(function(r){if(r)r.update();}).catch(function(){});
       }
     })();
+
+
+// Boot leve (2026-12-13): folhas pesadas (praca-viva.css 1,3MB com artes
+// embutidas, sprite de avessícones 253KB) e módulos não-críticos
+// (desktop-ux no mobile, rádio, player da trilha, arrasto) NÃO bloqueiam
+// mais a primeira pintura nem o feed. Carregam em idle, depois do feed
+// renderizar ou no máximo em ~2,5s — funcionalidade adiada, não removida.
+(function(){
+  var done=false;
+  function loadDeferred(){
+    if(done)return;done=true;
+    document.querySelectorAll('link[data-defer-css]').forEach(function(link){
+      link.rel='stylesheet';
+    });
+    var mobile=window.matchMedia&&window.matchMedia('(max-width:820px)').matches;
+    var scripts=[].slice.call(document.querySelectorAll('script[data-defer-src]'));
+    (function next(){
+      var el=scripts.shift();if(!el)return;
+      var src=el.getAttribute('data-defer-src');
+      if(mobile&&src.indexOf('desktop-ux.js')===0)return next();
+      var s=document.createElement('script');s.src=src;
+      s.onload=next;s.onerror=next;
+      document.body.appendChild(s);
+    })();
+  }
+  function schedule(){
+    if(window.requestIdleCallback)requestIdleCallback(loadDeferred,{timeout:2500});
+    else setTimeout(loadDeferred,1200);
+  }
+  if(document.readyState==='complete')schedule();
+  else window.addEventListener('load',schedule,{once:true});
+  // Se o usuário for direto para a Praça/habitantes, carrega já.
+  document.addEventListener('click',function(e){
+    if(e.target.closest&&e.target.closest('[data-app-tab="plaza"],[data-app-tab="characters"]'))loadDeferred();
+  },true);
+  // Watchdog do feed, independente do app.js: status preso em
+  // conectando/carregando sem posts por 9s vira erro com retry visível.
+  var since=0;
+  setInterval(function(){
+    var st=document.querySelector('#feed-status');
+    var list=document.querySelector('#feed-list');
+    var app=document.querySelector('#app-view');
+    var stuck=st&&app&&!app.classList.contains('hidden')&&!st.classList.contains('hidden')
+      &&/conectando|carregando/i.test(st.textContent||'')&&!(list&&list.children.length);
+    if(!stuck){since=0;return;}
+    if(!since)since=Date.now();
+    if(Date.now()-since>=9000){
+      since=0;
+      st.innerHTML='o feed demorou demais. <button type="button" data-feed-boot-retry>tentar de novo</button>';
+      var btn=st.querySelector('[data-feed-boot-retry]');
+      if(btn)btn.addEventListener('click',function(){location.reload();});
+    }
+  },1000);
+})();
