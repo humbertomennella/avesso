@@ -2552,7 +2552,11 @@ async function enterApp(){
   setTimeout(()=>{if(!onboardingNeeded())handleAvessoDeepLink().catch(error=>console.error('deep link',error));},260);
 
   // Se algum subsistema externo travar, o feed continua funcionando.
-  (async()=>{
+  // Mobile leve (13/12/2026): o boot secundário (admin, mundo, realtime,
+  // presença, notificações, Torre) espera o feed renderizar no celular
+  // em vez de disputar a thread com ele. Teto de 3,5s: nada fica sem
+  // ligar, só entra depois do essencial.
+  const secondaryBoot=async()=>{
     try{await loadAdminAccess();}catch(error){console.error('admin access boot',error);}
     try{await loadOwnModeration();}catch(error){console.error('moderation boot',error);}
     try{setupOnlineFriendsDock();}catch(error){console.error('friends dock boot',error);}
@@ -2579,7 +2583,17 @@ async function enterApp(){
     setTimeout(()=>{try{notifyPendingFriendRequests();}catch{}},900);
     setTimeout(()=>{try{loadStaffNotifications();}catch{}},1100);
     setTimeout(()=>{try{askWorldCharacter('login',{action_type:'login',surface:'app'});}catch{}},1400);
-  })();
+  };
+  if(window.matchMedia&&window.matchMedia('(max-width:820px)').matches){
+    const startedAt=Date.now();
+    const waitFeed=()=>{
+      if($('#feed-list')?.children?.length||Date.now()-startedAt>=3500){
+        if(window.requestIdleCallback)requestIdleCallback(()=>secondaryBoot(),{timeout:1500});
+        else setTimeout(secondaryBoot,300);
+      }else setTimeout(waitFeed,250);
+    };
+    waitFeed();
+  }else secondaryBoot();
 
   // Watchdog: nunca deixar a tela presa eternamente em "conectando".
   setTimeout(()=>{

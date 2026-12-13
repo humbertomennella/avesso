@@ -104,7 +104,8 @@
   // aparelho saturava a thread e congelava o toque. Carregam sob
   // demanda (Praça/habitantes/rádio/paleta) ou, no desktop, em idle.
   var lightDone=false, heavyDone=false;
-  var HEAVY_CSS=/praca-viva\.css|emoticons-oficiais\.css|npc-sala\.css|radio-avesso\.css/;
+  var HEAVY_CSS=/praca-viva\.css|emoticons-oficiais\.css|npc-sala\.css|radio-avesso\.css|praca-chat-mobile\.css/;
+  var LIGHT_CSS=/trilha-player\.css|player-arrastavel-mobile\.css/;
   var HEAVY_JS=/praca-viva\.js|radio-avesso\.js/;
   function loadScripts(list){
     (function next(){
@@ -115,6 +116,9 @@
   }
   function loadLight(){
     if(lightDone)return;lightDone=true;
+    document.querySelectorAll('link[data-defer-css]').forEach(function(link){
+      if(LIGHT_CSS.test(link.getAttribute('href')||''))link.rel='stylesheet';
+    });
     var mobile=window.matchMedia&&window.matchMedia('(max-width:820px)').matches;
     var scripts=[].slice.call(document.querySelectorAll('script[data-defer-src]')).filter(function(el){
       var src=el.getAttribute('data-defer-src');
@@ -186,7 +190,7 @@
   setInterval(function(){
     if(!dirty)return;dirty=false;
     var stamp=document.querySelector('#avesso-build-stamp');
-    var txt='build 20261213-regressao1 · lt '+lt+' pior '+worst+'ms · toque: '+last;
+    var txt='build 20261213-mobileleve1 · lt '+lt+' pior '+worst+'ms · toque: '+last;
     if(stamp&&stamp.textContent!==txt)stamp.textContent=txt;
   },700);
 })();

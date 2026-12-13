@@ -160,9 +160,23 @@ function bindReducedMotion(){
 }
 
 function loadAccountCenter(){
-  window.setTimeout(()=>{
-    import(`./account-center.js?v=${POLISH_VERSION}`).catch(error=>console.error('account center boot',error));
-  },0);
+  const load=()=>import(`./account-center.js?v=${POLISH_VERSION}`).catch(error=>console.error('account center boot',error));
+  const mobile=window.matchMedia&&window.matchMedia('(max-width:820px)').matches;
+  const recovery=/[?&#](recovery|type=recovery)/.test(location.href);
+  if(!mobile||recovery){window.setTimeout(load,0);return;}
+  // Mobile leve (13/12/2026): centro de conta (exportar/excluir/sessões
+  // + observer no body) só entra sob demanda — abrir Canto/perfil ou
+  // a tela de autenticação (botão "esqueci a senha" mora lá). Recurso
+  // adiado, não removido.
+  let done=false;
+  const onDemand=event=>{
+    if(done)return;
+    if(!event.target.closest?.('[data-open-auth],[data-app-tab="profile"],[data-app-tab="settings"]'))return;
+    done=true;
+    document.removeEventListener('click',onDemand,true);
+    load();
+  };
+  document.addEventListener('click',onDemand,true);
 }
 
 function boot(){
