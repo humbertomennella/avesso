@@ -1914,9 +1914,22 @@ function avatarHtml(url,name='?'){
 }
 function renderNavAvatar(){ const el=$('#nav-avatar'); if(el)el.innerHTML=avatarHtml(state.profile?.avatar_url,state.profile?.display_name||'?'); }
 function characterSpriteClass(character){ return ''; }
+/* Habitantes: artes pixel-art enviadas por Humberto (13 dez 2026) vencem o
+   avatar_url do banco em notificações, interações, mensagens e retratos.
+   Arte única embutida como variável CSS em praca-viva.css. */
+const HABITANTE_ARTE_NOVA={algo:'arte-algo','404':'arte-404',rei_engajamento:'arte-rei',aquele_le_tudo:'arte-aquele',alem:'arte-alem'};
+const HABITANTE_ARTE_VAR={npc:'--npc-arte-nova',algo:'--arte-algo','404':'--arte-404',rei_engajamento:'--arte-rei',aquele_le_tudo:'--arte-aquele',alem:'--arte-alem'};
+function characterArtAvatar(slug){
+  const varName=HABITANTE_ARTE_VAR[slug];
+  if(!varName)return '';
+  const raw=getComputedStyle(document.documentElement).getPropertyValue(varName).trim();
+  const match=raw.match(/url\(["']?(data:[^"')]+)["']?\)/);
+  return match?match[1]:'';
+}
 function characterVisual(character,extra=''){
-  /* NPC: avatar é a arte nova enviada por Humberto (13 dez 2026), não o robô do banco. */
   if(character?.slug==='npc')return `<span class="character-hq npc-avatar-novo ${extra}" role="img" aria-label="${escapeAttr(character?.name||'NPC')}"></span>`;
+  const arte=HABITANTE_ARTE_NOVA[character?.slug];
+  if(arte)return `<span class="character-hq habitante-arte-nova ${arte} ${extra}" role="img" aria-label="${escapeAttr(character?.name||'Habitante')}"></span>`;
   const src=characterImage(character);
   return `<img class="character-hq ${extra}" src="${escapeAttr(src)}" alt="${escapeAttr(character?.name||'Habitante')}" loading="lazy">`;
 }
@@ -2051,6 +2064,7 @@ function deliverAqueleReaction(payload){
     socialNotify({
       title:'Aquele que Lê Tudo',
       body:payload.interaction.body,
+      avatar:characterArtAvatar(payload.character.slug||'aquele_le_tudo'),
       kind:'world',
       sound:false
     });
@@ -7681,7 +7695,7 @@ function subscribeRealtime(){
         renderTowerEventCard(event);
         if(state.tab==='tower')renderTowerPage();
         if(event.config?.importance==='important'){
-          socialNotify({title:'♛ Torre do Engajamento',body:event.title||'O Rei publicou algo que, contra as probabilidades, merece atenção.',kind:'world',target:{type:'tab',id:'tower'}});
+          socialNotify({title:'♛ Torre do Engajamento',body:event.title||'O Rei publicou algo que, contra as probabilidades, merece atenção.',avatar:characterArtAvatar('rei_engajamento'),kind:'world',target:{type:'tab',id:'tower'}});
         }
         return;
       }
