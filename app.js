@@ -1915,6 +1915,8 @@ function avatarHtml(url,name='?'){
 function renderNavAvatar(){ const el=$('#nav-avatar'); if(el)el.innerHTML=avatarHtml(state.profile?.avatar_url,state.profile?.display_name||'?'); }
 function characterSpriteClass(character){ return ''; }
 function characterVisual(character,extra=''){
+  /* NPC: avatar é a arte nova enviada por Humberto (13 dez 2026), não o robô do banco. */
+  if(character?.slug==='npc')return `<span class="character-hq npc-avatar-novo ${extra}" role="img" aria-label="${escapeAttr(character?.name||'NPC')}"></span>`;
   const src=characterImage(character);
   return `<img class="character-hq ${extra}" src="${escapeAttr(src)}" alt="${escapeAttr(character?.name||'Habitante')}" loading="lazy">`;
 }
