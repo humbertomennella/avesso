@@ -482,3 +482,55 @@ html.avesso-short-viewport #auth-dialog .auth-intro-copy p{
     left:10px!important;
   }
 }
+
+/* LARGURA TOTAL 2026-12-13: shell, topbar e conteúdo usam a tela inteira
+   ao lado da sidebar, sem teto de 1840/1080px e sem faixa morta à direita.
+   Este bloco fica no fim do polish.css porque ele é injetado por último
+   (config -> polish.js), depois do praca-viva.css do index: era ele que
+   vencia a cascata e segurava a Praça em ~1212px ao vivo. */
+@media (min-width:821px){
+  body:not(.avesso-own-corner):not(.avesso-public-corner) #app-view.app-shell,
+  body.avesso-own-corner #app-view.app-shell,
+  body.avesso-public-corner #app-view.app-shell{
+    width:100%!important;
+    max-width:none!important;
+    margin:0!important;
+    grid-template-columns:var(--avesso-desktop-nav) minmax(0,1fr) var(--avesso-desktop-aside)!important;
+    justify-content:stretch!important;
+    column-gap:var(--avesso-desktop-gap)!important;
+    padding:18px 12px 42px!important;
+  }
+  body.desktop-nav-collapsed:not(.avesso-own-corner):not(.avesso-public-corner) #app-view.app-shell{
+    grid-template-columns:92px minmax(0,1fr) var(--avesso-desktop-aside)!important;
+  }
+  body:not(.avesso-own-corner):not(.avesso-public-corner) #app-view.app-shell .feed-column,
+  body.avesso-own-corner #app-view.app-shell .feed-column,
+  body.avesso-public-corner #app-view.app-shell .feed-column{
+    grid-column:2!important;
+    width:100%!important;
+    max-width:none!important;
+    min-width:0!important;
+    justify-self:stretch!important;
+  }
+  body:not(.avesso-own-corner):not(.avesso-public-corner) #app-view.app-shell>.app-nav,
+  body.avesso-own-corner #app-view.app-shell>.app-nav,
+  body.avesso-public-corner #app-view.app-shell>.app-nav{left:12px!important}
+  body:not(.avesso-own-corner):not(.avesso-public-corner) #app-view.app-shell>.app-aside{right:12px!important}
+  /* Praça: aside fora, janela até a borda direita */
+  body:not(.avesso-own-corner):not(.avesso-public-corner) #app-view.app-shell:has(.plaza-conceito){
+    grid-template-columns:var(--avesso-desktop-nav) minmax(0,1fr)!important;
+  }
+  body.desktop-nav-collapsed #app-view.app-shell:has(.plaza-conceito){
+    grid-template-columns:92px minmax(0,1fr)!important;
+  }
+  body #app-view.app-shell:has(.plaza-conceito) .app-aside{display:none!important}
+  /* Canto próprio/público na mesma largura total */
+  body.avesso-own-corner #app-view.app-shell,
+  body.avesso-public-corner #app-view.app-shell{
+    grid-template-columns:var(--avesso-desktop-nav) minmax(0,1fr)!important;
+  }
+  body.avesso-own-corner.desktop-nav-collapsed #app-view.app-shell,
+  body.avesso-public-corner.desktop-nav-collapsed #app-view.app-shell{
+    grid-template-columns:92px minmax(0,1fr)!important;
+  }
+}
