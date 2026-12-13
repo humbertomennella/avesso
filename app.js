@@ -2,7 +2,14 @@ import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.57.4';
 import { SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY } from './config.js';
 import { AVESSO_GIFS } from './gif-library.js';
 
-const supabase = createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY);
+const supabase = createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, {
+  auth: {
+    // Várias abas abertas disputando o lock de auth travavam sessão e
+    // consultas no celular. Teto curto: se o lock não vier, a operação
+    // falha rápido e os fallbacks/timeouts do feed assumem.
+    lockAcquireTimeout: 3000
+  }
+});
 // O script anti-flash do index.html esconde a tela inicial antes da
 // primeira pintura quando há sessão salva; esta marca diz a ele que o
 // app subiu, para o temporizador de segurança não reexibir a landing.
@@ -3125,17 +3132,37 @@ function scheduleFeedRefresh(delay=220){
   },Math.max(60,Number(delay)||220));
 }
 
-async function loadFeed({append=false}={}){
+let feedLoadInFlight=false;
+let feedLoadQueued=false;
+async function loadFeed(options={}){
+  // Uma carga por vez: refresh realtime durante uma carga não reinicia
+  // o feed do zero (era o que mantinha o skeleton para sempre quando
+  // eventos chegavam em sequência); agenda uma única recarga ao fim.
+  if(feedLoadInFlight){feedLoadQueued=true;return;}
+  feedLoadInFlight=true;
+  try{await loadFeedInner(options);}
+  finally{
+    feedLoadInFlight=false;
+    if(feedLoadQueued){feedLoadQueued=false;if(isFeedTab())loadFeed();}
+  }
+}
+async function loadFeedInner({append=false}={}){
   if(!isFeedTab())return;
   if(append&&(!state.feedHasMore||state.feedLoadingMore))return;
   const viewVersion=state.viewVersion;
   const requestedTab=state.tab;
   const status=$('#feed-status');
   if(!append){
-    state.feedLoadedPosts=[];state.feedCursor=null;state.feedHasMore=true;
-    feedThreadSnapshot={responses:{},characters:{},reactions:{}};
-    status.classList.remove('hidden');
-    status.textContent='carregando o que acabou de acontecer...';
+    state.feedCursor=null;state.feedHasMore=true;
+    // Não apaga os posts já na tela durante o refresh: skeleton só
+    // quando a lista está realmente vazia.
+    const listEmpty=!$('#feed-list')?.children?.length;
+    if(listEmpty){
+      state.feedLoadedPosts=[];
+      feedThreadSnapshot={responses:{},characters:{},reactions:{}};
+      status.classList.remove('hidden');
+      status.textContent='carregando o que acabou de acontecer...';
+    }
     algoSay('feed_loading');
   }else{
     state.feedLoadingMore=true;
@@ -3244,6 +3271,16 @@ function renderFeedError(){
 }
 function renderFeed(posts,threadData={responses:{},characters:{},reactions:{}}){
   if(!isFeedTab())return;
+  try{renderFeedInner(posts,threadData);}
+  catch(err){
+    console.error('AVESSO renderFeed',err);
+    logClientError('renderFeed: '+(err?.message||err),{type:'render_feed'});
+    const status=$('#feed-status');
+    if(status)status.classList.add('hidden');
+    renderFeedError();
+  }
+}
+function renderFeedInner(posts,threadData={responses:{},characters:{},reactions:{}}){
   const list=$('#feed-list');
   if(!posts.length){
     list.innerHTML='<div class="feed-status" data-feed-empty>nada por aqui ainda</div>';
