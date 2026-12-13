@@ -189,7 +189,7 @@ jobs:
           npm install --no-save @playwright/test@1.55.0
           npx playwright install --with-deps chromium firefox webkit
       - name: Executar smoke tests multi-navegador em desktop e mobile
-        run: npx playwright test --workers=1
+        run: npx playwright test --workers=4
   deploy:
     if: github.event_name != 'pull_request'
     environment:
