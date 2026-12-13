@@ -48,3 +48,26 @@
         }
       },10000);
     })();
+
+    // Watchdog do splash, independente do app.js: o overlay
+    // "SINTONIZANDO O AVESSO…" some em até ~3s garantido. A animação
+    // CSS roda no compositor mesmo com a thread principal saturada
+    // (loop antigo nas abas abertas estrangulava o setTimeout de
+    // remoção); o intervalo remove o nó do DOM e o toque dispensa.
+    (function(){
+      var st=document.createElement('style');
+      st.id='avesso-splash-watchdog';
+      st.textContent='@keyframes avessoSplashKill{to{opacity:0;visibility:hidden}}'
+        +'#avesso-login-glitch{animation:avessoSplashKill .01s linear 3s forwards}';
+      document.head.appendChild(st);
+      var born=0;
+      setInterval(function(){
+        var o=document.querySelector('#avesso-login-glitch');
+        if(!o){born=0;return;}
+        if(!born)born=Date.now();
+        if(Date.now()-born>=3000)o.remove();
+      },250);
+      document.addEventListener('pointerdown',function(){
+        document.querySelector('#avesso-login-glitch')?.remove();
+      },true);
+    })();
