@@ -362,10 +362,26 @@ function officialEmoticonHtml(slug){
   return '<span class="av-emo" role="img" aria-label=":'+'av-'+slug+':" title=":'+'av-'+slug+':" style="background-position:'+x+'% '+y+'%"></span>';
 }
 function avessoEmoticonButtons(attribute='data-emoticon-value'){
-  const official=AVESSO_OFFICIAL_EMOTICONS.map(slug=>`<button type="button" class="av-emo-choice" ${attribute}=":av-${slug}:" title=":av-${slug}:">${officialEmoticonHtml(slug)}</button>`).join('');
-  const native=AVESSO_EMOTICONS.map(value=>`<button type="button" ${attribute}="${escapeAttr(value)}" title="inserir ${escapeAttr(value)}">${escapeHtml(value)}</button>`).join('');
-  const custom=(state.customEmoticons||[]).map(item=>`<button type="button" class="custom-emoticon-choice" ${attribute}="${escapeAttr(item.token)}" title="${escapeAttr(item.name)}"><img src="${escapeAttr(item.url)}" alt="${escapeAttr(item.token)}"></button>`).join('');
-  return official+native+custom;
+  const official=AVESSO_OFFICIAL_EMOTICONS.map(slug=>`<button type="button" class="av-emo-choice" ${attribute}=":av-${slug}:" data-av-emo-name="${slug} ${slug.replace(/-/g,' ')}" title=":av-${slug}:">${officialEmoticonHtml(slug)}</button>`).join('');
+  const native=AVESSO_EMOTICONS.map(value=>`<button type="button" ${attribute}="${escapeAttr(value)}" data-av-emo-name="${escapeAttr(value)}" title="inserir ${escapeAttr(value)}">${escapeHtml(value)}</button>`).join('');
+  const custom=(state.customEmoticons||[]).map(item=>`<button type="button" class="custom-emoticon-choice" ${attribute}="${escapeAttr(item.token)}" data-av-emo-name="${escapeAttr(item.name+' '+item.token)}" title="${escapeAttr(item.name)}"><img src="${escapeAttr(item.url)}" alt="${escapeAttr(item.token)}"></button>`).join('');
+  if(!document.documentElement.dataset.avessoEmoticonSearch){
+    document.documentElement.dataset.avessoEmoticonSearch='1';
+    document.addEventListener('input',e=>{
+      const input=e.target.closest?.('.av-emo-search'); if(!input)return;
+      const palette=input.closest('.feed-emoticon-palette,.dm-emoticon-grid,.dm-emoticon-palette'); if(!palette)return;
+      const norm=v=>String(v||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[:_-]+/g,' ').trim();
+      const q=norm(input.value); let shown=0;
+      palette.querySelectorAll('.av-emo-grid > button').forEach(b=>{
+        const hit=!q||norm((b.dataset.avEmoName||'')+' '+(b.title||'')).includes(q);
+        b.classList.toggle('av-emo-hidden',!hit); if(hit)shown++;
+      });
+      const count=palette.querySelector('.av-emo-count');
+      if(count)count.textContent=q?shown+' encontrado'+(shown===1?'':'s'):'80 oficiais · role ↓';
+    });
+    document.addEventListener('click',e=>{ if(e.target.closest?.('.av-emo-search'))e.stopPropagation(); },true);
+  }
+  return `<div class="av-emo-search-row"><input type="search" class="av-emo-search" placeholder="buscar avessícone…" aria-label="Buscar avessícone" autocomplete="off"><span class="av-emo-count">80 oficiais · role ↓</span></div><div class="av-emo-grid" role="listbox" aria-label="Avessícones oficiais">${official}${native}${custom}</div>`;
 }
 function renderEmoticonText(value=''){
   let html=escapeHtml(value);
