@@ -37,7 +37,7 @@
     /* Splash some por CSS puro, sem depender de JS: mesmo com a thread
        principal saturada ou JS velho em cache, o overlay some em 3s. */
     @keyframes avessoSplashCssKill{to{opacity:0;visibility:hidden;pointer-events:none}}
-    #avesso-login-glitch{animation:avessoSplashCssKill .01s linear 3s forwards}
+    #avesso-login-glitch{display:none!important;animation:avessoSplashCssKill .01s linear 3s forwards}
     #avesso-build-stamp{position:fixed;left:6px;bottom:4px;z-index:2147483000;font:9px/1 monospace;color:#8a8a8a;opacity:.55;pointer-events:none}
   </style>
   <script src="boot.js?v=20261213-cache1"></script>
