@@ -24,6 +24,14 @@ function toast(message){
 }
 
 let connectionBannerTimer=null;
+// Saúde por canal: vários canais realtime dividem o banner. Um canal
+// fechado de propósito (sair da Praça, logout) não é "rede instável";
+// a faixa só aparece se algum canal desejado estiver realmente fora.
+const connectionSources=new Map();
+function clearConnectionSource(source){
+  if(!connectionSources.delete(source))return;
+  if(![...connectionSources.values()].includes(false)&&navigator.onLine)setConnectionHealth('online');
+}
 function ensureConnectionBanner(){
   let banner=$('#connection-status-banner');
   if(banner)return banner;
@@ -36,7 +44,12 @@ function ensureConnectionBanner(){
   document.body.appendChild(banner);
   return banner;
 }
-function setConnectionHealth(mode='online',message=''){
+function setConnectionHealth(mode='online',message='',source=null){
+  if(source){
+    if(mode==='online')connectionSources.set(source,true);
+    else if(mode==='reconnecting')connectionSources.set(source,false);
+    if(mode==='online'&&[...connectionSources.values()].includes(false))mode='reconnecting';
+  }
   const banner=ensureConnectionBanner();
   clearTimeout(connectionBannerTimer);
   document.body.dataset.networkState=mode;
@@ -4168,18 +4181,21 @@ async function renderInhabitantsPage(){
     </section>`;
 }
 function stopPlazaRealtime(){
+  clearConnectionSource('plaza');
   if(state.plazaChannel){supabase.removeChannel(state.plazaChannel);state.plazaChannel=null;}
 }
 function startPlazaRealtime(){
   stopPlazaRealtime();
   if(!state.profile?.id)return;
-  state.plazaChannel=supabase.channel(`avesso-plaza-${state.profile.id}-${Date.now()}`)
-    .on('postgres_changes',{event:'*',schema:'public',table:'plaza_messages'},()=>{if(state.tab==='plaza')loadPlazaMessages();})
-    .subscribe(status=>{
+  const plazaChannel=supabase.channel(`avesso-plaza-${state.profile.id}-${Date.now()}`)
+    .on('postgres_changes',{event:'*',schema:'public',table:'plaza_messages'},()=>{if(state.tab==='plaza')loadPlazaMessages();});
+  state.plazaChannel=plazaChannel;
+  plazaChannel.subscribe(status=>{
+      if(state.plazaChannel!==plazaChannel)return;
       const dot=$('#plaza-realtime-status');
       if(dot)dot.textContent=status==='SUBSCRIBED'?'● realtime // conectado':'○ conectando…';
-      if(status==='SUBSCRIBED'&&navigator.onLine)setConnectionHealth('online');
-      else if(['CHANNEL_ERROR','TIMED_OUT','CLOSED'].includes(status)&&navigator.onLine)setConnectionHealth('reconnecting');
+      if(status==='SUBSCRIBED'&&navigator.onLine)setConnectionHealth('online','','plaza');
+      else if(['CHANNEL_ERROR','TIMED_OUT'].includes(status)&&navigator.onLine)setConnectionHealth('reconnecting','','plaza');
     });
 }
 async function loadPlazaMessages(){
@@ -5168,11 +5184,11 @@ function startDirectRealtime(){
     if(state.directChannel!==channel)return;
     state.directChannelStatus=status;
     if(status==='SUBSCRIBED'){
-      if(navigator.onLine)setConnectionHealth('online');
+      if(navigator.onLine)setConnectionHealth('online','','direct');
       pollDirectInbox();
     }
     if(['CHANNEL_ERROR','TIMED_OUT','CLOSED'].includes(status)){
-      if(navigator.onLine)setConnectionHealth('reconnecting');
+      if(navigator.onLine&&status!=='CLOSED')setConnectionHealth('reconnecting','','direct');
       scheduleDirectReconnect();
     }
   });
@@ -7527,8 +7543,8 @@ function subscribeRealtime(){
       if(c)showEncounter({character:c,interaction:{id:row.id,body:row.body,source:row.source}});
     })
     .subscribe(status=>{
-      if(status==='SUBSCRIBED'&&navigator.onLine)setConnectionHealth('online');
-      else if(['CHANNEL_ERROR','TIMED_OUT','CLOSED'].includes(status)&&navigator.onLine)setConnectionHealth('reconnecting');
+      if(status==='SUBSCRIBED'&&navigator.onLine)setConnectionHealth('online','','feed');
+      else if(['CHANNEL_ERROR','TIMED_OUT'].includes(status)&&navigator.onLine)setConnectionHealth('reconnecting','','feed');
     });
 }
 
