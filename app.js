@@ -4132,7 +4132,7 @@ async function renderInhabitantsPage(){
   const abilities={
     algo:'Reordena atenção, observa conversas esquecidas e explica por que o feed fez o que fez. Está tentando desaprender a internet moderna.',
     '404':'No modo CAOS pode visitar, provocar e, quando o motor visual estiver liberado, sabotar a aparência de posts e do seu Canto sem tocar no conteúdo original.',
-    npc:'Circula pela Praça Central, inicia pequenas missões sociais e cutuca conversas que ficaram sem companhia. É humano. Isso explica muita coisa.',
+    npc:'Dono da Praça Central: recebe quem chega, apresenta as pessoas e cutuca conversas que ficaram sem companhia. É humano. Isso explica muita coisa.',
     rei_engajamento:'Invade eventos com métricas, campanhas e ideias de monetização que ninguém pediu. O problema é que ele acha todas excelentes.',
     aquele_le_tudo:'Quebra a quarta parede. Percebe botões, textos, roteiro e decisões de design. Não lê suas mensagens privadas. Nem ele merece esse emprego.',
     alem:'Quase nunca aparece. Surge quando o mundo está estranho demais até para o AVESSO. O restante do arquivo está, convenientemente, ausente.'
@@ -4140,7 +4140,7 @@ async function renderInhabitantsPage(){
   const notes={
     algo:'STATUS: tentando não transformar você em KPI',
     '404':'AVISO: não alimente depois da meia-noite. Também não antes.',
-    npc:'MISSÃO ATUAL: descobrir se existe missão principal',
+    npc:'DONO DA PRAÇA: receber quem chega e apresentar as pessoas',
     rei_engajamento:'META DO TRIMESTRE: monetizar o silêncio',
     aquele_le_tudo:'ELE LEU ESTA LINHA ANTES DE VOCÊ',
     alem:'REGISTRO INCOMPLETO // isso talvez seja intencional'
@@ -4222,6 +4222,16 @@ async function loadPlazaMessages(){
   }).join('')||'<div class="plaza-empty">A praça está vazia. O NPC está fingindo que isso era parte do planejamento urbano.</div>';
   bindProfileLinks();
   log.scrollTop=log.scrollHeight;
+  const lastNpc=[...messages].reverse().find(m=>m.character_id);
+  const speech=$('#npc-speech');
+  if(lastNpc&&speech){
+    speech.textContent='\u201c'+String(lastNpc.body||'').slice(0,160)+'\u201d';
+    if(plazaLastNpcMessageId&&plazaLastNpcMessageId!==lastNpc.id){
+      const stage=$('#npc-stage');
+      if(stage){stage.classList.remove('npc-spoke');void stage.offsetWidth;stage.classList.add('npc-spoke');}
+    }
+    plazaLastNpcMessageId=lastNpc.id;
+  }
 }
 async function sendPlazaMessage(body,forceNpc=false){
   const text=String(body||'').trim().slice(0,280);
@@ -4231,9 +4241,43 @@ async function sendPlazaMessage(body,forceNpc=false){
   trackAction('plaza_chat','plaza',{message:text.slice(0,90)});
   await loadPlazaMessages();
   const mentionNpc=/@?npc\b/i.test(text);
-  if(forceNpc||mentionNpc||Math.random()<0.28){
-    askWorldCharacter('plaza_chat',{character:'npc',silent:true,action_type:'plaza_chat',surface:'plaza',metadata:{message:text,message_id:data.id}}).then(()=>setTimeout(loadPlazaMessages,180));
+  if(forceNpc||mentionNpc||Math.random()<0.45){
+    plazaNpcTyping(true);
+    askWorldCharacter('plaza_chat',{character:'npc',silent:true,action_type:'plaza_chat',surface:'plaza',metadata:{message:text,message_id:data.id}}).then(()=>setTimeout(()=>{plazaNpcTyping(false);loadPlazaMessages();},180));
   }
+}
+
+let plazaPresenceTimer=null;
+let plazaLastNpcMessageId=null;
+function plazaNpcTyping(on){
+  const t=$('#plaza-typing'); if(t)t.hidden=!on;
+  const stage=$('#npc-stage'); if(stage)stage.classList.toggle('npc-talking',!!on);
+}
+async function loadPlazaPresence(){
+  const box=$('#plaza-presence'); if(!box||state.tab!=='plaza')return;
+  const nowIso=new Date().toISOString();
+  const {data,error}=await supabase.from('profiles')
+    .select('id,display_name,handle,avatar_url,presence_mode')
+    .gt('online_until',nowIso).neq('presence_mode','invisible')
+    .order('last_seen',{ascending:false}).limit(14);
+  if(error||state.tab!=='plaza')return;
+  const people=(data||[]).filter(p=>p.id!==state.profile.id);
+  const total=(data||[]).length;
+  box.innerHTML=`<span class="plaza-presence-count">● ${total} na praça agora</span>`+
+    (people.length?people.map(p=>`<button class="plaza-presence-person" data-profile-id="${p.id}" title="Ver o Canto de ${escapeAttr(p.display_name||p.handle||'alguém')}">${avatarHtml(p.avatar_url,p.display_name||'?')}<span>${escapeHtml(p.display_name||p.handle||'alguém')}</span></button>`).join('')
+    :'<span class="plaza-presence-empty">só você e o NPC por enquanto — ele não morde, só espera</span>');
+}
+function plazaNpcGreeting(){
+  try{
+    const key='avesso-npc-greet-at';
+    const last=Number(localStorage.getItem(key)||0);
+    if(Date.now()-last<25*60*1000)return;
+    if(Math.random()>0.7)return;
+    localStorage.setItem(key,String(Date.now()));
+    plazaNpcTyping(true);
+    askWorldCharacter('plaza_chat',{character:'npc',silent:true,action_type:'plaza_chat',surface:'plaza',metadata:{event:'plaza_enter',message:'(acabei de entrar na Praça Central)'}})
+      .then(()=>setTimeout(()=>{plazaNpcTyping(false);loadPlazaMessages();},220));
+  }catch{}
 }
 async function renderPlaza(){
   if(state.tab!=='plaza')return;
@@ -4245,23 +4289,33 @@ async function renderPlaza(){
     <div class="plaza-buildings"><i></i><i></i><i></i><i></i><i></i></div>
     <div class="plaza-live-grid">
       <aside class="plaza-npc-live">
-        <span class="plaza-npc-chip" aria-hidden="true">falar com o NPC</span>
-        ${characterVisual(npc,'plaza-npc-hq')}
-        <span>NPC // FIGURANTE EM PROMOÇÃO</span>
-        <div class="plaza-npc-speech">“Oi! Você chegou. A praça estava te esperando — eu sempre espero.”</div>
-        <h2>A praça fica aberta. O roteiro, nem sempre.</h2>
-        <p>Fale <b>@npc</b> no chat ou use um dos atalhos. Ele responde quando lembra que ganhou falas.</p>
-        <div class="plaza-npc-meta"><span><b>ONDE:</b> PRAÇA CENTRAL</span><span><b>MISSÃO ATUAL:</b> DESCOBRIR SE EXISTE MISSÃO PRINCIPAL</span><span><b>RARIDADE:</b> 08 // COMUM, COM ORGULHO</span></div>
-        <div class="plaza-actions"><button data-npc-prompt="Me dê uma missão secundária.">pedir missão</button><button data-npc-prompt="Qual é o rumor de hoje na Praça?">perguntar rumor</button><button data-npc-prompt="NPC, conversa comigo um pouco.">conversar</button></div>
+        <span class="plaza-npc-chip" aria-hidden="true">dono da praça</span>
+        <div class="npc-stage" id="npc-stage" role="button" tabindex="0" aria-label="NPC, dono da Praça Central. Toque para cumprimentar.">
+          <div class="npc-stage-art" role="img" aria-label="Arte oficial do NPC"></div>
+          <span class="npc-stage-live">● na praça agora</span>
+          <i class="npc-pixel p1" aria-hidden="true"></i><i class="npc-pixel p2" aria-hidden="true"></i><i class="npc-pixel p3" aria-hidden="true"></i>
+        </div>
+        <span>NPC // DONO DA PRAÇA</span>
+        <div class="plaza-npc-speech" id="npc-speech">“Oi! Você chegou. A praça estava te esperando — eu sempre espero.”</div>
+        <h2>A praça é de todo mundo. Eu só moro nela.</h2>
+        <p>Aqui você conhece gente, conversa e faz amizade. Fale <b>@npc</b> no chat — eu apresento, puxo assunto e fico de olho em quem chegou.</p>
+        <div class="plaza-npc-meta"><span><b>ONDE:</b> PRAÇA CENTRAL</span><span><b>FUNÇÃO:</b> RECEBER QUEM CHEGA</span><span><b>RARIDADE:</b> 08 // COMUM, COM ORGULHO</span></div>
+        <div class="plaza-actions"><button data-npc-prompt="NPC, conversa comigo um pouco.">conversar</button><button data-npc-prompt="Qual é o rumor de hoje na Praça?">perguntar rumor</button><button data-npc-prompt="NPC, me apresenta pra alguém da praça?">me apresenta pra alguém</button><button data-npc-prompt="NPC, quem tá por aqui hoje?">quem tá por aqui?</button></div>
       </aside>
       <section class="plaza-chat-room">
         <header><div><span class="section-code">PRAÇA // AO VIVO</span><h3>Praça Central</h3></div><span class="live-dot" id="plaza-realtime-status" role="status">○ conectando…</span></header>
+        <div id="plaza-presence" class="plaza-presence" aria-label="Quem está na Praça agora"><span class="plaza-presence-empty">olhando quem está na praça…</span></div>
         <div id="plaza-chat-log" class="plaza-chat-log"></div>
+        <div id="plaza-typing" class="plaza-typing" hidden><span class="plaza-typing-dots"><i></i><i></i><i></i></span> NPC está digitando…</div>
         <form id="plaza-chat-form" class="plaza-chat-form"><input id="plaza-chat-input" maxlength="280" autocomplete="off" placeholder="Fale na Praça... @npc lê isto" aria-label="Mensagem para a Praça Central"><button type="submit" aria-label="Enviar mensagem para a Praça">enviar →</button></form>
       </section>
     </div>
   </section>`;
   await loadPlazaMessages();
+  loadPlazaPresence();
+  clearInterval(plazaPresenceTimer);
+  plazaPresenceTimer=setInterval(()=>{if(state.tab==='plaza')loadPlazaPresence();else clearInterval(plazaPresenceTimer);},60000);
+  plazaNpcGreeting();
   startPlazaRealtime();
   trackAction('plaza_opened','plaza');
   $('#plaza-chat-form').onsubmit=async e=>{
