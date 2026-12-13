@@ -19,6 +19,18 @@
   const player = () => document.querySelector('.trilha-player');
   const mobile = () => window.matchMedia(MQ).matches;
 
+  // Altura real da nav inferior (medida, não chutada): o player
+  // nunca desce para trás dela, nem arrastado nem restaurado.
+  function navReserve() {
+    const nav = document.querySelector('.avesso-mobile-nav');
+    if (!nav || nav.classList.contains('mobile-nav-suppressed')) return 0;
+    const r = nav.getBoundingClientRect();
+    return r.height > 0 && r.bottom > window.innerHeight - 4 ? Math.ceil(r.height) : 0;
+  }
+  function maxTop(height) {
+    return Math.max(MARGIN, window.innerHeight - height - MARGIN - navReserve());
+  }
+
   function loadPos() {
     try {
       const raw = localStorage.getItem(KEY);
@@ -56,7 +68,7 @@
       p.style.removeProperty('width');
     }
     const rect = p.getBoundingClientRect();
-    const top = Math.max(MARGIN, Math.min(pos.top, window.innerHeight - rect.height - MARGIN));
+    const top = Math.max(MARGIN, Math.min(pos.top, maxTop(rect.height)));
     const left = pos.side === 'left' ? MARGIN : window.innerWidth - rect.width - MARGIN;
     p.style.setProperty('left', left + 'px', 'important');
     p.style.setProperty('right', 'auto', 'important');
@@ -114,7 +126,7 @@
     event.preventDefault();
     const rect = p.getBoundingClientRect();
     const left = Math.max(MARGIN, Math.min(event.clientX - drag.offsetX, window.innerWidth - rect.width - MARGIN));
-    const top = Math.max(MARGIN, Math.min(event.clientY - drag.offsetY, window.innerHeight - rect.height - MARGIN));
+    const top = Math.max(MARGIN, Math.min(event.clientY - drag.offsetY, maxTop(rect.height)));
     p.style.setProperty('left', left + 'px', 'important');
     p.style.setProperty('right', 'auto', 'important');
     p.style.setProperty('top', top + 'px', 'important');
@@ -161,8 +173,8 @@
     if (!p || p.dataset.dragWatch) return;
     p.dataset.dragWatch = '1';
     ensureGrip();
-    new MutationObserver(() => { if (!drag) applyPos(); })
-      .observe(p, { attributes: true, attributeFilter: ['class'] });
+    new MutationObserver(() => { ensureGrip(); if (!drag) applyPos(); })
+      .observe(p, { attributes: true, attributeFilter: ['class'], childList: true });
     applyPos();
   }
 
