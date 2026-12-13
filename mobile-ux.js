@@ -24,6 +24,8 @@
   let feedMoreObserver=null;
   let observedLoadMore=null;
   let syncQueued=false;
+  let feedLoadingSince=0;
+  let feedLoadingWatchdog=null;
 
   const escapeHtml=(value='')=>String(value).replace(/[&<>"']/g,c=>({
     '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#039;'
@@ -937,6 +939,23 @@
     const list=q('#feed-list');
     const loading=onFeed()&&status&&!status.classList.contains('hidden')&&/carregando|conectando/i.test(status.textContent||'')&&!list?.children?.length;
     document.body.classList.toggle('mobile-ux-feed-loading',Boolean(loading));
+    // Watchdog: skeleton nunca fica permanente. Se o loading passar de
+    // 18s, os blocos somem e o status vira aviso (o app.js também tem
+    // timeout/fallback próprios; isto é a última linha de defesa).
+    if(loading&&!feedLoadingSince){
+      feedLoadingSince=Date.now();
+      clearTimeout(feedLoadingWatchdog);
+      feedLoadingWatchdog=setTimeout(()=>{
+        feedLoadingSince=0;
+        document.body.classList.remove('mobile-ux-feed-loading');
+        const st=q('#feed-status'),ls=q('#feed-list');
+        if(st&&!st.classList.contains('hidden')&&/carregando|conectando/i.test(st.textContent||'')&&!ls?.children?.length)
+          st.textContent='o feed demorou demais. puxe para atualizar ou toque em outra aba e volte.';
+      },18000);
+    }else if(!loading){
+      feedLoadingSince=0;
+      clearTimeout(feedLoadingWatchdog);
+    }
   }
 
   function applyHashRoute(){
@@ -1003,7 +1022,13 @@
     bindChatProgressiveHistory();
   }
 
-  function scheduleSync(){
+  function scheduleSync(mutations){
+    // Mutacoes so dentro de listas de alto giro (feed/chat/toast/player)
+    // nao precisam do syncAll completo: basta o estado de loading.
+    if(Array.isArray(mutations)&&mutations.length&&mutations.every(m=>{
+      const t=m.target?.nodeType===1?m.target:m.target?.parentElement;
+      return t?.closest?.('#feed-list,#dm-log,#plaza-log,.plaza-log,#toast,#trilha-player,.trilha-player');
+    })){syncFeedLoading();return;}
     if(syncQueued)return;
     syncQueued=true;
     requestAnimationFrame(()=>{syncQueued=false;syncAll();});

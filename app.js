@@ -3067,7 +3067,8 @@ async function liteProfilesByIds(ids=[]){
     else missing.push(id);
   }
   if(missing.length){
-    const {data}=await supabase.from('profiles').select('id,display_name,handle,avatar_url').in('id',missing);
+    let data=null;
+    try{({data}=await withFeedTimeout(supabase.from('profiles').select('id,display_name,handle,avatar_url').in('id',missing)));}catch(err){console.warn('AVESSO feed profiles',err);}
     for(const profile of data||[]){
       cacheProfileLite(profile);
       out[profile.id]=profile;
@@ -3076,14 +3077,19 @@ async function liteProfilesByIds(ids=[]){
   return out;
 }
 
+function withFeedTimeout(promise,ms=15000){
+  return Promise.race([promise,new Promise((_,reject)=>setTimeout(()=>reject(new Error('feed_timeout')),ms))]);
+}
 async function loadThreadData(posts){
   const ids=posts.map(p=>p.id);
   if(!ids.length)return{responses:{},characters:{},reactions:{}};
-  const [responsesRes,reactionsRes,characterRes]=await Promise.all([
-    supabase.from('responses').select('id,post_id,author_id,body,created_at').in('post_id',ids).order('created_at',{ascending:true}),
-    supabase.from('post_reactions').select('post_id,user_id,reaction,created_at').in('post_id',ids),
-    supabase.from('character_interactions').select('id,post_id,character_id,body,created_at,source,visibility,metadata,expires_at').in('post_id',ids).or(`expires_at.is.null,expires_at.gt.${new Date().toISOString()}`).order('created_at',{ascending:true})
+  const settled=await Promise.allSettled([
+    withFeedTimeout(supabase.from('responses').select('id,post_id,author_id,body,created_at').in('post_id',ids).order('created_at',{ascending:true})),
+    withFeedTimeout(supabase.from('post_reactions').select('post_id,user_id,reaction,created_at').in('post_id',ids)),
+    withFeedTimeout(supabase.from('character_interactions').select('id,post_id,character_id,body,created_at,source,visibility,metadata,expires_at').in('post_id',ids).or(`expires_at.is.null,expires_at.gt.${new Date().toISOString()}`).order('created_at',{ascending:true}))
   ]);
+  const [responsesRes,reactionsRes,characterRes]=settled.map(r=>r.status==='fulfilled'?r.value:{data:null,error:r.reason});
+  for(const r of settled)if(r.status==='rejected')console.warn('AVESSO feed thread',r.reason);
   const responses=(responsesRes.data||[]).filter(r=>!isPeerBlocked(r.author_id));
   const reactions=(reactionsRes.data||[]).filter(r=>!isPeerBlocked(r.user_id));
   const characterReplies=(characterRes.data||[]).filter(x=>x.post_id);
@@ -3141,7 +3147,7 @@ async function loadFeed({append=false}={}){
   // em "carregando..." e a lista nunca renderiza.
   let data,error;
   try{
-    ({data,error}=await query.order('created_at',{ascending:false}).limit(fetchSize));
+    ({data,error}=await withFeedTimeout(query.order('created_at',{ascending:false}).limit(fetchSize)));
   }catch(thrown){
     error=thrown;
   }
@@ -3177,10 +3183,12 @@ async function loadFeed({append=false}={}){
   state.feedLoadedPosts=merged;
 
   const profileIds=[...new Set(merged.flatMap(p=>[p.author_id,p.recipient_id]).filter(Boolean))];
-  const feedProfiles=await liteProfilesByIds(profileIds);
+  let feedProfiles={};
+  try{feedProfiles=await liteProfilesByIds(profileIds);}catch(err){console.warn('AVESSO feed profiles',err);}
   merged.forEach(p=>{p.author_avatar_url=feedProfiles[p.author_id]?.avatar_url||null;p.recipient_avatar_url=feedProfiles[p.recipient_id]?.avatar_url||null;});
 
-  const freshThreadData=await loadThreadData(append?newPage:merged);
+  let freshThreadData={responses:{},characters:{},reactions:{}};
+  try{freshThreadData=await loadThreadData(append?newPage:merged);}catch(err){console.warn('AVESSO feed thread',err);}
   if(append){
     feedThreadSnapshot={
       responses:{...feedThreadSnapshot.responses,...freshThreadData.responses},
@@ -3195,7 +3203,7 @@ async function loadFeed({append=false}={}){
   status.classList.add('hidden');
   renderFeed(merged,threadData);
   if(!append)saveFeedCache(requestedTab,merged,threadData);
-  renderTowerCard();
+  try{const towerBox=$('#tower-live');if(towerBox&&!towerBox.children.length)renderTowerEventCard();}catch(err){console.warn('AVESSO tower card',err);}
 
   if(!append&&merged.some(p=>p.response_count===0)){
     algoSay('feed_attention');
