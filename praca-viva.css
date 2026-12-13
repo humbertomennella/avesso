@@ -367,3 +367,22 @@ html[data-avesso-theme="neon"] .pc-subbar{border-color:#a855f7;border-radius:0}
   #pc-emoticons{width:44px;flex:0 0 44px;padding:0!important}
   .plaza-conceito .plaza-chat-form .pc-send{flex:0 0 auto;padding:0 10px!important;font-size:.82rem}
 }
+
+/* Atalhos em fileira — vence styles.css .plaza-actions{display:grid!important} + button{width:100%} */
+.plaza-conceito .pc-npc-band .plaza-actions{display:flex!important;flex-direction:row!important;flex-wrap:nowrap!important;align-items:center;justify-content:flex-end;gap:10px;min-width:0;overflow-x:auto;scrollbar-width:none}
+.plaza-conceito .pc-npc-band .plaza-actions::-webkit-scrollbar{display:none}
+.plaza-conceito .pc-npc-band .plaza-actions button{width:auto!important;flex:0 0 auto!important;white-space:nowrap}
+@media (max-width:1180px){.plaza-conceito .pc-npc-band .plaza-actions{justify-content:flex-start}}
+
+/* Praça em tamanho completo: sem faixa morta à direita (desktop) */
+@media (min-width:821px){
+  #app-view.app-shell.inhabitants-open:has(.plaza-conceito){width:100%!important;max-width:none!important;margin:0!important;grid-template-columns:var(--desktop-nav-track-w,240px) minmax(0,1fr)!important}
+  #app-view.app-shell:has(.plaza-conceito) .app-aside{display:none!important}
+  #app-view.app-shell:has(.plaza-conceito) .feed-column{width:100%;min-width:0}
+  .plaza-conceito,.plaza-conceito .pc-window{width:100%}
+}
+/* Nada cortado: avatar, última mensagem, placeholder */
+.plaza-conceito .plaza-avatar{font-size:.72rem;letter-spacing:0;line-height:1}
+.plaza-conceito .plaza-chat-log{padding-bottom:30px;scroll-padding-bottom:30px}
+.plaza-conceito .plaza-chat-form textarea{min-width:0;flex:1 1 auto;text-overflow:ellipsis}
+@media (max-width:1500px){.plaza-conceito .plaza-chat-form textarea{font-size:.85rem}}
