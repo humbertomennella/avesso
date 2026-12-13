@@ -1231,7 +1231,7 @@
     refreshNotificationBadge();
     if(!summaryTimer){
       requestSummary();
-      summaryTimer=setInterval(requestSummary,45000);
+      summaryTimer=setInterval(()=>{if(!document.hidden)requestSummary();},45000);
     }
   }
 
