@@ -10386,3 +10386,30 @@ dialog.dialog-fallback-open[open]{
 .chaos-confirm-dialog h2{margin:10px 0 8px}
 .chaos-confirm-dialog p{color:var(--muted)}
 .chaos-confirm-actions{display:flex;gap:10px;margin-top:22px;flex-wrap:wrap}
+
+/* NOTIFICAÇÕES NO TOPO 2026-12-13: encontro do habitante e
+   notificações de interação saem do canto inferior direito (conflito
+   visual com o player da trilha) para o topo direito, abaixo da barra
+   de comando. Toast genérico vai para o topo central. */
+.world-encounter-float{
+  top:92px!important;
+  right:24px!important;
+  bottom:auto!important;
+  transform:translateY(calc(-100% - 120px));
+}
+.world-encounter-float.msn-in{transform:translateY(0)}
+.world-encounter-float.msn-out{transform:translateY(calc(-100% - 120px))}
+.social-notifications{
+  top:92px!important;
+  right:18px!important;
+  bottom:auto!important;
+}
+.social-notification{transform:translateY(calc(-100% - 50px))}
+.social-notification.show{transform:translateY(0)}
+.social-notification.hide{transform:translateY(calc(-100% - 50px))}
+.toast{
+  top:92px!important;
+  bottom:auto!important;
+  transform:translate(-50%,-180px);
+}
+.toast.show{transform:translate(-50%,0)}
