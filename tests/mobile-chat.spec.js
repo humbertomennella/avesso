@@ -28,8 +28,8 @@ import { test, expect } from '@playwright/test';
 async function gotoAppView(page) {
   await page.goto('/', { waitUntil: 'domcontentloaded' });
   await page.waitForSelector('[data-open-auth]', { state: 'visible' });
-  await page.waitForFunction(() => document.documentElement.dataset.avessoPolish === '20261003-polish8');
-  await page.waitForFunction(() => document.documentElement.dataset.avessoUi === '20261003-ui2');
+  await page.waitForFunction(() => Boolean(document.documentElement.dataset.avessoPolish));
+  await page.waitForFunction(() => Boolean(document.documentElement.dataset.avessoUi));
   await page.evaluate(() => {
     document.querySelector('#marketing-view')?.classList.add('hidden');
     document.querySelector('.site-header')?.classList.add('hidden');

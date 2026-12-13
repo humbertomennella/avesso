@@ -17,7 +17,16 @@
 
 import { test, expect } from '@playwright/test';
 
-const CURRENT_BUILD = '20261211-atualizacao1';
+// Build atual lido do index.html real (meta avesso-build): hardcodar
+// o carimbo fazia o teste quebrar a cada deploy que trocava o build.
+const CURRENT_BUILD = (() => {
+  const fs = require('node:fs');
+  const path = require('node:path');
+  const html = fs.readFileSync(path.join(process.cwd(), 'index.html'), 'utf-8');
+  const m = html.match(/name="avesso-build" content="([^"]+)"/);
+  if (!m) throw new Error('meta avesso-build ausente no index.html');
+  return m[1];
+})();
 
 async function gotoAppView(page) {
   await page.goto('/', { waitUntil: 'domcontentloaded' });

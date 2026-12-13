@@ -4,7 +4,8 @@ export default defineConfig({
   testDir:'./tests',
   timeout:30000,
   expect:{timeout:8000},
-  fullyParallel:false,
+  fullyParallel:true,
+  workers:process.env.CI?4:undefined,
   retries:1,
   // 'github' gera anotacao por teste falho no job (sem isso a pagina
   // do run so mostra '1 error', sem dizer qual teste quebrou).
