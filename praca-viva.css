@@ -418,3 +418,20 @@ html[data-avesso-theme="neon"] .pc-subbar{border-color:#a855f7;border-radius:0}
 .plaza-conceito .pc-presence-tip small{color:#9fb59a;font-weight:500}
 .plaza-conceito .pc-presence-avatar:hover .pc-presence-tip,.plaza-conceito .pc-presence-avatar:focus-visible .pc-presence-tip,.plaza-conceito .pc-presence-avatar.show-tip .pc-presence-tip{opacity:1;transform:translate(-50%,0)}
 .plaza-conceito .plaza-presence{overflow:visible!important}
+
+/* Player fora do compositor + presença sem caixa (13 dez 2026, print 08:25) */
+/* Presença: só fotos — sem borda nem fundo em volta, em qualquer tema */
+.plaza-conceito .plaza-presence,
+html[data-avesso-theme="neon"] .plaza-conceito .plaza-presence{border:0!important;background:transparent!important;box-shadow:none!important;border-radius:0!important}
+@media (min-width:821px){
+  /* Na Praça o player encolhe e o compositor reserva o canto dele:
+     arquivo/emoticons/Enviar nunca ficam atrás do player. */
+  body:has(.plaza-conceito) .trilha-player{width:300px;right:14px;bottom:14px}
+  body:has(.plaza-conceito) .trilha-player .trilha-volume-input{width:72px}
+  .plaza-conceito .plaza-chat-form{padding-right:330px!important}
+}
+@media (max-width:820px){
+  /* Mobile: pílula arrastável continua, mas o compositor reserva
+     o canto inferior direito para ela não cobrir o Enviar. */
+  .plaza-conceito .plaza-chat-form{padding-right:118px!important}
+}
