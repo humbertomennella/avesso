@@ -676,7 +676,14 @@ function storyCardHtml(story,{compact=false}={}){
   '</button>';
 }
 
+let storiesStripLastLoadAt=0,storiesStripQueued=false;
 async function loadStoriesStrip(){
+  const sinceStories=Date.now()-storiesStripLastLoadAt;
+  if(sinceStories<6000){
+    if(!storiesStripQueued){storiesStripQueued=true;setTimeout(()=>{storiesStripQueued=false;loadStoriesStrip();},6000-sinceStories);}
+    return;
+  }
+  storiesStripLastLoadAt=Date.now();
   const host=$('#stories-zone');
   if(!host||!state.profile||state.tab!=='feed'||state.siteSettings?.story_settings?.enabled===false){host?.classList.add('hidden');return;}
   host.classList.remove('hidden');
@@ -1619,18 +1626,18 @@ async function setPresenceMode(mode){
 function presenceLeasePatch(){
   const now=Date.now();
   return {
-    online_until:new Date(now+30000).toISOString(),
+    online_until:new Date(now+75000).toISOString(),
     updated_at:new Date(now).toISOString()
   };
 }
 function markPresenceActivity({force=false}={}){
   if(!state.profile?.id||state.profile.presence_mode==='invisible')return;
   const now=Date.now();
-  if(!force&&now-state.lastPresenceActivityAt<15000)return;
+  if(!force&&now-state.lastPresenceActivityAt<30000)return;
   state.lastPresenceActivityAt=now;
   const patch={
     last_seen:new Date(now).toISOString(),
-    online_until:new Date(now+30000).toISOString(),
+    online_until:new Date(now+75000).toISOString(),
     updated_at:new Date(now).toISOString()
   };
   state.profile={...state.profile,...patch};
@@ -1663,13 +1670,14 @@ function startPresenceHeartbeat(){
   clearInterval(state.presenceTimer);
   if(!state.profile?.id)return;
   const beat=()=>{
+    if(document.hidden)return;
     if(!state.profile||state.profile.presence_mode==='invisible')return;
     const patch=presenceLeasePatch();
     state.profile={...state.profile,...patch};
     supabase.from('profiles').update(patch).eq('id',state.profile.id).then(()=>{});
   };
   beat();
-  state.presenceTimer=setInterval(beat,10000);
+  state.presenceTimer=setInterval(beat,25000);
 }
 document.addEventListener('visibilitychange',()=>{
   if(!state.profile)return;
@@ -1679,6 +1687,7 @@ document.addEventListener('visibilitychange',()=>{
   }
   markPresenceActivity({force:true});
   startPresenceHeartbeat();
+  pollDirectInbox();
   if(state.world.pendingAquele){
     const payload=state.world.pendingAquele;
     state.world.pendingAquele=null;
@@ -4612,7 +4621,7 @@ async function renderPlaza(){
   await loadPlazaMessages();
   loadPlazaPresence();
   clearInterval(plazaPresenceTimer);
-  plazaPresenceTimer=setInterval(()=>{if(state.tab==='plaza')loadPlazaPresence();else clearInterval(plazaPresenceTimer);},60000);
+  plazaPresenceTimer=setInterval(()=>{if(state.tab==='plaza'){if(!document.hidden)loadPlazaPresence();}else clearInterval(plazaPresenceTimer);},60000);
   plazaNpcGreeting();
   startPlazaRealtime();
   trackAction('plaza_opened','plaza');
@@ -4728,7 +4737,7 @@ async function acceptedFriendProfiles(){
   }
   const ids=[...new Set((rels||[]).map(r=>r.requester_id===state.profile.id?r.addressee_id:r.requester_id).filter(Boolean))];
   if(!ids.length)return[];
-  const {data,error}=await supabase.from('profiles').select('*').in('id',ids);
+  const {data,error}=await supabase.from('profiles').select('id,display_name,handle,avatar_url,status_message,presence_mode,last_seen,online_until,away_after_minutes,now_playing_title,now_playing_artist,now_playing_source,now_playing_url,now_playing_updated_at,now_playing_manual,listening_visible,chat_listening_visible').in('id',ids);
   if(error){
     console.warn('AVESSO presence profiles',error);
     return null;
@@ -4848,7 +4857,7 @@ function startFriendPresenceWatch(){
   clearInterval(state.presenceWatchTimer);
   ageFriendPresenceCache();
   refreshFriendPresenceCache({notify:false});
-  state.presenceWatchTimer=setInterval(()=>refreshFriendPresenceCache({notify:true}),8000);
+  state.presenceWatchTimer=setInterval(()=>{if(!document.hidden)refreshFriendPresenceCache({notify:true});},45000);
 }
 function onlineNoticeAllowed(profileId){
   const key=`avesso.online.notice.${profileId}`;
@@ -5055,7 +5064,15 @@ async function pollDirectInbox(){
 }
 function startDirectFallbackPoll(){
   clearInterval(state.directPollTimer);
-  state.directPollTimer=setInterval(()=>pollDirectInbox(),4000);
+  let ticks=0;
+  state.directPollTimer=setInterval(()=>{
+    if(document.hidden)return;
+    ticks++;
+    // Realtime assinado entrega na hora; poll vira rede de segurança
+    // a cada ~5min. Sem realtime, fallback de 15s.
+    if(state.directChannelStatus==='SUBSCRIBED'&&ticks%20!==0)return;
+    pollDirectInbox();
+  },15000);
 }
 async function notifyPendingFriendRequests(){
   if(!state.profile?.id)return;
