@@ -1,5 +1,5 @@
 const PUBLIC_IMAGE_CACHE='avesso-public-images-v2';
-const SHELL_CACHE='avesso-shell-v37';
+const SHELL_CACHE='avesso-shell-v38';
 // Só o código do player entra no shell offline; os MP3 de
 // assets/trilha/ (~30 MB) ficam fora e chegam pela rede, faixa a faixa.
 const SHELL_ASSETS=[
@@ -62,6 +62,8 @@ self.addEventListener('install',event=>event.waitUntil((async()=>{
 
 self.addEventListener('activate',event=>event.waitUntil((async()=>{
   const keys=await caches.keys();
+  // Limpeza total dos shells antigos: aparelho com JS velho preso em
+  // cache volta a receber só arquivos novos (network-first + purge).
   await Promise.all(keys.filter(key=>
     (key.startsWith('avesso-public-images-')&&key!==PUBLIC_IMAGE_CACHE)||
     (key.startsWith('avesso-shell-')&&key!==SHELL_CACHE)

@@ -570,7 +570,10 @@
   function syncLauncherAvatar(){
     const target=q('.mobile-ux-launcher-avatar');
     const source=q('#nav-avatar');
-    if(target&&source)target.innerHTML=source.innerHTML;
+    // Só escreve se mudou: innerHTML incondicional a cada syncAll
+    // gerava mutação -> observer -> syncAll em loop a cada frame,
+    // saturando a thread principal no celular (feed nunca renderiza).
+    if(target&&source&&target.innerHTML!==source.innerHTML)target.innerHTML=source.innerHTML;
   }
 
   function onFeed(){
@@ -1032,7 +1035,11 @@
     })){syncFeedLoading();return;}
     if(syncQueued)return;
     syncQueued=true;
-    requestAnimationFrame(()=>{syncQueued=false;syncAll();});
+    // Teto de frequência: syncAll no máximo a cada 300ms. Sem isto,
+    // qualquer mutação frequente (presença, player, toast) virava
+    // syncAll por frame e estrangulava timers/rede no aparelho.
+    const wait=Math.max(0,300-(Date.now()-(scheduleSync.lastRun||0)));
+    setTimeout(()=>{syncQueued=false;scheduleSync.lastRun=Date.now();syncAll();},wait);
   }
   function installObservers(){
     const childObserver=new MutationObserver(scheduleSync);
