@@ -2470,7 +2470,17 @@ function loginFxShowGlitch(){
   setTimeout(()=>overlay.remove(),2500);
 }
 
-async function enterApp(){
+let enterAppInFlight=null;
+function enterApp(){
+  // Single-flight: getSession + INITIAL_SESSION + TOKEN_REFRESHED chamam
+  // enterApp quase juntos; chamadas concorrentes disputavam perfil/feed
+  // e uma podia retornar no meio da outra, deixando feed/nav parados.
+  if(enterAppInFlight)return enterAppInFlight;
+  enterAppInFlight=enterAppInner().catch(error=>console.error('enterApp',error))
+    .finally(()=>{enterAppInFlight=null;});
+  return enterAppInFlight;
+}
+async function enterAppInner(){
   const appView=$('#app-view');
   const isTransition=appView.classList.contains('hidden');
   const fxOrigin=state.loginFxOrigin||'none';
@@ -2519,36 +2529,58 @@ async function enterApp(){
     loginFxNote('done');
   }
 
-  const profileResult=await profilePromise;
-  const data=profileResult.data;
-  state.profile=data;
-  if(data&&onboardingNeeded())document.body.classList.add('avesso-onboarding-open');
-  if(profileResult.error||!data){
-    const status=$('#feed-status');
-    if(status){
-      status.classList.remove('hidden');
-      status.innerHTML='Não consegui carregar seu perfil. <button type="button" data-profile-retry>tentar de novo</button>';
-      status.querySelector('[data-profile-retry]')?.addEventListener('click',()=>location.reload());
-    }
-    toast('Seu perfil não carregou. A interface ficou de pé em vez de fingir que está tudo bem.');
-    return;
+  // CORE FIRST de verdade (13/12/2026, build mobileleve1 ficou em
+  // "conectando..." para sempre no aparelho): feed e navegação NÃO
+  // esperam o perfil. Com a sessão resolvida, um perfil provisório
+  // (só o id, que é o que renderFeed/loadFeed usam) destrava layout,
+  // nav inferior e a consulta do feed na hora; o perfil real enriquece
+  // depois. Se a consulta do perfil pendurar (lock de auth entre abas,
+  // 5xx), o feed já está na tela em vez de tela vazia sem nav.
+  if(!state.profile?.id||state.profile.id!==state.session.user.id){
+    state.profile={id:state.session.user.id,handle:'...',display_name:'carregando...',avatar_url:null};
   }
-
-  // CORE FIRST: o feed e a navegação não dependem mais de módulos secundários.
-  $('#nav-name').innerHTML=identityNameHtml(data.id,data.display_name,'nav-identity-name');
-  $('#nav-handle').textContent='@'+data.handle;
-  renderNavAvatar();
   state.tab=state.tab||'feed';
   document.querySelectorAll('[data-app-tab]').forEach(x=>x.classList.toggle('active',x.dataset.appTab===state.tab));
   applyAppWallpaper();
   applyAppTabLayout();
-
   const coreLoad=()=>Promise.allSettled([
     loadFeed(),
     loadImpact(),
     loadStoriesStrip()
   ]);
-  coreLoad();
+  // Feed imediato; stories/impacto esperam o perfil real (usam avatar/id
+  // em consultas próprias) e entram logo abaixo, sem bloquear posts.
+  loadFeed();
+
+  const profileResult=await profilePromise;
+  const data=profileResult.data;
+  if(profileResult.error||!data){
+    // Feed/nav já de pé: não apaga posts nem volta para tela vazia.
+    if(!$('#feed-list')?.children?.length){
+      const status=$('#feed-status');
+      if(status){
+        status.classList.remove('hidden');
+        status.innerHTML='Não consegui carregar seu perfil. <button type="button" data-profile-retry>tentar de novo</button>';
+        status.querySelector('[data-profile-retry]')?.addEventListener('click',()=>location.reload());
+      }
+    }
+    toast('Seu perfil não carregou. O feed continua de pé em vez de fingir que está tudo bem.');
+    coreLoad();
+  }else{
+    state.profile=data;
+    if(onboardingNeeded())document.body.classList.add('avesso-onboarding-open');
+    $('#nav-name').innerHTML=identityNameHtml(data.id,data.display_name,'nav-identity-name');
+    $('#nav-handle').textContent='@'+data.handle;
+    renderNavAvatar();
+    applyAppWallpaper();
+    applyAppTabLayout();
+    // Posts já renderizados com perfil provisório ganham avatar/nome
+    // reais sem nova consulta; stories/impacto entram agora.
+    if(state.feedLoadedPosts?.length)renderFeed(state.feedLoadedPosts,feedThreadSnapshot);
+    else loadFeed();
+    loadImpact();
+    loadStoriesStrip();
+  }
   setTimeout(()=>{if(!onboardingNeeded())handleAvessoDeepLink().catch(error=>console.error('deep link',error));},260);
 
   // Se algum subsistema externo travar, o feed continua funcionando.
@@ -7996,7 +8028,25 @@ function showAuthLinkError(){
 // Boot não bloqueia em rede lenta: settings/identity/overrides têm
 // teto de 5s e a sessão entra mesmo se algum deles travar.
 const bootCap=(promise,ms=5000)=>Promise.race([Promise.resolve(promise).catch(()=>null),new Promise(resolve=>setTimeout(()=>resolve(null),ms))]);
-await Promise.allSettled([bootCap(loadSiteSettings()),bootCap(loadIdentityRegistry())]);
-await bootCap(loadSiteOverrides());
-const sessionResult=await bootCap(supabase.auth.getSession(),8000);
-const session=sessionResult?.data?.session||state.session||null;state.session=session;if(session){state.loginFxOrigin=state.loginFxOrigin||'restored';enterApp();}else showAuthLinkError();
+// Settings/identity/overrides são secundários: não seguram a sessão
+// nem o feed. Rodam em paralelo com teto, sem await no caminho crítico.
+Promise.allSettled([bootCap(loadSiteSettings()),bootCap(loadIdentityRegistry())])
+  .then(()=>{if(state.feedLoadedPosts?.length)renderFeed(state.feedLoadedPosts,feedThreadSnapshot);return bootCap(loadSiteOverrides());}).catch(()=>{});
+// Sessão com retry: getSession pode pendurar no lock de auth disputado
+// entre abas; desistir na primeira tentativa deixava o aparelho em
+// "conectando..." sem feed e sem nav (mobileleve1). Tenta de novo
+// enquanto houver token salvo; sem sessão de verdade, volta para a
+// landing (leaveApp remove o anti-flash) em vez de tela morta.
+async function bootSession(){
+  for(let attempt=0;attempt<4;attempt++){
+    const result=await bootCap(supabase.auth.getSession(),4000);
+    const session=result?.data?.session||state.session||null;
+    if(session){state.session=session;state.loginFxOrigin=state.loginFxOrigin||'restored';enterApp();return;}
+    let hasToken=false;
+    try{const raw=JSON.parse(localStorage.getItem('sb-uibhdikfgjnzljhuflxx-auth-token')||'null');hasToken=!!(raw&&(raw.access_token||raw.refresh_token));}catch{}
+    if(!hasToken)break;
+    await new Promise(resolve=>setTimeout(resolve,700));
+  }
+  if(!state.session){leaveApp();showAuthLinkError();}
+}
+bootSession();

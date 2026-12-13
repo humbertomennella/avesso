@@ -296,6 +296,16 @@
     bindNavObserver();
     bindAppObserver();
     syncMobileUi();
+    // Auto-correção da nav inferior: se ela ficou suprimida com o app
+    // visível (observer perdeu a transição durante o boot), volta em
+    // até 1s em vez de sumir para sempre. Guarda só-se-mudou mantém
+    // o custo em zero quando está tudo certo.
+    setInterval(()=>{
+      if(!isMobile())return;
+      const app=document.querySelector('#app-view');
+      const appVisible=app&&!app.classList.contains('hidden');
+      if(appVisible&&(!appNav||appNav.classList.contains('mobile-nav-suppressed')||!appNav.classList.contains('avesso-mobile-nav')))syncMobileUi();
+    },1000);
   }
 
   if(document.readyState === 'loading'){
