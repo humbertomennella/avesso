@@ -4397,40 +4397,30 @@ function openHabitanteCanto(slug){
   const cabeca=slug==='npc'
     ?`<span class="character-hq npc-avatar-novo canto-album-arte" role="img" aria-label="${escapeAttr(c.name)}"></span>`
     :`<span class="character-hq habitante-arte-nova ${HABITANTE_ARTE_NOVA[slug]} canto-album-arte" role="img" aria-label="${escapeAttr(c.name)}"></span>`;
-  $('#feed-list').innerHTML=`<section class="habitante-canto canto-${slug}" style="--accent:${escapeHtml(c.accent_color||'#d8ff3e')}">
+  const corpo=characterVisual(c,'character-portrait-sprite');
+  const rosto=characterVisual(c,'encounter-character-hq canto-album-rosto');
+  /* Mesmo layout/estrutura do Canto de usuário (public-profile), sem
+     amizade e sem denunciar: habitante é morador, não alvo. */
+  $('#feed-list').innerHTML=`<section class="public-profile habitante-canto canto-${slug}" style="--accent:${escapeHtml(c.accent_color||'#d8ff3e')}">
     <button class="back-button" data-canto-voltar>← habitantes</button>
-    <header class="canto-hero">
-      <div class="canto-corpo">${characterVisual(c,'character-portrait-sprite')}</div>
-      <div class="canto-identidade">
-        <span class="section-code">CANTO // ${escapeHtml(d.handle)} · ${escapeHtml(c.home_location||d.lugar[0])}</span>
-        <h1>${escapeHtml(c.name)}</h1>
-        <p class="status-line">${escapeHtml(d.status)}</p>
-        <p class="canto-humor">humor: ${escapeHtml(d.humor)}</p>
-        <p class="canto-bio">${escapeHtml(d.bio)}</p>
-        <blockquote class="canto-frase">“${escapeHtml(d.frase)}”</blockquote>
-        <div class="canto-acoes"><button data-canto-lugar="${escapeAttr(d.lugar[1])}">ir para ${escapeHtml(d.lugar[0])}</button><small>${escapeHtml(d.lugar[2])}</small></div>
-      </div>
-    </header>
-    <section class="canto-bloco canto-musica">
-      <span class="section-code">MÚSICA FAVORITA // TRILHA DO MUNDO</span>
-      <h2>♫ ${escapeHtml(d.musica[1])}</h2>
-      <audio controls preload="none" src="${escapeAttr(d.musica[0])}"></audio>
+    <header class="public-profile-hero"><div class="public-profile-avatar habitante-canto-avatar">${rosto}</div><div class="public-profile-identity"><span class="section-code">CANTO // ${escapeHtml(d.handle)}</span><div class="public-profile-name-row"><h1>${escapeHtml(c.name)}</h1><span class="public-presence"><i class="presence-dot online"></i> em ${escapeHtml(c.home_location||d.lugar[0])}</span></div><p class="status-line">${escapeHtml(d.status)}</p><div class="public-profile-sound-row"><div class="corner-music-badge">♫ ${escapeHtml(d.musica[1])}</div></div><p class="public-profile-bio">${escapeHtml(d.bio)}</p><p class="canto-humor">humor: ${escapeHtml(d.humor)}</p><blockquote class="canto-frase">“${escapeHtml(d.frase)}”</blockquote><div class="public-profile-actions"><button data-canto-lugar="${escapeAttr(d.lugar[1])}">ir para ${escapeHtml(d.lugar[0])}</button></div><small class="canto-lugar-nota">${escapeHtml(d.lugar[2])}</small></div></header>
+    <section class="public-story-section">
+      <span class="section-code">STORIES // AINDA NÃO EXPIRARAM</span>
+      <h2>Stories de ${escapeHtml(c.name)}</h2>
+      <div class="profile-story-list habitante-canto-stories"><figure>${corpo}<figcaption>${escapeHtml(d.album[0])}</figcaption></figure><figure>${rosto}<figcaption>${escapeHtml(d.album[1])}</figcaption></figure><figure>${cabeca}<figcaption>${escapeHtml(d.album[2])}</figcaption></figure></div>
     </section>
-    <section class="canto-bloco canto-album">
-      <span class="section-code">ÁLBUM // ELE MESMO MONTOU</span>
-      <h2>Álbum de ${escapeHtml(c.name)}</h2>
-      <div class="canto-album-grid">
-        <figure>${characterVisual(c,'character-portrait-sprite')}<figcaption>${escapeHtml(d.album[0])}</figcaption></figure>
-        <figure>${characterVisual(c,'encounter-character-hq canto-album-rosto')}<figcaption>${escapeHtml(d.album[1])}</figcaption></figure>
-        <figure>${cabeca}<figcaption>${escapeHtml(d.album[2])}</figcaption></figure>
-      </div>
+    <section class="public-posts profile-posts-control">
+      <div class="profile-posts-heading"><div><span class="section-code">PUBLICAÇÕES // O QUE DEIXOU NO FEED</span><h2>Publicações de ${escapeHtml(c.name)}</h2><p>Somente o que foi publicado para a comunidade aparece aqui.</p></div></div>
+      <div class="profile-posts-list"><article class="guestbook-card"><header><div><b>${escapeHtml(c.name)}</b><small>${escapeHtml(d.handle)} · ${escapeHtml(c.home_location||d.lugar[0])}</small></div></header><p>${escapeHtml(d.frase)}</p></article><article class="guestbook-card"><header><div><b>${escapeHtml(c.name)}</b><small>${escapeHtml(d.handle)} · status</small></div></header><p>${escapeHtml(d.status)}</p></article></div>
     </section>
-    <section class="canto-bloco canto-recados">
-      <span class="section-code">RECADOS // PAREDE DO CANTO</span>
-      <h2>Recados na parede</h2>
-      <p class="canto-nota">Quem escreve aqui são os outros habitantes. A parede ainda não recebe recado de residente — eles não têm perfil de morador no sistema. Por enquanto, visita é visita.</p>
-      <div class="canto-recados-lista">${d.recados.map(([de,txt])=>`<article class="canto-recado">${rostoDe(de)}<div><button class="user-link" data-canto-habitante="${escapeAttr(de)}">${escapeHtml(nomeDe(de))}</button><p>${escapeHtml(txt)}</p></div></article>`).join('')}</div>
+    <section class="guestbook-section public-guestbook">
+      <span class="section-code">RECADOS // ESCREVA NA PAREDE DE ALGUÉM</span>
+      <h2>Recados para ${escapeHtml(c.name)}</h2>
+      <p>Uma relíquia social anterior ao “engajamento”. Quem escreve aqui são os outros habitantes — a parede ainda não recebe recado de residente.</p>
+      <div class="guestbook-list">${d.recados.map(([de,txt])=>`<article class="guestbook-card canto-recado"><header>${rostoDe(de)}<div><button class="user-link" data-canto-habitante="${escapeAttr(de)}">${escapeHtml(nomeDe(de))}</button><small>${escapeHtml(CANTO_HABITANTE[de]?.handle||'')}</small></div></header><p>${escapeHtml(txt)}</p></article>`).join('')}</div>
     </section>
+    <section class="public-album"><h2>Álbum de ${escapeHtml(c.name)}</h2><div class="profile-album-grid canto-album-grid"><figure>${corpo}<figcaption>${escapeHtml(d.album[0])}</figcaption></figure><figure>${rosto}<figcaption>${escapeHtml(d.album[1])}</figcaption></figure><figure>${cabeca}<figcaption>${escapeHtml(d.album[2])}</figcaption></figure></div></section>
+    <section class="public-media"><span class="section-code">MÍDIA // SOM &amp; MOVIMENTO</span><h2>Mídia publicada por ${escapeHtml(c.name)}</h2><div class="profile-media-grid"><div class="canto-musica"><h3>♫ ${escapeHtml(d.musica[1])}</h3><audio controls preload="none" src="${escapeAttr(d.musica[0])}"></audio></div></div></section>
   </section>`;
   trackAction('habitante_canto','residents',{slug});
 }
