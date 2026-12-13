@@ -71,3 +71,21 @@
         document.querySelector('#avesso-login-glitch')?.remove();
       },true);
     })();
+
+    // SW novo assumiu (cache velho purgado): recarrega uma única vez
+    // para a aba presa sair do JS antigo. Guarda em sessionStorage
+    // impede loop de reload.
+    (function(){
+      if(!('serviceWorker' in navigator))return;
+      var KEY='avesso-sw-reloaded-20261213-cache1';
+      navigator.serviceWorker.addEventListener('controllerchange',function(){
+        try{
+          if(sessionStorage.getItem(KEY))return;
+          sessionStorage.setItem(KEY,'1');
+        }catch(e){}
+        window.location.reload();
+      });
+      if(navigator.serviceWorker.getRegistration){
+        navigator.serviceWorker.getRegistration().then(function(r){if(r)r.update();}).catch(function(){});
+      }
+    })();
