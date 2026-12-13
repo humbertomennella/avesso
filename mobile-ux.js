@@ -353,7 +353,7 @@
       theme.type='button';
       theme.className='mobile-notification-row mobile-ux-theme-row';
       theme.dataset.avessoThemeToggle='';
-      theme.setAttribute('aria-label','Alternar tema entre verde e roxo');
+      theme.setAttribute('aria-label','Alternar tema: verde, roxo e neon');
       theme.innerHTML='<i>◐</i><span data-avesso-theme-label>tema: verde</span>';
       try{theme.querySelector('[data-avesso-theme-label]').textContent='tema: '+(window.getAvessoTheme?.()||'verde');}catch{}
       permission?.before(theme);

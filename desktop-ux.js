@@ -197,7 +197,7 @@
       </form>
       <button type="button" data-desktop-notifications><span>▤</span><b>notificações</b><i class="hidden">0</i><kbd>Ctrl ⇧ N</kbd></button>
       <div class="desktop-command-spacer"></div>
-      <button type="button" class="desktop-theme-toggle" data-avesso-theme-toggle aria-label="Alternar tema entre verde e roxo" title="Alternar tema entre verde e roxo">tema: verde</button>
+      <button type="button" class="desktop-theme-toggle" data-avesso-theme-toggle aria-label="Alternar tema: verde, roxo e neon" title="Alternar tema: verde, roxo e neon">tema: verde</button>
       `;
     feed.insertBefore(bar,feed.firstChild);
     const form=q('[data-desktop-search-form]',bar);

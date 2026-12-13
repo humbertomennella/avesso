@@ -3,18 +3,23 @@
 // script-src sem 'unsafe-inline' nem hash frágil (hash quebraria a cada
 // edição). Continua bloqueante no <head>, na mesma posicao de antes:
 // roda antes da primeira pintura, sem flash de tema nem de landing.
-    // Tema verde/roxo: aplica a escolha salva antes do primeiro quadro,
-    // para o tema certo pintar sem flash. Padrão: verde.
+    // Temas verde/roxo/neon: aplica a escolha salva antes do primeiro
+    // quadro, para o tema certo pintar sem flash. Padrão: verde.
     (function(){
       var theme='verde';
       try{theme=window.localStorage.getItem('avesso-theme')||'verde';}catch(e){}
-      if(theme!=='roxo')return;
+      var sheets={
+        roxo:['poster-rockstar.css?v=20261003-rockstar1','poster-rockstar'],
+        neon:['tema-neon.css?v=20261212-neon1','tema-neon']
+      };
+      var sheet=sheets[theme];
+      if(!sheet)return;
       var link=document.createElement('link');
       link.rel='stylesheet';
-      link.href='poster-rockstar.css?v=20261003-rockstar1';
-      link.setAttribute('data-avesso-ui','poster-rockstar');
+      link.href=sheet[0];
+      link.setAttribute('data-avesso-ui',sheet[1]);
       document.head.appendChild(link);
-      document.documentElement.dataset.avessoTheme='poster-rockstar';
+      document.documentElement.dataset.avessoTheme=sheet[1];
     })();
     // Anti-flash de boot: se existe sessão salva, a primeira pintura não
     // mostra a tela inicial — o app confirma a sessão e roda o efeito de

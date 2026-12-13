@@ -23,6 +23,7 @@ import { test, expect } from '@playwright/test';
 
 const GREEN = '#d8ff3e';
 const PURPLE = '#ff2dbd';
+const NEON = '#ff2e9e';
 
 // Cada teste nasce com um contexto novo (localStorage vazio); não é
 // preciso limpar a escolha antes do goto — e limpar no reload apagaria
@@ -118,13 +119,18 @@ test('a escolha roxa persiste após recarregar', async ({ page }) => {
   expect(state.mobileLabel).toBe(mobile ? 'tema: roxo' : null);
 });
 
-test('clicar de novo volta ao verde e remove a folha roxa', async ({ page }) => {
+test('o ciclo é verde → roxo → neon → verde e remove as folhas', async ({ page }) => {
   await gotoHome(page);
   const mobile = isMobileViewport(page);
   if (mobile) await waitForMobileThemeRow(page);
   await clickHeaderToggleAndWaitFor(page, PURPLE);
+  await clickHeaderToggleAndWaitFor(page, NEON);
+  let state = await readThemeState(page);
+  expect(state.datasetTheme).toBe('tema-neon');
+  expect(state.stored).toBe('neon');
+  expect(state.headerLabel).toBe('tema: neon');
   await clickHeaderToggleAndWaitFor(page, GREEN);
-  const state = await readThemeState(page);
+  state = await readThemeState(page);
   expect(state.acid).toBe(GREEN);
   expect(state.datasetTheme).toBeNull();
   expect(state.linkPresent).toBe(false);
