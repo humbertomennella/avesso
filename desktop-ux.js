@@ -1110,7 +1110,20 @@
     });
   }
 
+  let mobileCleanupDone=false;
   function scheduleDesktopSync(){
+    // No mobile esta camada nao tem o que sincronizar. Sem esta
+    // guarda, o layoutObserver (classe do body) chamava syncDesktop
+    // a cada frame, e o ramo mobile removia classes do body sem
+    // condicao — remover classe ausente ainda gera mutacao no
+    // Chrome, que redisparava o observer: loop a 60/s saturando a
+    // thread principal do celular ate "pagina deixou de responder".
+    // Limpeza da transicao desktop->mobile roda uma unica vez.
+    if(!isDesktop()){
+      if(!mobileCleanupDone){mobileCleanupDone=true;syncDesktop();}
+      return;
+    }
+    mobileCleanupDone=false;
     if(desktopSyncQueued)return;
     desktopSyncQueued=true;
     requestAnimationFrame(()=>{
@@ -1192,7 +1205,7 @@
     if(!isDesktop()){
       closeNotificationDrawer();
       restoreProfileDesktop();
-      document.body.classList.remove('desktop-nav-collapsed');
+      if(document.body.classList.contains('desktop-nav-collapsed'))document.body.classList.remove('desktop-nav-collapsed');
       restoreNav();
       q('#desktop-nav-collapse')?.setAttribute('hidden','');
       q('#desktop-command-bar')?.classList.add('desktop-hidden');
@@ -1226,6 +1239,7 @@
     bindKeyboard();
     bindDesktopContextMenus();
     const childObserver=new MutationObserver(mutations=>{
+      if(!isDesktop())return;
       let needsSync=false;
       for(const mutation of mutations){
         mutation.addedNodes.forEach(node=>{

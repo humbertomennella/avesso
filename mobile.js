@@ -52,11 +52,11 @@
     const messageBadge=ensureBadge(messageButton,'messages');
     const profileBadge=ensureBadge(profileButton,'profile');
     if(messageBadge){
-      messageBadge.textContent=unread.messages>9?'9+':String(unread.messages||'');
+      const mt=unread.messages>9?'9+':String(unread.messages||''); if(messageBadge.textContent!==mt)messageBadge.textContent=mt;
       messageBadge.classList.toggle('hidden',!unread.messages);
     }
     if(profileBadge){
-      profileBadge.textContent=unread.profile>9?'9+':String(unread.profile||'');
+      const pt=unread.profile>9?'9+':String(unread.profile||''); if(profileBadge.textContent!==pt)profileBadge.textContent=pt;
       profileBadge.classList.toggle('hidden',!unread.profile);
     }
   }

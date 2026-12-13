@@ -271,16 +271,21 @@
     const row=q('[data-mobile-ux-notifications]');
     const badge=row?.querySelector('b');
     if(badge){
-      badge.textContent=count>99?'99+':String(count);
+      const badgeText=count>99?'99+':String(count);
+      if(badge.textContent!==badgeText)badge.textContent=badgeText;
       badge.classList.toggle('hidden',count===0);
     }
     const topBadge=q('[data-mobile-topbar-badge]');
     if(topBadge){
-      topBadge.textContent=count>99?'99+':String(count);
+      const topText=count>99?'99+':String(count);
+      if(topBadge.textContent!==topText)topBadge.textContent=topText;
       topBadge.classList.toggle('hidden',count===0);
     }
     const bell=q('[data-mobile-topbar-notifications]');
-    if(bell)bell.setAttribute('aria-label',count>0?('Notificações, '+count+' não lida'+(count===1?'':'s')):'Notificações');
+    if(bell){
+      const bellLabel=count>0?('Notificações, '+count+' não lida'+(count===1?'':'s')):'Notificações';
+      if(bell.getAttribute('aria-label')!==bellLabel)bell.setAttribute('aria-label',bellLabel);
+    }
   }
 
   function openNotificationCenter(){
@@ -941,7 +946,7 @@
     const status=q('#feed-status');
     const list=q('#feed-list');
     const loading=onFeed()&&status&&!status.classList.contains('hidden')&&/carregando|conectando/i.test(status.textContent||'')&&!list?.children?.length;
-    document.body.classList.toggle('mobile-ux-feed-loading',Boolean(loading));
+    if(document.body.classList.contains('mobile-ux-feed-loading')!==Boolean(loading))document.body.classList.toggle('mobile-ux-feed-loading',Boolean(loading));
     // Watchdog: skeleton nunca fica permanente. Se o loading passar de
     // 8s, os blocos somem e o status vira aviso (o app.js também tem
     // timeout/fallback próprios; isto é a última linha de defesa).

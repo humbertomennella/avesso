@@ -35,7 +35,7 @@
   }
 
   function release() {
-    document.body.classList.remove('avesso-chat-min');
+    if (document.body.classList.contains('avesso-chat-min')) document.body.classList.remove('avesso-chat-min');
     if (minimizedByUs) {
       const p = player();
       if (p) { p.classList.remove('is-collapsed'); p.dataset.collapsed = 'false'; }
