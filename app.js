@@ -4204,7 +4204,13 @@ async function loadPlazaMessages(){
     .select('id,user_id,character_id,body,reply_to,created_at')
     .order('created_at',{ascending:false}).limit(60);
   if(error)return;
-  const messages=[...(data||[])].reverse();
+  const messages=[...(data||[])].reverse().filter((m,i,arr)=>{
+    const prev=arr[i-1];
+    if(!m.character_id||!prev||prev.character_id!==m.character_id)return true;
+    const same=String(prev.body||'').trim()===String(m.body||'').trim();
+    const close=Math.abs(new Date(m.created_at)-new Date(prev.created_at))<120000;
+    return !(same&&close);
+  });
   const userIds=[...new Set(messages.map(m=>m.user_id).filter(Boolean))];
   let profiles={};
   if(userIds.length){
@@ -4241,13 +4247,16 @@ async function sendPlazaMessage(body,forceNpc=false){
   trackAction('plaza_chat','plaza',{message:text.slice(0,90)});
   await loadPlazaMessages();
   const mentionNpc=/@?npc\b/i.test(text);
-  if(forceNpc||mentionNpc||Math.random()<0.45){
+  if((forceNpc||mentionNpc||Math.random()<0.45)&&!plazaNpcAskInFlight){
+    plazaNpcAskInFlight=true;
     plazaNpcTyping(true);
-    askWorldCharacter('plaza_chat',{character:'npc',silent:true,action_type:'plaza_chat',surface:'plaza',metadata:{message:text,message_id:data.id}}).then(()=>setTimeout(()=>{plazaNpcTyping(false);loadPlazaMessages();},180));
+    askWorldCharacter('plaza_chat',{character:'npc',silent:true,action_type:'plaza_chat',surface:'plaza',metadata:{message:text,message_id:data.id}}).then(()=>setTimeout(()=>{plazaNpcAskInFlight=false;plazaNpcTyping(false);loadPlazaMessages();},180));
   }
 }
 
 let plazaPresenceTimer=null;
+let plazaNpcAskInFlight=false;
+let plazaNpcGreetedThisSession=false;
 let plazaLastNpcMessageId=null;
 function plazaNpcTyping(on){
   const t=$('#plaza-typing'); if(t)t.hidden=!on;
@@ -4257,12 +4266,14 @@ async function loadPlazaPresence(){
   const box=$('#plaza-presence'); if(!box||state.tab!=='plaza')return;
   const nowIso=new Date().toISOString();
   const {data,error}=await supabase.from('profiles')
-    .select('id,display_name,handle,avatar_url,presence_mode')
+    .select('id,display_name,handle,avatar_url,status_message,presence_mode,last_seen,online_until,away_after_minutes')
     .gt('online_until',nowIso).neq('presence_mode','invisible')
     .order('last_seen',{ascending:false}).limit(14);
   if(error||state.tab!=='plaza')return;
-  const people=(data||[]).filter(p=>p.id!==state.profile.id);
-  const total=(data||[]).length;
+  const present=(data||[]).filter(p=>presenceView(p).mode!=='offline');
+  present.forEach(p=>noteFriendPresence(p));
+  const people=present.filter(p=>p.id!==state.profile.id);
+  const total=present.length;
   box.innerHTML=`<span class="plaza-presence-count">● ${total} na praça agora</span>`+
     (people.length?people.map(p=>`<button class="plaza-presence-person" data-profile-id="${p.id}" title="Ver o Canto de ${escapeAttr(p.display_name||p.handle||'alguém')}">${avatarHtml(p.avatar_url,p.display_name||'?')}<span>${escapeHtml(p.display_name||p.handle||'alguém')}</span></button>`).join('')
     :'<span class="plaza-presence-empty">só você e o NPC por enquanto — ele não morde, só espera</span>');
@@ -4270,13 +4281,16 @@ async function loadPlazaPresence(){
 function plazaNpcGreeting(){
   try{
     const key='avesso-npc-greet-at';
+    if(plazaNpcGreetedThisSession||plazaNpcAskInFlight)return;
     const last=Number(localStorage.getItem(key)||0);
     if(Date.now()-last<25*60*1000)return;
-    if(Math.random()>0.7)return;
+    plazaNpcGreetedThisSession=true;
     localStorage.setItem(key,String(Date.now()));
+    if(Math.random()>0.7)return;
+    plazaNpcAskInFlight=true;
     plazaNpcTyping(true);
     askWorldCharacter('plaza_chat',{character:'npc',silent:true,action_type:'plaza_chat',surface:'plaza',metadata:{event:'plaza_enter',message:'(acabei de entrar na Praça Central)'}})
-      .then(()=>setTimeout(()=>{plazaNpcTyping(false);loadPlazaMessages();},220));
+      .then(()=>setTimeout(()=>{plazaNpcAskInFlight=false;plazaNpcTyping(false);loadPlazaMessages();},220));
   }catch{}
 }
 async function renderPlaza(){
