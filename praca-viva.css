@@ -135,3 +135,46 @@ html[data-avesso-theme="neon"] .npc-stage{background:linear-gradient(180deg,#160
     100%{transform:translateY(0) rotate(0) scale(1.02)}
   }
 }
+
+/* NPC PEQUENO, CHAT PROTAGONISTA — correção 13 dez 2026 (01:02)
+   NPC em tamanho de foto de perfil/emoticon, presença compacta do dono;
+   a coluna de conversa manda na página. */
+.plaza-npc-live::before{content:"NPC // DONO DA PRAÇA"}
+@media (min-width:821px){
+  .plaza-live-grid{grid-template-columns:238px minmax(0,1fr);gap:16px;align-items:start}
+  .plaza-npc-live{align-self:start}
+  .npc-stage{flex:none;width:170px;height:196px;min-height:0;margin:8px auto 2px}
+  .npc-stage-art{flex:none;width:100%;height:100%;aspect-ratio:auto;background-size:auto 94%}
+  .plaza-npc-live h2{font-size:1.02rem;line-height:1.25;margin:10px 0 6px}
+  .plaza-npc-live p{font-size:.8rem;line-height:1.45}
+  .plaza-actions{grid-template-columns:1fr!important}
+  .plaza-chat-room{height:min(820px,calc(100dvh - 170px));min-height:560px}
+}
+@media (max-width:820px){
+  .plaza-npc-live{display:grid;grid-template-columns:112px minmax(0,1fr);column-gap:12px;align-items:start}
+  .plaza-npc-chip{grid-column:1/-1;justify-self:start}
+  .npc-stage{grid-row:span 3;width:112px;height:132px;min-height:0;margin:6px 0 2px}
+  .npc-stage-art{width:100%;height:100%;aspect-ratio:auto;background-size:auto 94%}
+  .npc-stage-live{left:5px;bottom:5px;padding:2px 6px;font-size:.5rem}
+  .plaza-npc-speech{font-size:.74rem}
+  .plaza-npc-live h2{grid-column:1/-1;font-size:.95rem;margin:8px 0 4px}
+  .plaza-npc-live p{grid-column:1/-1;font-size:.78rem;margin:0 0 6px}
+  .plaza-npc-meta{display:none}
+  .plaza-actions{grid-column:1/-1;grid-template-columns:1fr 1fr!important}
+  .plaza-chat-room{height:min(660px,64dvh);min-height:430px}
+}
+@media (prefers-reduced-motion:no-preference){
+  @keyframes npc-idle-visivel{
+    0%,100%{transform:translateY(0) rotate(-1.8deg) scale(1.02);filter:drop-shadow(0 10px 9px rgba(0,0,0,.75))}
+    25%{transform:translateY(-9px) rotate(.5deg) scale(1.05);filter:drop-shadow(0 18px 12px rgba(0,0,0,.5))}
+    50%{transform:translateY(-14px) rotate(2deg) scale(1.07);filter:drop-shadow(0 24px 15px rgba(0,0,0,.42))}
+    75%{transform:translateY(-7px) rotate(-.6deg) scale(1.045);filter:drop-shadow(0 15px 11px rgba(0,0,0,.55))}
+  }
+  @keyframes npc-aceno{
+    0%{transform:translateY(0) rotate(0) scale(1.02)}
+    22%{transform:translateY(-24px) rotate(-7deg) scale(1.1)}
+    45%{transform:translateY(-12px) rotate(6deg) scale(1.08)}
+    68%{transform:translateY(-19px) rotate(-4deg) scale(1.09)}
+    100%{transform:translateY(0) rotate(0) scale(1.02)}
+  }
+}
