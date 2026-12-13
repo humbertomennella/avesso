@@ -4292,7 +4292,8 @@ async function loadPlazaPresence(){
   const total=people.length;
   const countEl=$('#pc-presence-count'); if(countEl)countEl.textContent=`NA PRAÇA AGORA • ${total} ONLINE`;
   const partEl=$('#pc-participants'); if(partEl)partEl.textContent=`${total} participante${total===1?'':'s'}`;
-  box.innerHTML=people.map(p=>{const self=p.id===state.profile.id;const mode=self?(presenceView(p).mode==='away'?'away':'online'):presenceView(p).mode;return `<button class="plaza-presence-person${self?' is-self':''}" data-profile-id="${p.id}" title="${self?'Seu Canto':'Ver o Canto de '+escapeAttr(p.display_name||p.handle||'alguém')}">${avatarHtml(p.avatar_url,p.display_name||'?')}<span class="pc-person-copy"><b>${escapeHtml(p.display_name||p.handle||'alguém')}${self?' (você)':''}</b><small class="${mode}">● ${mode==='away'?'ausente':'online'}</small></span></button>`;}).join('');
+  box.innerHTML=people.map(p=>{const self=p.id===state.profile.id;const mode=self?(presenceView(p).mode==='away'?'away':'online'):presenceView(p).mode;const nome=(p.display_name||p.handle||'alguém')+(self?' (você)':'');const rotulo=nome+(p.handle?' @'+p.handle:'')+' • '+(mode==='away'?'ausente':'online');return `<button class="plaza-presence-person pc-presence-avatar${self?' is-self':''}" data-profile-id="${p.id}" title="${escapeAttr(rotulo)}" aria-label="${escapeAttr(rotulo+(self?' — seu Canto':' — ver o Canto'))}">${avatarHtml(p.avatar_url,p.display_name||'?')}<i class="pc-presence-dot ${mode}" aria-hidden="true"></i><span class="pc-presence-tip" role="tooltip">${escapeHtml(nome)}${p.handle?` <small>@${escapeHtml(p.handle)}</small>`:''}</span></button>`;}).join('');
+  box.querySelectorAll('.pc-presence-avatar').forEach(el=>{let timer=null,longo=false;el.addEventListener('pointerdown',()=>{longo=false;timer=setTimeout(()=>{longo=true;el.classList.add('show-tip');setTimeout(()=>el.classList.remove('show-tip'),1600);},450);});['pointerup','pointerleave','pointercancel'].forEach(ev=>el.addEventListener(ev,()=>clearTimeout(timer)));el.addEventListener('click',e=>{if(longo){e.preventDefault();e.stopPropagation();longo=false;}},true);});
 }
 function plazaNpcGreeting(){
   try{
@@ -5716,7 +5717,7 @@ document.addEventListener('pointerdown',e=>{
   if(menu&&!menu.classList.contains('hidden')&&!windowControl&&!e.target.closest('#dm-options-menu,#dm-options'))setChatOptionsOpen(false);
   const emoji=$('#dm-emoticon-palette');
   if(emoji&&!emoji.classList.contains('hidden')&&!e.target.closest('#dm-emoticon-palette,#dm-emoticons'))emoji.classList.add('hidden');
-  if(!e.target.closest('.feed-emoticon-palette,#post-emoticons,#story-comment-emoticons,[data-reply-emoticons]'))closeFeedEmoticonPalettes();
+  if(!e.target.closest('.feed-emoticon-palette,#post-emoticons,#story-comment-emoticons,[data-reply-emoticons],#pc-emoticons'))closeFeedEmoticonPalettes();
 });
 
 function preferredVoiceMime(){
