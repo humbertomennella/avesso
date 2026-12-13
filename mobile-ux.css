@@ -3409,3 +3409,8 @@
   .hero-art img,.hero h1 em::before,.hero h1 em::after,.hero .eyebrow,.hero-art::after,.hero-glyph{animation:none!important}
   [class*="character-hq"],.plaza-npc-live .character-hq{filter:none!important}
 }
+
+/* Regressão mobile: transições em tudo forçavam repaint a cada toque. */
+@media (max-width:820px){
+  *,*::before,*::after{transition:none!important}
+}

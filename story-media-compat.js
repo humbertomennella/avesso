@@ -80,7 +80,7 @@ const observer=new MutationObserver(records=>{
     for(const node of record.addedNodes){
       if(!(node instanceof Element))continue;
       if(node.matches?.('.story-video'))enhanceVideo(node);
-      scan(node);
+      else if(node.querySelector?.('.story-video'))scan(node);
     }
     for(const node of record.removedNodes){
       if(!(node instanceof Element))continue;

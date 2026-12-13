@@ -97,35 +97,57 @@
 // mais a primeira pintura nem o feed. Carregam em idle, depois do feed
 // renderizar ou no máximo em ~2,5s — funcionalidade adiada, não removida.
 (function(){
-  var done=false;
-  function loadDeferred(){
-    if(done)return;done=true;
-    document.querySelectorAll('link[data-defer-css]').forEach(function(link){
-      link.rel='stylesheet';
-    });
-    var mobile=window.matchMedia&&window.matchMedia('(max-width:820px)').matches;
-    var scripts=[].slice.call(document.querySelectorAll('script[data-defer-src]'));
+  // Regressão histórica (auditoria 13/12): as folhas pesadas com artes
+  // embutidas (praca-viva.css ~1,3MB, sprite de avessícones) e os
+  // módulos de Praça/Rádio NÃO entram mais em idle enquanto o usuário
+  // está no feed mobile — parse + recálculo de estilo dessa folha no
+  // aparelho saturava a thread e congelava o toque. Carregam sob
+  // demanda (Praça/habitantes/rádio/paleta) ou, no desktop, em idle.
+  var lightDone=false, heavyDone=false;
+  var HEAVY_CSS=/praca-viva\.css|emoticons-oficiais\.css|npc-sala\.css|radio-avesso\.css/;
+  var HEAVY_JS=/praca-viva\.js|radio-avesso\.js/;
+  function loadScripts(list){
     (function next(){
-      var el=scripts.shift();if(!el)return;
-      var src=el.getAttribute('data-defer-src');
-      if(mobile&&src.indexOf('desktop-ux.js')===0)return next();
-      var s=document.createElement('script');s.src=src;
-      s.onload=next;s.onerror=next;
-      document.body.appendChild(s);
+      var el=list.shift();if(!el)return;
+      var s=document.createElement('script');s.src=el.getAttribute('data-defer-src');
+      s.onload=next;s.onerror=next;document.body.appendChild(s);
     })();
   }
+  function loadLight(){
+    if(lightDone)return;lightDone=true;
+    var mobile=window.matchMedia&&window.matchMedia('(max-width:820px)').matches;
+    var scripts=[].slice.call(document.querySelectorAll('script[data-defer-src]')).filter(function(el){
+      var src=el.getAttribute('data-defer-src');
+      if(HEAVY_JS.test(src))return false;
+      if(mobile&&src.indexOf('desktop-ux.js')===0)return false;
+      return true;
+    });
+    loadScripts(scripts);
+  }
+  function loadHeavy(){
+    if(heavyDone)return;heavyDone=true;
+    document.querySelectorAll('link[data-defer-css]').forEach(function(link){
+      if(HEAVY_CSS.test(link.getAttribute('href')||''))link.rel='stylesheet';
+    });
+    loadScripts([].slice.call(document.querySelectorAll('script[data-defer-src]')).filter(function(el){
+      return HEAVY_JS.test(el.getAttribute('data-defer-src'));
+    }));
+  }
+  window.__avessoLoadHeavy=loadHeavy;
   function schedule(){
-    if(window.requestIdleCallback)requestIdleCallback(loadDeferred,{timeout:2500});
-    else setTimeout(loadDeferred,1200);
+    var mobile=window.matchMedia&&window.matchMedia('(max-width:820px)').matches;
+    if(window.requestIdleCallback)requestIdleCallback(loadLight,{timeout:2500});
+    else setTimeout(loadLight,1200);
+    if(!mobile){
+      if(window.requestIdleCallback)requestIdleCallback(loadHeavy,{timeout:4000});
+      else setTimeout(loadHeavy,2000);
+    }
   }
   if(document.readyState==='complete')schedule();
   else window.addEventListener('load',schedule,{once:true});
-  // Se o usuário for direto para a Praça/habitantes, carrega já.
   document.addEventListener('click',function(e){
-    if(e.target.closest&&e.target.closest('[data-app-tab="plaza"],[data-app-tab="characters"]'))loadDeferred();
+    if(e.target.closest&&e.target.closest('[data-app-tab="plaza"],[data-app-tab="characters"],[data-app-tab="radio"],#post-emoticons,[data-reply-emoticons],#story-comment-emoticons,#dm-emoticons,[data-character-canto]'))loadHeavy();
   },true);
-  // Watchdog do feed, independente do app.js: status preso em
-  // conectando/carregando sem posts por 9s vira erro com retry visível.
   var since=0;
   setInterval(function(){
     var st=document.querySelector('#feed-status');
@@ -164,7 +186,7 @@
   setInterval(function(){
     if(!dirty)return;dirty=false;
     var stamp=document.querySelector('#avesso-build-stamp');
-    var txt='build 20261213-pintura1 · lt '+lt+' pior '+worst+'ms · toque: '+last;
+    var txt='build 20261213-regressao1 · lt '+lt+' pior '+worst+'ms · toque: '+last;
     if(stamp&&stamp.textContent!==txt)stamp.textContent=txt;
   },700);
 })();

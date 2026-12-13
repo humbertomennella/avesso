@@ -3211,7 +3211,8 @@ async function loadFeedInner({append=false}={}){
   if(requestedTab==='sent')query=query.eq('author_id',state.profile.id);
   if(append&&state.feedCursor)query=query.lt('created_at',state.feedCursor);
 
-  const configured=Math.max(10,Math.min(40,Number(state.siteSettings?.feed_settings?.page_size)||20));
+  const configuredBase=Math.max(10,Math.min(40,Number(state.siteSettings?.feed_settings?.page_size)||20));
+  const configured=window.matchMedia?.('(max-width:820px)').matches?Math.min(configuredBase,12):configuredBase;
   const fetchSize=configured+1;
   // Erro de rede (fetch rejeitado) vira `error` em vez de travar o
   // loadFeed: sem este try/catch, o await lança, o status fica preso
