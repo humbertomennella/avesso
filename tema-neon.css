@@ -384,3 +384,27 @@ body.avesso-app-active::before{
 /* Selo do NPC na Praça sem verde-limão */
 .plaza-npc-live>span{color:var(--neon-pink-soft)!important}
 .plaza-npc-live .plaza-npc-chip{color:#fff!important}
+
+/* ===== RESÍDUOS FINAIS 13/12/2026 (verificação ao vivo 00:17) =====
+   Rótulos sem ciano/verde-menta residual: tudo rosa/roxo.
+   A causa raiz era --cyan menta nesta camada e .section-code idem;
+   corrigir a variável migra todos os rótulos que usam var(--cyan)
+   (world-kicker, market-code, links de rótulo) de uma vez. */
+:root{--cyan:var(--neon-pink-soft)}
+.section-code,.eyebrow,.world-kicker,.market-code{
+  color:var(--neon-pink-soft)!important;
+}
+.eyebrow i{background:var(--neon-pink)!important;box-shadow:0 0 12px var(--neon-pink)!important}
+.desktop-live-section-head b{color:var(--neon-pink-soft)!important}
+.feed-status,.composer-hint{color:#d8c8f2!important}
+.dm-conversation-label{color:var(--neon-pink-soft)!important;border-left-color:var(--neon-pink)!important}
+.text-link:hover{color:var(--neon-pink-soft)!important}
+
+/* Rádio: "AGORA NA ESTAÇÃO 404" e demais rótulos em rosa/roxo */
+.radio-agora small{color:var(--neon-pink)!important}
+.radio-prog-hora{color:var(--neon-pink-soft)!important}
+.radio-recados b{color:var(--neon-pink-soft)!important}
+.radio-log{color:#d8c8f2!important}
+.radio-sinal-txt{color:#d8c8f2!important}
+.radio-pagina.tocando .radio-sinal-txt{color:var(--neon-pink-soft)!important}
+.radio-aviso{color:#d8c8f2!important}

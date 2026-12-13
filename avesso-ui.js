@@ -1,6 +1,6 @@
 const UI_VERSION='20261213-ilha1';
 const POSTER_THEME_VERSION='20261003-rockstar1';
-const NEON_THEME_VERSION='20261213-neon3';
+const NEON_THEME_VERSION='20261213-neon4';
 const THEME_STORAGE_KEY='avesso-theme';
 const THEME_GREEN='verde';
 const THEME_PURPLE='roxo';
