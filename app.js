@@ -353,13 +353,23 @@ const STORY_REACTIONS=[
   ['pane','⚡','deu pane'],
   ['quatro_zero_quatro','404','isso merece um 404']
 ];
+// Emoticons oficiais (grades do Humberto): sprite em
+// emoticons-oficiais.css, codigo estavel :av-<slug>: nas mensagens.
+const AVESSO_OFFICIAL_EMOTICONS='sorriso gargalhada neutro caveira coracao coracao-partido fogo joinha negativo olhos palhaco alien robo fantasma cem coco nerd oculos-escuros raiva cabeca-explodindo pensando suplicante suor-rindo facepalm sono festa estrela-olhos vomito dinheiro raio alerta bug disquete computador cafe sem-nex silencio revirando-olhos de-cabeca derretendo continencia invisivel boca-costurada anjo diabo gato doge sapo-cafe check x brilho estrela lua sol ampulheta cadeado chave megafone antena bateria circulo quadrado faisca olhos-2 desconfiado derretendo-2 de-cabeca-2 gargalhada-2 suor-rindo-2 cafe-2 alerta-2 computador-2 disquete-2 contador fita espiral invisivel-2 fogo-2 coracao-2 cachorro'.split(' ');
+function officialEmoticonHtml(slug){
+  const i=AVESSO_OFFICIAL_EMOTICONS.indexOf(slug); if(i<0)return '';
+  const x=(i%10)/9*100,y=Math.floor(i/10)/7*100;
+  return '<span class="av-emo" role="img" aria-label=":'+'av-'+slug+':" title=":'+'av-'+slug+':" style="background-position:'+x+'% '+y+'%"></span>';
+}
 function avessoEmoticonButtons(attribute='data-emoticon-value'){
+  const official=AVESSO_OFFICIAL_EMOTICONS.map(slug=>`<button type="button" class="av-emo-choice" ${attribute}=":av-${slug}:" title=":av-${slug}:">${officialEmoticonHtml(slug)}</button>`).join('');
   const native=AVESSO_EMOTICONS.map(value=>`<button type="button" ${attribute}="${escapeAttr(value)}" title="inserir ${escapeAttr(value)}">${escapeHtml(value)}</button>`).join('');
   const custom=(state.customEmoticons||[]).map(item=>`<button type="button" class="custom-emoticon-choice" ${attribute}="${escapeAttr(item.token)}" title="${escapeAttr(item.name)}"><img src="${escapeAttr(item.url)}" alt="${escapeAttr(item.token)}"></button>`).join('');
-  return native+custom;
+  return official+native+custom;
 }
 function renderEmoticonText(value=''){
   let html=escapeHtml(value);
+  html=html.replace(/:av-([a-z0-9-]+):/g,(m,slug)=>officialEmoticonHtml(slug)||m);
   for(const item of state.customEmoticons||[]){
     const token=escapeHtml(item.token);
     html=html.split(token).join('<img class="inline-custom-emoticon" src="'+escapeAttr(item.url)+'" alt="'+escapeAttr(item.token)+'" title="'+escapeAttr(item.name)+'">');
