@@ -344,7 +344,10 @@ test('desktop: card no canto inferior direito e desvia da DM minimizada', async 
   const viewport = page.viewportSize();
   const box = await player(page).boundingBox();
   expect(box.width).toBeGreaterThanOrEqual(290);
-  expect(box.width).toBeLessThanOrEqual(312);
+  // Volume ampliado a pedido do Humberto (12/12): card ~364px.
+  expect(box.width).toBeLessThanOrEqual(380);
+  const slider = await player(page).locator('input[type="range"]').boundingBox();
+  expect(slider.width).toBeGreaterThanOrEqual(90);
   expect(viewport.width - (box.x + box.width)).toBeLessThanOrEqual(24);
   expect(viewport.height - (box.y + box.height)).toBeLessThanOrEqual(24);
 

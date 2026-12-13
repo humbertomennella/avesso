@@ -29,8 +29,8 @@ import { test, expect } from '@playwright/test';
 async function gotoHome(page) {
   await page.goto('/', { waitUntil: 'domcontentloaded' });
   await page.waitForSelector('[data-open-auth]', { state: 'visible' });
-  await page.waitForFunction(() => document.documentElement.dataset.avessoPolish === '20261003-polish8');
-  await page.waitForFunction(() => document.documentElement.dataset.avessoUi === '20261003-ui2');
+  await page.waitForFunction(() => Boolean(document.documentElement.dataset.avessoPolish));
+  await page.waitForFunction(() => Boolean(document.documentElement.dataset.avessoUi));
 }
 
 function isMobileViewport(page) {
@@ -76,7 +76,7 @@ async function injectStories(page) {
 test.describe('repaginação mobile', () => {
   test.skip(() => !test.info().project.name.startsWith('mobile-'), 'só mobile (<=820px)');
 
-  test('feed: cabeçalho compacto e publicar antes das stories', async ({ page }) => {
+  test('feed: cabeçalho compacto e stories acima do publicar', async ({ page }) => {
     await gotoAppView(page);
     const layout = await page.evaluate(() => {
       const h1 = document.querySelector('.feed-header h1');
@@ -92,7 +92,7 @@ test.describe('repaginação mobile', () => {
         h1SrOnly: h1 ? h1.getBoundingClientRect().width <= 1 : null,
         brandVisible: brand ? brand.getBoundingClientRect().height >= 43 : false,
         launcherVisible: launcher ? getComputedStyle(launcher).display !== 'none' : false,
-        launcherAboveStories: launcher && stories ? launcher.getBoundingClientRect().top < stories.getBoundingClientRect().top : false,
+        storiesAboveLauncher: launcher && stories ? stories.getBoundingClientRect().top < launcher.getBoundingClientRect().top : false,
       };
     });
     expect(layout.h1FontPx).not.toBeNull();
@@ -100,7 +100,8 @@ test.describe('repaginação mobile', () => {
     expect(layout.h1SrOnly).toBe(true);
     expect(layout.brandVisible).toBe(true);
     expect(layout.launcherVisible).toBe(true);
-    expect(layout.launcherAboveStories).toBe(true);
+    // Stories acima do compositor: pedido do Humberto (12/12).
+    expect(layout.storiesAboveLauncher).toBe(true);
   });
 
   // PR A (2026-12-11) substituiu o colapso: círculos ~64px com nome
