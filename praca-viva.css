@@ -386,3 +386,35 @@ html[data-avesso-theme="neon"] .pc-subbar{border-color:#a855f7;border-radius:0}
 .plaza-conceito .plaza-chat-log{padding-bottom:30px;scroll-padding-bottom:30px}
 .plaza-conceito .plaza-chat-form textarea{min-width:0;flex:1 1 auto;text-overflow:ellipsis}
 @media (max-width:1500px){.plaza-conceito .plaza-chat-form textarea{font-size:.85rem}}
+
+/* Largura total real + paleta visível (13 dez 2026) */
+/* Teto era .feed-column{max-width:1080px!important} do polish.css + grade com aside 280px */
+@media (min-width:821px){
+  body #app-view.app-shell:has(.plaza-conceito){width:calc(100vw - 24px)!important;max-width:none!important;margin-inline:auto!important;grid-template-columns:var(--avesso-desktop-nav,220px) minmax(0,1fr)!important;column-gap:20px!important}
+  body.desktop-nav-collapsed #app-view.app-shell:has(.plaza-conceito){grid-template-columns:92px minmax(0,1fr)!important}
+  body #app-view.app-shell:has(.plaza-conceito) .feed-column{grid-column:2!important;width:100%!important;max-width:none!important;min-width:0!important;justify-self:stretch!important}
+  body #app-view.app-shell:has(.plaza-conceito) .app-aside{display:none!important}
+  .plaza-conceito,.plaza-conceito .pc-window{width:100%!important;max-width:none!important}
+  .plaza-conceito .plaza-chat-form textarea{flex:1 1 auto!important;min-width:300px!important}
+}
+@media (max-width:1500px) and (min-width:821px){
+  /* reserva do player sem esmagar: janela agora é larga, campo continua largo */
+  .plaza-conceito .plaza-chat-form{padding-right:320px}
+  .plaza-conceito .plaza-chat-form textarea{min-width:280px!important}
+}
+/* Paleta: styles.css põe top:calc(100% + 5px);left:0 — anular e abrir ACIMA do compositor */
+.plaza-conceito .pc-emoticon-wrap{position:relative!important}
+.plaza-conceito .pc-emoticon-palette{position:absolute!important;top:auto!important;left:auto!important;right:0!important;bottom:calc(100% + 10px)!important;z-index:90!important;width:min(420px,calc(100vw - 40px))!important;max-height:230px!important;overflow:auto!important}
+.plaza-conceito .pc-emoticon-palette:not(.hidden){display:flex!important;flex-wrap:wrap;gap:5px}
+.plaza-conceito .plaza-chat-room{overflow:visible}
+.plaza-conceito .pc-window{overflow:hidden}
+/* Presença: só foto, nome no hover/foco/toque longo */
+.plaza-conceito .pc-presence-avatar{position:relative!important;width:48px!important;height:48px!important;min-height:48px!important;padding:0!important;border-radius:50%!important;background:none!important;border:2px solid transparent!important;display:grid!important;place-items:center;overflow:visible!important;flex:0 0 auto}
+.plaza-conceito .pc-presence-avatar.is-self{border-color:var(--pc-pink)!important;outline:none}
+.plaza-conceito .pc-presence-avatar>*:first-child{width:42px!important;height:42px!important;border-radius:50%!important;object-fit:cover;display:grid;place-items:center;overflow:hidden}
+.plaza-conceito .pc-presence-dot{position:absolute;right:1px;bottom:1px;width:11px;height:11px;border-radius:50%;background:#57e389;border:2px solid #101410;z-index:2}
+.plaza-conceito .pc-presence-dot.away{background:#c9b458}
+.plaza-conceito .pc-presence-tip{position:absolute;left:50%;top:calc(100% + 8px);transform:translate(-50%,-3px);z-index:95;white-space:nowrap;background:#0b1012f7;border:1px solid var(--pc-pink);color:#f4f7f1;font:700 .78rem var(--mono,monospace);padding:6px 10px;border-radius:7px;opacity:0;pointer-events:none;transition:.15s}
+.plaza-conceito .pc-presence-tip small{color:#9fb59a;font-weight:500}
+.plaza-conceito .pc-presence-avatar:hover .pc-presence-tip,.plaza-conceito .pc-presence-avatar:focus-visible .pc-presence-tip,.plaza-conceito .pc-presence-avatar.show-tip .pc-presence-tip{opacity:1;transform:translate(-50%,0)}
+.plaza-conceito .plaza-presence{overflow:visible!important}
