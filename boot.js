@@ -10,7 +10,7 @@
       try{theme=window.localStorage.getItem('avesso-theme')||'verde';}catch(e){}
       var sheets={
         roxo:['poster-rockstar.css?v=20261003-rockstar1','poster-rockstar'],
-        neon:['tema-neon.css?v=20261212-neon2','tema-neon']
+        neon:['tema-neon.css?v=20261213-neon3','tema-neon']
       };
       var sheet=sheets[theme];
       if(!sheet)return;

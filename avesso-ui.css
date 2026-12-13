@@ -314,3 +314,38 @@ button,input,textarea,select,.app-nav,.app-aside,.desktop-command-bar,.section-c
    numa linha do menu "mais". O sair volta a ser absoluto no fim do nav,
    como antes da PR #71 (regra base em styles.css); o trilho recolhido
    volta a reservar 62px embaixo para ele. */
+
+/* Ilha de temas (13/12/2026): painel flutuante do botão ◐ com os nomes
+   do mundo. Fica acima de nav/player; cores seguem as variáveis do tema
+   ativo, então ela veste verde, roxo ou neon sem regra própria. */
+.avesso-theme-island{
+  position:fixed;z-index:60000;padding:10px;
+  background:var(--panel,#111517);color:var(--ink,#f5f3e8);
+  border:2px solid var(--acid,#d8ff3e);border-radius:14px;
+  box-shadow:8px 8px 0 rgba(0,0,0,.55),0 18px 50px rgba(0,0,0,.5);
+  font-family:var(--mono,monospace);
+}
+.avesso-theme-island-head{
+  font:700 .62rem/1.5 var(--mono,monospace);letter-spacing:.18em;
+  color:var(--muted,#8e9999);padding:2px 6px 8px;
+}
+.avesso-theme-option{
+  display:flex;align-items:center;gap:12px;width:100%;min-height:56px;
+  padding:10px;border:2px solid transparent;border-radius:10px;
+  background:transparent;color:inherit;text-align:left;cursor:pointer;
+  font-family:var(--mono,monospace);
+}
+.avesso-theme-option:hover,.avesso-theme-option:focus-visible{
+  border-color:var(--acid,#d8ff3e);outline:none;
+  background:rgba(255,255,255,.05);
+}
+.avesso-theme-option.active{border-color:var(--acid,#d8ff3e)}
+.avesso-theme-swatch{
+  flex:0 0 auto;width:34px;height:34px;border-radius:8px;
+  border:2px solid rgba(255,255,255,.35);
+  box-shadow:3px 3px 0 rgba(0,0,0,.5);
+}
+.avesso-theme-option-text{flex:1 1 auto;min-width:0}
+.avesso-theme-option-text b{display:block;font-size:.82rem;letter-spacing:.08em}
+.avesso-theme-option-text small{display:block;color:var(--muted,#8e9999);font-size:.68rem;line-height:1.45}
+.avesso-theme-check{flex:0 0 auto;font-size:.62rem;letter-spacing:.1em;color:var(--acid,#d8ff3e)}
