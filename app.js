@@ -1549,7 +1549,11 @@ function presenceView(profile){
   const onlineUntil=profile.online_until?new Date(profile.online_until).getTime():0;
   const leaseOnline=Number.isFinite(onlineUntil)&&onlineUntil>now;
   const legacyGrace=!profile.online_until&&age<60000;
-  if(!leaseOnline&&!legacyGrace)return{mode:'offline',label:'offline'};
+  // Histerese: falha transitória de heartbeat não derruba para offline.
+  // Offline intencional grava online_until <= last_seen e não ganha graça.
+  const intentionalOffline=onlineUntil&&seen&&onlineUntil<=seen;
+  const leaseGrace=!intentionalOffline&&onlineUntil&&now-onlineUntil<90000;
+  if(!leaseOnline&&!legacyGrace&&!leaseGrace)return{mode:'offline',label:'offline'};
   if(profile.presence_mode==='away')return{mode:'away',label:'ausente'};
   if(Number(profile.away_after_minutes)===0)return{mode:'online',label:'online'};
   return age<awayThresholdMs(profile)?{mode:'online',label:'online'}:{mode:'away',label:'ausente'};
@@ -4264,10 +4268,10 @@ function plazaNpcTyping(on){
 }
 async function loadPlazaPresence(){
   const box=$('#plaza-presence'); if(!box||state.tab!=='plaza')return;
-  const nowIso=new Date().toISOString();
+  const graceIso=new Date(Date.now()-90000).toISOString();
   const {data,error}=await supabase.from('profiles')
     .select('id,display_name,handle,avatar_url,status_message,presence_mode,last_seen,online_until,away_after_minutes')
-    .gt('online_until',nowIso).neq('presence_mode','invisible')
+    .gt('online_until',graceIso).neq('presence_mode','invisible')
     .order('last_seen',{ascending:false}).limit(14);
   if(error||state.tab!=='plaza')return;
   const present=(data||[]).filter(p=>presenceView(p).mode!=='offline');
@@ -4482,7 +4486,7 @@ function setupOnlineFriendsDock(){
   renderOnlineFriendsDock();
 }
 async function refreshFriendPresenceCache({notify=true}={}){
-  const friends=(await acceptedFriendProfiles())||[];
+  const friends=await acceptedFriendProfiles();
   if(friends===null){
     state.friendPresenceReady=Object.keys(state.friendPresence||{}).length>0;
     renderOnlineFriendsDock();
