@@ -242,9 +242,15 @@ function ensureFooterLegalLinks(){
 
 function watchProfile(){
   let frame=0;
+  let lastRun=0;
   const schedule=()=>{
+    // Observer no body inteiro: sem teto, cada mutação do feed
+    // agendava um rAF com querySelector no documento todo,
+    // disputando a thread do celular durante o carregamento.
+    if(document.querySelector('#account-center')&&Date.now()-lastRun<5000)return;
     cancelAnimationFrame(frame);
     frame=requestAnimationFrame(()=>{
+      lastRun=Date.now();
       buildAccountCenter();
       ensureFooterLegalLinks();
       bindPasswordRecovery();
