@@ -16,7 +16,7 @@
     var s=e.target.closest&&e.target.closest('#npc-stage');
     if(!s)return;
     s.classList.remove('npc-wave');void s.offsetWidth;s.classList.add('npc-wave');
-    var sp=speech();if(sp){i=(i+1)%lines.length;sp.textContent=lines[i];lastTalk=Date.now();}
+    var sp=speech();if(sp){i=(i+1)%lines.length;sp.innerHTML=lines[i]+'<small>• avisos do dono</small>';lastTalk=Date.now();}
   });
   document.addEventListener('keydown',function(e){
     if((e.key==='Enter'||e.key===' ')&&document.activeElement&&document.activeElement.id==='npc-stage'){
@@ -28,6 +28,6 @@
     if(!s||!sp||document.hidden)return;
     if(s.classList.contains('npc-talking'))return;
     if(Date.now()-lastTalk<45000)return;
-    i=(i+1)%lines.length;sp.textContent=lines[i];lastTalk=Date.now();
+    i=(i+1)%lines.length;sp.innerHTML=lines[i]+'<small>• avisos do dono</small>';lastTalk=Date.now();
   },20000);
 })();

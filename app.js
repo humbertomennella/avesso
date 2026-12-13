@@ -10,7 +10,7 @@ document.documentElement.dataset.avessoBoot='1';
 const SITE_URL = new URL('./', import.meta.url).href;
 const $ = (s) => document.querySelector(s);
 const $$ = (s) => [...document.querySelectorAll(s)];
-const state = { session:null, profile:null, isAdmin:false, adminRole:null, adminSnapshot:null, staffSection:'overview', staffInternalChannel:null, staffDirectory:{}, staffByHandle:{}, customAssets:[], customAssetBySlug:{}, customEmoticons:[], suspended:false, suspension:null, siteSettings:null, recipient:null, mode:'signup', tab:'feed', viewVersion:0, postImageFile:null, postGifUrl:'', postMediaFile:null, publicProfileId:null, plazaChannel:null, directChannel:null, directChannelStatus:'CLOSED', directReconnectTimer:null, directPollTimer:null, directWatchStartedAt:null, directSeenIds:new Set(), directAttachmentUrlCache:{}, directPeerId:null, chatWindowOpen:false, chatWindowMinimized:false, chatGeometry:null, chatMaximized:false, chatRestoreGeometry:null, presenceTimer:null, presenceWatchTimer:null, lastPresenceActivityAt:0, friendPresence:{}, friendPresenceReady:false, mutedPeers:{}, blockedPeers:{}, pendingAttentionPeerId:null, notificationPermissionArmed:false, notificationRegistration:null, wallpaperTarget:'profile', socialNotificationQueue:[], socialNotificationBusy:false, audioCtx:null, voiceRecorder:null, voiceStream:null, voiceChunks:[], voiceStartedAt:0, voiceTimer:null, voicePeerId:null, voiceHoldActive:false, voicePendingStart:false, storyChannel:null, storyBusy:false, storyTimer:null, storySequence:[], storyCurrentId:null, storyCameraStream:null, storyCameraFacing:'user', storyCameraRecorder:null, storyCameraChunks:[], storyCameraRecording:false, storyCapturedFile:null, storyPreviewUrl:'', storyRecordStopTimer:null, cornerMusicProfileId:null, cornerMusicGestureHandler:null, cornerMusicLocallyPaused:false, publicCornerMusicProfile:null, nowPlayingPushTimer:null, lastNowPlayingSignature:'', presenceBridgeSeen:false, presenceBridgeVersion:'', presenceBridgeWarned:false, browserContextBridgeSeen:false, onlineDockCollapsed:false, incomingMessagePulseTimer:null, onlineNoticeAt:{}, dmLongPressTimer:null, feedLoadedPosts:[], feedCursor:null, feedHasMore:true, feedLoadingMore:false, directHistoryCursor:null, directHistoryHasMore:false, typingTimer:null, typingPeerId:null, replyingTo:null, editingMessage:null, albumPreloaded:{}, albumUrlCache:{}, albumDataCache:{}, world:{preferences:null,settings:null,characters:{},charactersById:{},dialogues:[],idleTimer:null,encounterTimer:null,towerTimer:null,lastInteractionId:null,lastReactiveAt:0,lastAqueleAt:0,lastAqueleKey:'',pendingAquele:null,lastNotificationAt:0,recentNotificationKeys:[],notificationQueue:[],notificationBusy:false}, userInventory:[], inventoryCatalog:{}, sawInitialSession:false };
+const state = { session:null, profile:null, isAdmin:false, adminRole:null, adminSnapshot:null, staffSection:'overview', staffInternalChannel:null, staffDirectory:{}, staffByHandle:{}, customAssets:[], customAssetBySlug:{}, customEmoticons:[], suspended:false, suspension:null, siteSettings:null, recipient:null, mode:'signup', tab:'feed', viewVersion:0, postImageFile:null, postGifUrl:'', postMediaFile:null, publicProfileId:null, plazaChannel:null, directChannel:null, directChannelStatus:'CLOSED', directReconnectTimer:null, directPollTimer:null, directWatchStartedAt:null, directSeenIds:new Set(), directAttachmentUrlCache:{}, directPeerId:null, chatWindowOpen:false, chatWindowMinimized:false, chatGeometry:null, chatMaximized:false, chatRestoreGeometry:null, presenceTimer:null, presenceWatchTimer:null, lastPresenceActivityAt:0, friendPresence:{}, friendPresenceReady:false, mutedPeers:{}, blockedPeers:{}, pendingAttentionPeerId:null, notificationPermissionArmed:false, notificationRegistration:null, wallpaperTarget:'profile', socialNotificationQueue:[], socialNotificationBusy:false, audioCtx:null, voiceRecorder:null, voiceStream:null, voiceChunks:[], voiceStartedAt:0, voiceTimer:null, voicePeerId:null, voiceHoldActive:false, voicePendingStart:false, storyChannel:null, storyBusy:false, storyTimer:null, storySequence:[], storyCurrentId:null, storyCameraStream:null, storyCameraFacing:'user', storyCameraRecorder:null, storyCameraChunks:[], storyCameraRecording:false, storyCapturedFile:null, storyPreviewUrl:'', storyRecordStopTimer:null, cornerMusicProfileId:null, cornerMusicGestureHandler:null, cornerMusicLocallyPaused:false, publicCornerMusicProfile:null, nowPlayingPushTimer:null, lastNowPlayingSignature:'', presenceBridgeSeen:false, presenceBridgeVersion:'', presenceBridgeWarned:false, browserContextBridgeSeen:false, onlineDockCollapsed:false, incomingMessagePulseTimer:null, onlineNoticeAt:{},plazaSeenAt:{}, dmLongPressTimer:null, feedLoadedPosts:[], feedCursor:null, feedHasMore:true, feedLoadingMore:false, directHistoryCursor:null, directHistoryHasMore:false, typingTimer:null, typingPeerId:null, replyingTo:null, editingMessage:null, albumPreloaded:{}, albumUrlCache:{}, albumDataCache:{}, world:{preferences:null,settings:null,characters:{},charactersById:{},dialogues:[],idleTimer:null,encounterTimer:null,towerTimer:null,lastInteractionId:null,lastReactiveAt:0,lastAqueleAt:0,lastAqueleKey:'',pendingAquele:null,lastNotificationAt:0,recentNotificationKeys:[],notificationQueue:[],notificationBusy:false}, userInventory:[], inventoryCatalog:{}, sawInitialSession:false };
 
 function toast(message){
   const el=$('#toast');
@@ -4225,17 +4225,17 @@ async function loadPlazaMessages(){
   log.innerHTML=messages.map(m=>{
     if(m.character_id){
       const c=state.world.charactersById[m.character_id]||state.world.characters.npc;
-      return `<article class="plaza-message npc-message" data-plaza-message="${m.id}">${characterVisual(c,'plaza-msg-avatar')}<div><header><strong>${escapeHtml(c?.name||'NPC')}</strong><span>HABITANTE · ${ago(m.created_at)}</span></header><p>${escapeHtml(m.body)}</p></div></article>`;
+      return `<article class="plaza-message npc-message" data-plaza-message="${m.id}">${characterVisual(c,'plaza-msg-avatar')}<div><header><strong>${escapeHtml(c?.name||'NPC')}</strong><span>hoje ${new Date(m.created_at).toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'})}</span></header><p>${escapeHtml(m.body)}</p></div></article>`;
     }
     const p=profiles[m.user_id]||{};
-    return `<article class="plaza-message${m.user_id===state.profile.id?' own-message':''}" data-plaza-message="${m.id}"><button class="plaza-avatar" data-profile-id="${m.user_id}">${avatarHtml(p.avatar_url,p.display_name||'?')}</button><div><header><button class="user-link" data-profile-id="${m.user_id}">${identityNameHtml(m.user_id,p.display_name||'alguém')}</button><span>@${escapeHtml(p.handle||'...')} · ${ago(m.created_at)}</span></header><p>${escapeHtml(m.body)}</p></div></article>`;
+    return `<article class="plaza-message${m.user_id===state.profile.id?' own-message':''}" data-plaza-message="${m.id}"><button class="plaza-avatar" data-profile-id="${m.user_id}">${avatarHtml(p.avatar_url,p.display_name||'?')}</button><div><header><button class="user-link" data-profile-id="${m.user_id}">${identityNameHtml(m.user_id,p.display_name||'alguém')}</button><span>hoje ${new Date(m.created_at).toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'})}</span></header><p>${escapeHtml(m.body)}</p></div></article>`;
   }).join('')||'<div class="plaza-empty">A praça está vazia. O NPC está fingindo que isso era parte do planejamento urbano.</div>';
   bindProfileLinks();
   log.scrollTop=log.scrollHeight;
   const lastNpc=[...messages].reverse().find(m=>m.character_id);
   const speech=$('#npc-speech');
   if(lastNpc&&speech){
-    speech.textContent='\u201c'+String(lastNpc.body||'').slice(0,160)+'\u201d';
+    speech.innerHTML='\u201c'+escapeHtml(String(lastNpc.body||'').slice(0,160))+'\u201d<small>• avisos do dono</small>';
     if(plazaLastNpcMessageId&&plazaLastNpcMessageId!==lastNpc.id){
       const stage=$('#npc-stage');
       if(stage){stage.classList.remove('npc-spoke');void stage.offsetWidth;stage.classList.add('npc-spoke');}
@@ -4275,12 +4275,13 @@ async function loadPlazaPresence(){
     .order('last_seen',{ascending:false}).limit(14);
   if(error||state.tab!=='plaza')return;
   const present=(data||[]).filter(p=>presenceView(p).mode!=='offline');
-  present.forEach(p=>noteFriendPresence(p));
+  present.forEach(p=>{state.plazaSeenAt[p.id]=Date.now();noteFriendPresence(p);});
   const people=present.filter(p=>p.id!==state.profile.id);
   const total=present.length;
-  box.innerHTML=`<span class="plaza-presence-count">● ${total} na praça agora</span>`+
-    (people.length?people.map(p=>`<button class="plaza-presence-person" data-profile-id="${p.id}" title="Ver o Canto de ${escapeAttr(p.display_name||p.handle||'alguém')}">${avatarHtml(p.avatar_url,p.display_name||'?')}<span>${escapeHtml(p.display_name||p.handle||'alguém')}</span></button>`).join('')
-    :'<span class="plaza-presence-empty">só você e o NPC por enquanto — ele não morde, só espera</span>');
+  const countEl=$('#pc-presence-count'); if(countEl)countEl.textContent=`NA PRAÇA AGORA • ${total} ONLINE`;
+  const partEl=$('#pc-participants'); if(partEl)partEl.textContent=`${total} participante${total===1?'':'s'}`;
+  box.innerHTML=people.length?people.map(p=>{const mode=presenceView(p).mode;return `<button class="plaza-presence-person" data-profile-id="${p.id}" title="Ver o Canto de ${escapeAttr(p.display_name||p.handle||'alguém')}">${avatarHtml(p.avatar_url,p.display_name||'?')}<span class="pc-person-copy"><b>${escapeHtml(p.display_name||p.handle||'alguém')}</b><small class="${mode}">● ${mode==='away'?'ausente':'online'}</small></span></button>`;}).join('')
+    :'<span class="plaza-presence-empty">só você e o NPC por enquanto — ele não morde, só espera</span>';
 }
 function plazaNpcGreeting(){
   try{
@@ -4301,31 +4302,39 @@ async function renderPlaza(){
   if(state.tab!=='plaza')return;
   const npc=state.world.characters.npc;
   $('#feed-status').classList.add('hidden');
-  $('#feed-list').innerHTML=`<section class="plaza-world plaza-live">
-    <div class="plaza-sky"></div>
-    <div class="plaza-sign">PRAÇA CENTRAL <small>bate-papo público dos desencontrados</small></div>
-    <div class="plaza-buildings"><i></i><i></i><i></i><i></i><i></i></div>
-    <div class="plaza-live-grid">
-      <aside class="plaza-npc-live">
-        <span class="plaza-npc-chip" aria-hidden="true">dono da praça</span>
+  $('#feed-list').innerHTML=`<section class="plaza-world plaza-live plaza-conceito">
+    <div class="pc-window">
+      <header class="pc-titlebar">
+        <span class="pc-dots" aria-hidden="true"><i></i><i></i><i></i></span>
+        <h2>PRAÇA CENTRAL – MUNDO DIGITAL AVESSO</h2>
+        <span class="live-dot" id="plaza-realtime-status" role="status">○ conectando…</span>
+      </header>
+      <div class="pc-presence-row">
+        <span class="pc-presence-label" id="pc-presence-count">NA PRAÇA AGORA • … ONLINE</span>
+        <div id="plaza-presence" class="plaza-presence" aria-label="Quem está na Praça agora"><span class="plaza-presence-empty">olhando quem está na praça…</span></div>
+      </div>
+      <div class="pc-npc-band">
         <div class="npc-stage" id="npc-stage" role="button" tabindex="0" aria-label="NPC, dono da Praça Central. Toque para cumprimentar.">
           <div class="npc-stage-art" role="img" aria-label="Arte oficial do NPC"></div>
-          <span class="npc-stage-live">● na praça agora</span>
           <i class="npc-pixel p1" aria-hidden="true"></i><i class="npc-pixel p2" aria-hidden="true"></i><i class="npc-pixel p3" aria-hidden="true"></i>
         </div>
-        <span>NPC // DONO DA PRAÇA</span>
-        <div class="plaza-npc-speech" id="npc-speech">“Oi! Você chegou. A praça estava te esperando — eu sempre espero.”</div>
-        <h2>A praça é de todo mundo. Eu só moro nela.</h2>
-        <p>Aqui você conhece gente, conversa e faz amizade. Fale <b>@npc</b> no chat — eu apresento, puxo assunto e fico de olho em quem chegou.</p>
-        <div class="plaza-npc-meta"><span><b>ONDE:</b> PRAÇA CENTRAL</span><span><b>FUNÇÃO:</b> RECEBER QUEM CHEGA</span><span><b>RARIDADE:</b> 08 // COMUM, COM ORGULHO</span></div>
-        <div class="plaza-actions"><button data-npc-prompt="NPC, conversa comigo um pouco.">conversar</button><button data-npc-prompt="Qual é o rumor de hoje na Praça?">perguntar rumor</button><button data-npc-prompt="NPC, me apresenta pra alguém da praça?">me apresenta pra alguém</button><button data-npc-prompt="NPC, quem tá por aqui hoje?">quem tá por aqui?</button></div>
-      </aside>
+        <div class="plaza-npc-speech" id="npc-speech">“Oi! Você chegou. A praça estava te esperando — eu sempre espero.”<small>• avisos do dono</small></div>
+        <div class="plaza-actions">
+          <button data-npc-prompt="NPC, conversa comigo um pouco.">[ conversar ]</button>
+          <button data-npc-prompt="Qual é o rumor de hoje na Praça?">[ rumor ]</button>
+          <button data-npc-prompt="NPC, me apresenta pra alguém da praça?">[ me apresenta pra alguém ]</button>
+          <button data-npc-prompt="NPC, quem tá por aqui hoje?">[ quem tá por aqui? ]</button>
+        </div>
+      </div>
       <section class="plaza-chat-room">
-        <header><div><span class="section-code">PRAÇA // AO VIVO</span><h3>Praça Central</h3></div><span class="live-dot" id="plaza-realtime-status" role="status">○ conectando…</span></header>
-        <div id="plaza-presence" class="plaza-presence" aria-label="Quem está na Praça agora"><span class="plaza-presence-empty">olhando quem está na praça…</span></div>
+        <header class="pc-chat-head">CHAT • sala: praça-central • canal público • <span id="pc-participants">… participantes</span></header>
         <div id="plaza-chat-log" class="plaza-chat-log"></div>
         <div id="plaza-typing" class="plaza-typing" hidden><span class="plaza-typing-dots"><i></i><i></i><i></i></span> NPC está digitando…</div>
-        <form id="plaza-chat-form" class="plaza-chat-form"><input id="plaza-chat-input" maxlength="280" autocomplete="off" placeholder="Fale na Praça... @npc lê isto" aria-label="Mensagem para a Praça Central"><button type="submit" aria-label="Enviar mensagem para a Praça">enviar →</button></form>
+        <form id="plaza-chat-form" class="plaza-chat-form">
+          <span class="pc-you">🔒 Você: conectado como @${escapeHtml(state.profile?.handle||'visitante')}</span>
+          <input id="plaza-chat-input" maxlength="280" autocomplete="off" placeholder="Digite sua mensagem.. (@npc lê isto)" aria-label="Mensagem para a Praça Central">
+          <button type="submit" aria-label="Enviar mensagem para a Praça">[ Enviar ]</button>
+        </form>
       </section>
     </div>
   </section>`;
@@ -4496,6 +4505,7 @@ async function refreshFriendPresenceCache({notify=true}={}){
   for(const friend of friends){
     const previous=state.friendPresence[friend.id];
     const entry=cachedPresenceEntry(friend);
+    if(entry.mode==='offline'&&Date.now()-(state.plazaSeenAt[friend.id]||0)<120000)entry.mode='online';
     next[friend.id]=entry;
     if(notify&&shouldNotifyFriendOnline(previous,entry)&&!isPeerMuted(friend.id)&&onlineNoticeAllowed(friend.id)){
       socialNotify({
@@ -4522,7 +4532,11 @@ async function primeFriendPresenceCache(){
 }
 function ageFriendPresenceCache(render=true){
   Object.values(state.friendPresence||{}).forEach(entry=>{
-    if(entry?.profile)entry.mode=presenceView(entry.profile).mode;
+    if(!entry?.profile)return;
+    entry.mode=presenceView(entry.profile).mode;
+    // Fonte única: quem a faixa da Praça viu online há pouco não cai
+    // para offline na lateral por snapshot velho (oscilação).
+    if(entry.mode==='offline'&&Date.now()-(state.plazaSeenAt[entry.profile.id]||0)<120000)entry.mode='online';
   });
   if(render)renderOnlineFriendsDock();
 }
