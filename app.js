@@ -4225,13 +4225,15 @@ async function loadPlazaMessages(){
   log.innerHTML=messages.map(m=>{
     if(m.character_id){
       const c=state.world.charactersById[m.character_id]||state.world.characters.npc;
-      return `<article class="plaza-message npc-message" data-plaza-message="${m.id}">${characterVisual(c,'plaza-msg-avatar')}<div><header><strong>${escapeHtml(c?.name||'NPC')}</strong><span>hoje ${new Date(m.created_at).toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'})}</span></header><p>${escapeHtml(m.body)}</p></div></article>`;
+      return `<article class="plaza-message npc-message" data-plaza-message="${m.id}">${characterVisual(c,'plaza-msg-avatar')}<div><header><strong>${escapeHtml(c?.name||'NPC')}</strong><span>hoje ${new Date(m.created_at).toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'})}</span></header><p>${plazaBodyHtml(m.body)}</p></div></article>`;
     }
     const p=profiles[m.user_id]||{};
-    return `<article class="plaza-message${m.user_id===state.profile.id?' own-message':''}" data-plaza-message="${m.id}"><button class="plaza-avatar" data-profile-id="${m.user_id}">${avatarHtml(p.avatar_url,p.display_name||'?')}</button><div><header><button class="user-link" data-profile-id="${m.user_id}">${identityNameHtml(m.user_id,p.display_name||'alguém')}</button><span>hoje ${new Date(m.created_at).toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'})}</span></header><p>${escapeHtml(m.body)}</p></div></article>`;
+    return `<article class="plaza-message${m.user_id===state.profile.id?' own-message':''}" data-plaza-message="${m.id}"><button class="plaza-avatar" data-profile-id="${m.user_id}">${avatarHtml(p.avatar_url,p.display_name||'?')}</button><div><header><button class="user-link" data-profile-id="${m.user_id}">${identityNameHtml(m.user_id,p.display_name||'alguém')}</button><span>hoje ${new Date(m.created_at).toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'})}</span></header><p>${plazaBodyHtml(m.body)}</p></div></article>`;
   }).join('')||'<div class="plaza-empty">A praça está vazia. O NPC está fingindo que isso era parte do planejamento urbano.</div>';
   bindProfileLinks();
-  log.scrollTop=log.scrollHeight;
+  const stickBottom=!log.dataset.pcOpened||log.scrollHeight-log.scrollTop-log.clientHeight<160;
+  log.dataset.pcOpened='1';
+  if(stickBottom){const toEnd=()=>{log.scrollTop=log.scrollHeight;};requestAnimationFrame(toEnd);setTimeout(toEnd,80);setTimeout(toEnd,300);}
   const lastNpc=[...messages].reverse().find(m=>m.character_id);
   const speech=$('#npc-speech');
   if(lastNpc&&speech){
@@ -4262,6 +4264,12 @@ let plazaPresenceTimer=null;
 let plazaNpcAskInFlight=false;
 let plazaNpcGreetedThisSession=false;
 let plazaLastNpcMessageId=null;
+function plazaBodyHtml(body){
+  const text=String(body||'');
+  const img=text.trim().match(/^https:\/\/[^\s]+\/storage\/v1\/object\/public\/post-images\/[^\s]+\.(?:png|jpe?g|webp|gif)$/i);
+  if(img)return `<a class="pc-msg-image" href="${escapeAttr(text.trim())}" target="_blank" rel="noopener"><img src="${escapeAttr(text.trim())}" alt="imagem enviada na Praça" loading="lazy" decoding="async"></a>`;
+  return renderEmoticonText(text);
+}
 function plazaNpcTyping(on){
   const t=$('#plaza-typing'); if(t)t.hidden=!on;
   const stage=$('#npc-stage'); if(stage)stage.classList.toggle('npc-talking',!!on);
@@ -4276,12 +4284,15 @@ async function loadPlazaPresence(){
   if(error||state.tab!=='plaza')return;
   const present=(data||[]).filter(p=>presenceView(p).mode!=='offline');
   present.forEach(p=>{state.plazaSeenAt[p.id]=Date.now();noteFriendPresence(p);});
-  const people=present.filter(p=>p.id!==state.profile.id);
-  const total=present.length;
+  let people=present.slice();
+  if(!people.some(p=>p.id===state.profile.id)&&state.profile?.id){
+    people.unshift({id:state.profile.id,display_name:state.profile.display_name,handle:state.profile.handle,avatar_url:state.profile.avatar_url,presence_mode:state.profile.presence_mode,online_until:new Date(Date.now()+60000).toISOString(),last_seen:new Date().toISOString()});
+  }
+  people.sort((a,b)=>(a.id===state.profile.id?-1:b.id===state.profile.id?1:0));
+  const total=people.length;
   const countEl=$('#pc-presence-count'); if(countEl)countEl.textContent=`NA PRAÇA AGORA • ${total} ONLINE`;
   const partEl=$('#pc-participants'); if(partEl)partEl.textContent=`${total} participante${total===1?'':'s'}`;
-  box.innerHTML=people.length?people.map(p=>{const mode=presenceView(p).mode;return `<button class="plaza-presence-person" data-profile-id="${p.id}" title="Ver o Canto de ${escapeAttr(p.display_name||p.handle||'alguém')}">${avatarHtml(p.avatar_url,p.display_name||'?')}<span class="pc-person-copy"><b>${escapeHtml(p.display_name||p.handle||'alguém')}</b><small class="${mode}">● ${mode==='away'?'ausente':'online'}</small></span></button>`;}).join('')
-    :'<span class="plaza-presence-empty">só você e o NPC por enquanto — ele não morde, só espera</span>';
+  box.innerHTML=people.map(p=>{const self=p.id===state.profile.id;const mode=self?(presenceView(p).mode==='away'?'away':'online'):presenceView(p).mode;return `<button class="plaza-presence-person${self?' is-self':''}" data-profile-id="${p.id}" title="${self?'Seu Canto':'Ver o Canto de '+escapeAttr(p.display_name||p.handle||'alguém')}">${avatarHtml(p.avatar_url,p.display_name||'?')}<span class="pc-person-copy"><b>${escapeHtml(p.display_name||p.handle||'alguém')}${self?' (você)':''}</b><small class="${mode}">● ${mode==='away'?'ausente':'online'}</small></span></button>`;}).join('');
 }
 function plazaNpcGreeting(){
   try{
@@ -4307,8 +4318,14 @@ async function renderPlaza(){
       <header class="pc-titlebar">
         <span class="pc-dots" aria-hidden="true"><i></i><i></i><i></i></span>
         <h2>PRAÇA CENTRAL – MUNDO DIGITAL AVESSO</h2>
-        <span class="live-dot" id="plaza-realtime-status" role="status">○ conectando…</span>
+        <span class="pc-title-icons">
+          <button type="button" id="pc-help" title="Rever a introdução" aria-label="Rever a introdução">?</button>
+          <button type="button" id="pc-settings" title="Seu Canto e configurações" aria-label="Seu Canto e configurações">⚙</button>
+          <span class="pc-wifi" title="Conexão da Praça" aria-hidden="true">≋</span>
+          <span class="live-dot" id="plaza-realtime-status" role="status">○ conectando…</span>
+        </span>
       </header>
+      <div class="pc-subbar" aria-hidden="true"></div>
       <div class="pc-presence-row">
         <span class="pc-presence-label" id="pc-presence-count">NA PRAÇA AGORA • … ONLINE</span>
         <div id="plaza-presence" class="plaza-presence" aria-label="Quem está na Praça agora"><span class="plaza-presence-empty">olhando quem está na praça…</span></div>
@@ -4323,7 +4340,6 @@ async function renderPlaza(){
           <button data-npc-prompt="NPC, conversa comigo um pouco.">[ conversar ]</button>
           <button data-npc-prompt="Qual é o rumor de hoje na Praça?">[ rumor ]</button>
           <button data-npc-prompt="NPC, me apresenta pra alguém da praça?">[ me apresenta pra alguém ]</button>
-          <button data-npc-prompt="NPC, quem tá por aqui hoje?">[ quem tá por aqui? ]</button>
         </div>
       </div>
       <section class="plaza-chat-room">
@@ -4332,8 +4348,11 @@ async function renderPlaza(){
         <div id="plaza-typing" class="plaza-typing" hidden><span class="plaza-typing-dots"><i></i><i></i><i></i></span> NPC está digitando…</div>
         <form id="plaza-chat-form" class="plaza-chat-form">
           <span class="pc-you">🔒 Você: conectado como @${escapeHtml(state.profile?.handle||'visitante')}</span>
-          <input id="plaza-chat-input" maxlength="280" autocomplete="off" placeholder="Digite sua mensagem.. (@npc lê isto)" aria-label="Mensagem para a Praça Central">
-          <button type="submit" aria-label="Enviar mensagem para a Praça">[ Enviar ]</button>
+          <textarea id="plaza-chat-input" maxlength="280" rows="1" autocomplete="off" placeholder="Digite sua mensagem.. (Shift+Enter para quebrar linha)" title="@npc lê isto" aria-label="Mensagem para a Praça Central"></textarea>
+          <button type="button" class="pc-tool" id="pc-arquivo" title="Enviar uma imagem para a Praça">📎 arquivo</button>
+          <input type="file" id="pc-arquivo-file" accept="image/*" hidden>
+          <span class="pc-emoticon-wrap"><button type="button" class="pc-tool" id="pc-emoticons" title="Avessícones" aria-haspopup="true" aria-expanded="false">:)</button><span class="feed-emoticon-palette pc-emoticon-palette hidden" id="pc-emoticon-palette">${avessoEmoticonButtons('data-pc-emoticon')}</span></span>
+          <button type="submit" class="pc-send" aria-label="Enviar mensagem para a Praça">[ Enviar ]</button>
         </form>
       </section>
     </div>
@@ -4353,6 +4372,39 @@ async function renderPlaza(){
   $$('[data-npc-prompt]').forEach(b=>b.onclick=async()=>{
     const prompt=b.dataset.npcPrompt;
     await sendPlazaMessage(prompt,true);
+  });
+  $('#pc-help')?.addEventListener('click',()=>openOnboarding({force:true}));
+  $('#pc-settings')?.addEventListener('click',()=>document.querySelector('[data-app-tab="profile"]')?.click());
+  const pcInput=$('#plaza-chat-input');
+  pcInput?.addEventListener('keydown',e=>{
+    if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();$('#plaza-chat-form')?.requestSubmit();}
+  });
+  const pcPalette=$('#pc-emoticon-palette'),pcEmoBtn=$('#pc-emoticons');
+  pcEmoBtn?.addEventListener('click',()=>{
+    const open=pcPalette.classList.toggle('hidden')===false;
+    pcEmoBtn.setAttribute('aria-expanded',String(open));
+  });
+  pcPalette?.querySelectorAll('[data-pc-emoticon]').forEach(b=>b.onclick=()=>{
+    if(!pcInput)return;
+    pcInput.value=(pcInput.value+' '+b.dataset.pcEmoticon+' ').slice(0,280);
+    pcPalette.classList.add('hidden');pcEmoBtn?.setAttribute('aria-expanded','false');pcInput.focus();
+  });
+  const pcFile=$('#pc-arquivo-file');
+  $('#pc-arquivo')?.addEventListener('click',()=>pcFile?.click());
+  pcFile?.addEventListener('change',async()=>{
+    const file=pcFile.files?.[0];pcFile.value='';
+    if(!file)return;
+    if(!file.type.startsWith('image/'))return toast('Na Praça, arquivo por enquanto é imagem.');
+    try{
+      toast('Enviando imagem para a Praça…');
+      const optimized=file.type==='image/gif'?file:await compressImageFile(file,{maxEdge:1400,quality:.82});
+      const ext=(optimized.name.split('.').pop()||'webp').replace(/[^a-z0-9]/gi,'').toLowerCase();
+      const path=`${state.profile.id}/praca/${Date.now()}-${crypto.randomUUID()}.${ext}`;
+      const {error}=await supabase.storage.from('post-images').upload(path,optimized,{cacheControl:'31536000',upsert:false,contentType:optimized.type});
+      if(error)throw error;
+      const url=supabase.storage.from('post-images').getPublicUrl(path).data.publicUrl;
+      await sendPlazaMessage(url,false);
+    }catch(err){toast('A imagem caiu entre os bancos da praça.');}
   });
 }
 function towerFallbackEvent(){
