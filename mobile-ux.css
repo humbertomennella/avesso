@@ -1401,7 +1401,9 @@
   .toast{
     left:10px!important;
     right:10px!important;
-    bottom:calc(var(--av-feed-nav-clear) + 10px)!important;
+    top:calc(76px + env(safe-area-inset-top))!important;
+    bottom:auto!important;
+    height:auto!important;
     width:auto!important;
     max-width:560px!important;
     margin:0 auto!important;
@@ -1413,7 +1415,9 @@
   .social-notifications{
     left:10px!important;
     right:10px!important;
-    bottom:calc(var(--av-feed-nav-clear) + 10px)!important;
+    top:calc(76px + env(safe-area-inset-top))!important;
+    bottom:auto!important;
+    height:auto!important;
     width:auto!important;
     max-width:560px!important;
     margin:0 auto!important;

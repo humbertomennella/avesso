@@ -239,11 +239,10 @@ body.avesso-trilha-on .toast{z-index:11600}
     padding-bottom:calc(var(--av-mobile-nav-h,70px) + env(safe-area-inset-bottom,0px) + 90px)!important;
   }
 
-  /* Toast, banner de rede e notificações sociais sobem para acima
-     da barra da trilha em vez de disputar o mesmo rodapé. */
-  body.avesso-trilha-on .toast,
-  body.avesso-trilha-on .connection-status-banner,
-  body.avesso-trilha-on .social-notifications{
+  /* Banner de rede sobe para acima da barra da trilha em vez de
+     disputar o mesmo rodapé. Toast e notificações sociais moram no
+     topo (bottom aqui esticaria os dois em tela cheia). */
+  body.avesso-trilha-on .connection-status-banner{
     bottom:calc(var(--av-feed-nav-clear,calc(var(--av-mobile-nav-h,70px) + env(safe-area-inset-bottom,0px))) + 80px)!important;
   }
 
