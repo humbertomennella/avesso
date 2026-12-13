@@ -283,3 +283,87 @@ html[data-avesso-theme="neon"] .plaza-conceito .plaza-avatar,html[data-avesso-th
   .pc-presence-row{flex-direction:column;align-items:stretch;gap:8px}
   .plaza-conceito .plaza-actions{width:100%;justify-content:flex-end}
 }
+
+/* PRAÇA FIDELIDADE AO CONCEITO — 13 dez 2026 (01:14)
+   Atalhos em linha, faixa compacta, presença contagem=caixas,
+   compositor livre do player em viewport menor. */
+.pc-window{min-height:0}
+.pc-title-icons{margin-left:auto;display:inline-flex;align-items:center;gap:14px}
+.pc-title-icons button{width:30px;height:30px;border:1px solid var(--pc-line);border-radius:50%;background:transparent;color:var(--pc-green);font:900 .85rem var(--mono,monospace);cursor:pointer;display:grid;place-items:center}
+.pc-title-icons button:hover,.pc-title-icons button:focus-visible{background:color-mix(in srgb,var(--pc-green) 14%,transparent)}
+.pc-wifi{color:var(--pc-green);font:900 1rem var(--mono,monospace);transform:rotate(90deg)}
+.pc-titlebar .live-dot{margin-left:0}
+.pc-subbar{height:34px;margin:12px 18px 0;border:1px solid color-mix(in srgb,var(--pc-green) 18%,transparent);border-radius:8px;background:repeating-linear-gradient(0deg,transparent 0 3px,rgba(255,255,255,.015) 3px 4px)}
+.pc-presence-row{padding-top:12px}
+.plaza-conceito .plaza-presence{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}
+.plaza-conceito .plaza-presence::-webkit-scrollbar{display:none}
+.plaza-conceito .plaza-presence-person{flex:0 0 auto}
+.plaza-conceito .plaza-presence-person.is-self{outline:1px solid color-mix(in srgb,var(--pc-pink) 65%,transparent)}
+.pc-person-copy{display:flex;flex-direction:column;line-height:1.15}
+.pc-person-copy small{font-size:.68rem;color:#9fb59a}
+.pc-person-copy small.away{color:#c9b458}
+.pc-npc-band{display:grid;grid-template-columns:auto minmax(210px,340px) minmax(0,1fr);align-items:center}
+.plaza-conceito .plaza-actions{margin-left:0;display:flex;flex-direction:row;flex-wrap:nowrap;justify-content:flex-end;gap:10px;min-width:0}
+.plaza-conceito .plaza-actions button{padding:10px 14px;font-size:.82rem}
+.plaza-conceito .plaza-message p{white-space:pre-line}
+.pc-msg-image{display:block;max-width:min(420px,100%)}
+.pc-msg-image img{width:100%;max-height:340px;object-fit:cover;border:1px solid var(--pc-line);border-radius:10px;display:block}
+.plaza-conceito .plaza-chat-form textarea{flex:1;min-width:0;height:52px;max-height:52px;padding:15px 16px;border:1px solid color-mix(in srgb,var(--pc-green) 35%,transparent);border-radius:9px;background:#1b1e1c;color:#f4f7f1;font:700 .95rem var(--mono,monospace);resize:none}
+.plaza-conceito .plaza-chat-form textarea:focus{outline:2px solid var(--pc-pink);outline-offset:1px}
+.plaza-conceito .plaza-chat-form .pc-tool{height:52px;padding:0 16px;border:1px solid var(--pc-pink);border-radius:9px;background:transparent;color:var(--pc-pink);font:700 .85rem var(--mono,monospace);cursor:pointer;white-space:nowrap}
+.plaza-conceito .plaza-chat-form .pc-tool:hover{background:color-mix(in srgb,var(--pc-pink) 14%,transparent)}
+.pc-emoticon-wrap{position:relative;display:inline-flex}
+.pc-emoticon-palette{position:absolute;right:0;bottom:calc(100% + 10px);z-index:30}
+@media (max-width:1500px) and (min-width:821px){
+  .plaza-conceito .plaza-chat-form{padding-right:330px}
+  .pc-you{display:none}
+  .pc-subbar{display:none}
+  .pc-presence-row{padding:10px 14px 8px}
+  .pc-npc-band{grid-template-columns:auto minmax(180px,1fr);grid-template-areas:"npc speech" "actions actions";row-gap:10px;margin:2px 14px 10px;padding:10px 12px}
+  .plaza-conceito .npc-stage{grid-area:npc;width:64px;height:78px}
+  .plaza-conceito .plaza-npc-speech{grid-area:speech;font-size:.84rem;padding:10px 12px}
+  .plaza-conceito .plaza-actions{grid-area:actions;justify-content:flex-start;overflow-x:auto;scrollbar-width:none}
+  .plaza-conceito .plaza-actions::-webkit-scrollbar{display:none}
+}
+@media (max-height:780px) and (min-width:821px){
+  .pc-window{height:calc(100dvh - 128px)}
+  .pc-titlebar{padding:9px 16px}
+  .pc-subbar{display:none}
+  .pc-presence-row{padding:8px 14px 6px}
+  .plaza-conceito .plaza-presence-person{min-height:38px}
+  .plaza-conceito .plaza-presence-person img,.plaza-conceito .plaza-presence-person>*:first-child{width:32px;height:32px}
+  .pc-chat-head{padding:10px 18px 4px}
+  .plaza-conceito .plaza-chat-form{padding-top:10px;padding-bottom:10px}
+  .plaza-conceito .plaza-chat-form textarea,.plaza-conceito .plaza-chat-form .pc-tool,.plaza-conceito .plaza-chat-form .pc-send{height:46px}
+  .plaza-conceito .plaza-chat-form textarea{padding-top:12px}
+}
+@media (max-width:820px){
+  .pc-subbar{display:none}
+  .pc-title-icons{gap:8px}
+  .pc-title-icons button{width:26px;height:26px}
+  .pc-npc-band{display:grid;grid-template-columns:auto minmax(0,1fr);grid-template-areas:"npc speech" "actions actions"}
+  .plaza-conceito .npc-stage{grid-area:npc}
+  .plaza-conceito .plaza-npc-speech{grid-area:speech}
+  .plaza-conceito .plaza-actions{grid-area:actions;justify-content:flex-start;overflow-x:auto;scrollbar-width:none}
+  .plaza-conceito .plaza-chat-form .pc-tool{height:48px;padding:0 11px}
+  .plaza-conceito .plaza-chat-form textarea{height:48px;padding:13px 12px;font-size:.88rem}
+  #pc-arquivo{font-size:0}
+  #pc-arquivo::first-letter{font-size:.9rem}
+}
+html[data-avesso-theme="neon"] .pc-title-icons button,html[data-avesso-theme="neon"] .plaza-conceito .plaza-chat-form .pc-tool{border-radius:0}
+html[data-avesso-theme="neon"] .pc-subbar{border-color:#a855f7;border-radius:0}
+@media (max-width:1500px) and (min-width:821px){.plaza-conceito .plaza-npc-speech{max-width:430px}}
+@media (max-width:820px){
+  .plaza-conceito .plaza-chat-form{gap:7px;padding:10px}
+  .plaza-conceito .plaza-chat-form textarea{flex:1 1 90px;min-width:70px}
+  #pc-arquivo{font-size:0;padding:0 12px}
+  #pc-arquivo::before{content:"📎";font-size:1rem}
+  .plaza-conceito .plaza-chat-form .pc-send{padding:0 13px;font-size:.88rem}
+}
+@media (max-width:820px){
+  .plaza-conceito .plaza-chat-form{max-width:100%}
+  #pc-arquivo{width:44px;flex:0 0 44px;padding:0!important;font-size:0!important;color:transparent!important}
+  #pc-arquivo::before{content:"📎";font-size:1rem;color:var(--pc-pink)}
+  #pc-emoticons{width:44px;flex:0 0 44px;padding:0!important}
+  .plaza-conceito .plaza-chat-form .pc-send{flex:0 0 auto;padding:0 10px!important;font-size:.82rem}
+}
